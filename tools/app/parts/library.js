@@ -22,12 +22,21 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
       {k:'cult-teachings',n:'Teachings of the Path',color:'hsl(150 35% 24%)',pages:()=>C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]])},
       {k:'cult-halls',n:'The Halls of the Archives',color:'hsl(30 30% 22%)',pages:()=>C.archives?[[C.archives.name,C.archives.where+' '+C.archives.text]].concat(C.archives.offers.map(o=>[o[0],o[1]])):[]}
     ].filter(b=>b.pages().length):[]},
+    {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
+      {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
+      ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
+    {k:'rules',n:'Rules of play',d:'How the game is played: the rulebook, the professions, and the guide for new players.',books:[
+      {k:'rulebook',n:'The Rulebook',color:'hsl(355 40% 26%)',per:2,first:1,pages:libWrite('rules',typeof renderRules==='function'&&renderRules,'rule')},
+      {k:'profbook',n:'The Professions',color:'hsl(35 45% 26%)',per:2,first:1,pages:libWrite('professions',typeof renderProfessions==='function'&&renderProfessions,'details')},
+      {k:'guidebook',n:'A Guide for New Players',color:'hsl(170 35% 24%)',per:2,first:1,pages:libWrite('guide',typeof renderGuide==='function'&&renderGuide,'h3')}]},
     {k:'bestiary',n:'Bestiary',d:'Every creature of the realms, one book for each realm.',books:byRealm(()=>MONSTERS)},
-    {k:'materials',n:'Materials',d:'Everything things are made of, by the realm it comes from.',books:byRealm(()=>MATS)},
+    {k:'materials',n:'Materials',d:'Everything things are made of, by the realm it comes from, and the properties they carry.',books:byRealm(()=>MATS).concat(typeof PROPS!=='undefined'&&PROPS.length?[{k:'properties',n:'Properties',color:'hsl(48 45% 26%)',items:()=>PROPS}]:[])},
     {k:'blueprints',n:'Blueprints',d:'Designs for everything that can be made, one book for each profession.',books:groupBooks(()=>BPS.filter(b=>!b.design),b=>b.pr)},
     {k:'powers',n:'Gods and powers',d:'The pantheons, the demons and the patrons.',books:groupBooks(()=>GODS,g=>g.grp).concat(typeof DEMONS!=='undefined'&&DEMONS.length?[{k:'demons',n:'Demons',color:'hsl(0 45% 30%)',items:()=>DEMONS}]:[],typeof PATRONS!=='undefined'&&PATRONS.length?[{k:'patrons',n:'Patrons',color:'hsl(270 35% 32%)',items:()=>PATRONS}]:[])},
-    {k:'realms',n:'Realms and places',d:'The eleven realms, from the Mortal Realm to the Primordial.',books:[{k:'realms',n:'The Realms',color:'hsl(210 40% 30%)',items:()=>REALMS}].concat(typeof REALM_MAPS!=='undefined'?Object.entries(REALM_MAPS).map(([rn,M])=>({k:'places-'+rn,n:'Places of the '+rn+' Realm',color:(REALM[rn]||{}).color||libHue(rn),pages:()=>M.places.map(([g,n,note])=>[n,(g?g+'. ':'')+(note||'')])})):[])},
-    {k:'classes',n:'Classes and paths',d:'Every class and its subclasses, and the paths open to them.',books:Object.keys(CLASS_DIE).sort().map(c=>({k:c,n:c,color:libHue(c),items:()=>SUBS.filter(s=>s.par===c)}))},
+    {k:'realms',n:'Realms and places',d:'The eleven realms, from the Mortal Realm to the Primordial.',books:[{k:'realms',n:'The Realms',color:'hsl(210 40% 30%)',items:()=>REALMS},{k:'atlas',n:'The Realm Atlas',color:'hsl(195 35% 24%)',per:2,first:1,pages:libWrite('realms',typeof renderRealms==='function'&&renderRealms,'details')}].concat(typeof REALM_MAPS!=='undefined'?Object.entries(REALM_MAPS).map(([rn,M])=>({k:'places-'+rn,n:'Places of the '+rn+' Realm',color:(REALM[rn]||{}).color||libHue(rn),pages:()=>M.places.map(([g,n,note])=>[n,(g?g+'. ':'')+(note||'')])})):[])},
+    {k:'classes',n:'Classes and paths',d:'Every class and its subclasses, and the paths open to them.',books:Object.keys(CLASS_DIE).sort().map(c=>({k:c,n:c,color:libHue(c),items:()=>SUBS.filter(s=>s.par===c)}))
+      .concat([{k:'class-changes',n:'Class Changes',color:'hsl(10 35% 26%)',per:2,first:1,pages:libWrite('classes',typeof renderClasses==='function'&&renderClasses,'details')}],
+        typeof PEOPLES!=='undefined'&&PEOPLES.info?[{k:'peoples',n:'The Peoples',color:'hsl(90 25% 24%)',per:4,first:2,pages:()=>Object.entries(PEOPLES.info).map(([n,p])=>[n,`${p.desc||''} ${p.type||''}, ${p.size||''}; speed ${p.speed||30} ft${p.fly?', fly '+p.fly+' ft':''}${p.swim?', swim '+p.swim+' ft':''}${p.dv?', darkvision '+p.dv+' ft':''}. ${p.age||''}${(p.langs||[]).length?' Languages: '+p.langs.join(', ')+'.':''}`.trim()])}]:[])},
     {k:'spells',n:'Spells',d:'Every spell, one book for each school of magic.',books:spells.length?groupBooks(()=>spells,s=>s.sc):[]},
     {k:'runes',n:'Runes',d:'The Laws the gods fight over.',books:typeof RUNES!=='undefined'?[{k:'runes',n:'The Runes',color:'hsl(190 45% 28%)',items:()=>RUNES}]:[]},
     {k:'codex',n:'The Codex',d:'The campaign\'s own notes, word for word, one book for each folder.',books:groupBooks(()=>NOTES,n=>String(n.f||'Loose pages').split('/')[0]||'Loose pages')}
@@ -36,11 +45,29 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
 const libPhone=()=>!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
 if(window.matchMedia){const mq=matchMedia('(max-width:700px)'),re=()=>{if(TAB==='library'&&LIB.book&&$('lib-host'))libRender($('lib-host'))};mq.addEventListener?mq.addEventListener('change',re):mq.addListener(re)}
 const LIB_PER=10,LIB_FIRST=5;   // a spread holds ten entries; the first spread is a title page and five
-const libSpreads=n=>1+Math.ceil(Math.max(0,n-LIB_FIRST)/LIB_PER),libSpreadOf=i=>i<LIB_FIRST?0:1+Math.floor((i-LIB_FIRST)/LIB_PER);
+// a book can set its own page size: per (entries to a spread) and first (entries facing the title page)
+const libPer=b=>b&&b.per||LIB_PER,libFirst=b=>b&&b.first!=null?b.first:LIB_FIRST;
+const libSpreads=(n,b)=>1+Math.ceil(Math.max(0,n-libFirst(b))/libPer(b)),libSpreadOf=(i,b)=>i<libFirst(b)?0:1+Math.floor((i-libFirst(b))/libPer(b));
+// the site's own write-ups (Lore, Rules, Professions, Classes, the Realm atlas, the Guide): the page is drawn out of
+// sight and cut into its sections, one to a book page, and kept once drawn. Forms, buttons and handlers are left out.
+const LIB_SCRAPE={};
+function libScrape(key,fn,mode){if(LIB_SCRAPE[key])return LIB_SCRAPE[key];const real=$('content');if(!real||typeof fn!=='function')return [];
+  const tmp=document.createElement('div'),txt=el=>(el.textContent||'').replace(/\s+/g,' ').trim(),tabWas=TAB;let out=[];
+  const clean=el=>{el.querySelectorAll('input,select,textarea,canvas,script,svg.rm-svg,button:not([data-ref])').forEach(x=>x.remove());
+    [el,...el.querySelectorAll('*')].forEach(x=>{[...x.attributes].forEach(a=>{if(/^on/i.test(a.name)||a.name==='id')x.removeAttribute(a.name)})});return el};
+  tmp.hidden=true;real.id='';tmp.id='content';document.body.appendChild(tmp);
+  try{fn();
+    if(mode==='rule')out=[...tmp.querySelectorAll('section.rule')].map(x=>{const h=x.querySelector('h3'),t=h?txt(h):'';if(h)h.remove();return [t,x]});
+    else if(mode==='details')out=[...tmp.querySelectorAll('details')].filter(d=>!d.parentElement.closest('details')).map(d=>{const su=d.querySelector('summary'),t=su?txt(su):'';if(su)su.remove();return [t,d]});
+    else out=[...tmp.querySelectorAll('h3')].map(h=>{const box=document.createElement('div');let n=h.nextElementSibling;while(n&&n.tagName!=='H3'&&!n.querySelector('h3')){const nx=n.nextElementSibling;box.appendChild(n);n=nx}return [txt(h),box]})}
+  catch(e){out=[]}
+  tmp.remove();real.id='content';TAB=tabWas;
+  return LIB_SCRAPE[key]=out.map(([t,el])=>[t,clean(el)]).filter(([t,el])=>t&&txt(el)).map(([t,el])=>({t,html:el.innerHTML,s:txt(el).slice(0,600)}))}
+const libWrite=(key,fn,mode)=>()=>libScrape(key,fn,mode);
 const libDesc=x=>{const s=String(x.ds||x.d||x.desc||'').replace(/\s+/g,' ').trim();return s.length>150?s.slice(0,147).replace(/\s+\S*$/,'')+'…':s};
 const LIB_ORN='<svg class="lib-orn" viewBox="0 0 120 14" aria-hidden="true"><path d="M2 7h38M80 7h38" stroke="currentColor" stroke-width="1"/><path d="M60 1c-6 0-9 6-15 6 6 0 9 6 15 6s9-6 15-6c-6 0-9-6-15-6z" fill="currentColor"/><circle cx="42" cy="7" r="1.8" fill="currentColor"/><circle cx="78" cy="7" r="1.8" fill="currentColor"/></svg>';
 const LIB_IC={book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v14c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></svg>',grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>'};
-function libBookEntries(b){return b.items?b.items().map(x=>({x,t:x.n,s:libSub(x)})):b.pages().map(([t,s])=>({t,s,text:1}))}
+function libBookEntries(b){return b.items?b.items().map(x=>({x,t:x.n,s:libSub(x)})):b.pages().map(p=>Array.isArray(p)?{t:p[0],s:p[1],text:1}:{t:p.t,s:p.s,html:p.html,text:1})}
 function libRender(host){const S=libShelves(),sh=S.find(s=>s.k===LIB.shelf),bk=sh&&sh.books.find(b=>b.k===LIB.book);if(!sh){LIB.shelf='';LIB.book=''}else if(!bk)LIB.book='';libSave();
   const crumbs=`<nav class="lib-crumbs" aria-label="Where you are in the library"><button type="button" class="lib-link" data-lib="hall">The Archives</button>${sh?` › <button type="button" class="lib-link" data-lib="shelf">${esc(sh.n)}</button>`:''}${bk?` › <span>${esc(bk.n)}</span>`:''}</nav>`;
   let body='';
@@ -54,10 +81,10 @@ function libRender(host){const S=libShelves(),sh=S.find(s=>s.k===LIB.shelf),bk=s
     const find=w=>`<label class="lib-find${w?' lib-find-web':''}">Find in this book <input class="sel" id="lib-q" type="search" placeholder="Search ${esc(bk.n)}" value="${esc(LIB.q||'')}"></label>`;
     if(mode==='list'){const L=q?E.filter(match):E,shown=LIB.shown||60;
       body=`<div class="lib-web">${modeBar}<div class="lib-webh" style="--bc:${bk.color}"><h3>${esc(bk.n)}</h3><span class="note" style="margin:0">${esc(sh.n)} · ${fmt(E.length)} ${bk.items?'entries':'pages'}</span></div>${find(1)}
-        ${bk.items?`<div class="grid">${L.slice(0,shown).map(e=>card(e.x)).join('')}</div>`:`<div class="lib-tlist">${L.slice(0,shown).map(e=>`<article class="panel"><h4>${esc(e.t)}</h4><p>${esc(e.s)}</p></article>`).join('')}</div>`}${L.length?'':'<div class="note">Not in this book.</div>'}
+        ${bk.items?`<div class="grid">${L.slice(0,shown).map(e=>card(e.x)).join('')}</div>`:`<div class="lib-tlist">${L.slice(0,shown).map(e=>`<article class="panel"><h4>${esc(e.t)}</h4>${e.html?`<div class="lib-hw">${e.html}</div>`:`<p>${esc(e.s)}</p>`}</article>`).join('')}</div>`}${L.length?'':'<div class="note">Not in this book.</div>'}
         ${L.length>shown?`<div class="more"><button type="button" class="btn" data-lib="more">Show more · ${fmt(L.length-shown)} left</button></div>`:''}</div>`}
-    else{const S=libSpreads(E.length);LIB.page=Math.max(0,Math.min(S-1,LIB.page|0));const sp=LIB.page,half=LIB_PER/2,start=sp?LIB_FIRST+(sp-1)*LIB_PER:0,slice=E.slice(start,start+(sp?LIB_PER:LIB_FIRST));
-      const ent=(e,i)=>e.text?`<div class="lib-e lib-t"><b>${esc(e.t)}</b><span class="lib-tx">${esc(e.s)}</span></div>`:`<button type="button" class="lib-e" data-libent="${start+i}"><span class="lib-l"><b>${esc(e.t)}</b><i aria-hidden="true"></i><span class="lib-s">${esc(e.s)}</span></span>${libDesc(e.x)?`<span class="lib-ds">${esc(libDesc(e.x))}</span>`:''}</button>`;
+    else{const S=libSpreads(E.length,bk),P=libPer(bk),F=libFirst(bk);LIB.page=Math.max(0,Math.min(S-1,LIB.page|0));const sp=LIB.page,half=P/2,start=sp?F+(sp-1)*P:0,slice=E.slice(start,start+(sp?P:F));
+      const ent=(e,i)=>e.html?`<div class="lib-e lib-t"><b>${esc(e.t)}</b><div class="lib-html">${e.html}</div></div>`:e.text?`<div class="lib-e lib-t"><b>${esc(e.t)}</b><span class="lib-tx">${esc(e.s)}</span></div>`:`<button type="button" class="lib-e" data-libent="${start+i}"><span class="lib-l"><b>${esc(e.t)}</b><i aria-hidden="true"></i><span class="lib-s">${esc(e.s)}</span></span>${libDesc(e.x)?`<span class="lib-ds">${esc(libDesc(e.x))}</span>`:''}</button>`;
       const left=sp?slice.slice(0,half).map(ent).join(''):`<div class="lib-title"><small>From the stacks of ${sh.wing?'the Central Archives':'the Archives'}</small>${LIB_ORN}<h3>${esc(bk.n)}</h3><p>${esc(sh.n)}</p>${LIB_ORN}<p class="lib-tc">${fmt(E.length)} ${bk.items?'entries':'pages'} · ${S*2} pages</p></div>`;
       const right=(sp?slice.slice(half).map((e,i)=>ent(e,i+half)):slice.map(ent)).join('')||'<p class="lib-blank">The rest of the page is blank.</p>';
       const turn=LIB.dir&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?' lib-turn-'+LIB.dir:'';LIB.dir='';
@@ -72,7 +99,7 @@ function libRender(host){const S=libShelves(),sh=S.find(s=>s.k===LIB.shelf),bk=s
     if(t.dataset.libmode){store.set('libview',t.dataset.libmode);LIB.shown=60;libRender(host);return}
     if(t.dataset.libshelf){LIB.shelf=t.dataset.libshelf;LIB.book='';LIB.page=0;LIB.q=''}else if(t.dataset.libbook){LIB.book=t.dataset.libbook;LIB.page=0;LIB.half=0;LIB.q='';LIB.shown=60}
     else if(t.dataset.libent!=null){const b=libShelves().find(s=>s.k===LIB.shelf).books.find(b=>b.k===LIB.book),x=libBookEntries(b)[+t.dataset.libent];if(x&&x.x)openItem(x.x);return}
-    else if(t.dataset.libgo!=null){const i=+t.dataset.libgo;LIB.page=libSpreadOf(i);LIB.half=i<LIB_FIRST||(i-LIB_FIRST)%LIB_PER>=LIB_PER/2?1:0;LIB.q=''}
+    else if(t.dataset.libgo!=null){const i=+t.dataset.libgo,b=libShelves().find(s=>s.k===LIB.shelf).books.find(b=>b.k===LIB.book),F=libFirst(b),P=libPer(b);LIB.page=libSpreadOf(i,b);LIB.half=i<F||(i-F)%P>=P/2?1:0;LIB.q=''}
     else{const a=t.dataset.lib;if(a==='hall'){LIB.shelf='';LIB.book=''}else if(a==='shelf')LIB.book='';else if(a==='prev'){if(libPhone()&&LIB.half===1)LIB.half=0;else{LIB.page--;LIB.half=1}LIB.dir='prev'}else if(a==='next'){if(libPhone()&&LIB.half!==1)LIB.half=1;else{LIB.page++;LIB.half=0}LIB.dir='next'}else if(a==='more')LIB.shown=(LIB.shown||60)+60}
     if(TAB==='library'){const h=libHash();if(location.hash!==h)history[t.dataset.lib==='prev'||t.dataset.lib==='next'||t.dataset.libgo!=null?'replaceState':'pushState'](null,'',h)}
     libRender(host);const f=host.querySelector('.lib-crumbs');if(f&&f.scrollIntoView&&!/^(prev|next|more)$/.test(t.dataset.lib||''))f.scrollIntoView({block:'nearest'})};

@@ -1337,3 +1337,6 @@ body{font-size:calc(15px * var(--ts))}
 .lib-wing{width:100%;margin-bottom:14px;border:3px solid #b8902f;background:radial-gradient(ellipse 60% 70% at 50% 0,rgba(255,206,110,.25),transparent 70%),linear-gradient(180deg,#3a1414,#200a0a);box-shadow:inset 0 0 0 2px #2a0d0d,inset 0 0 0 4px #e6c76f,0 8px 22px rgba(0,0,0,.5)}
 .lib-wh{display:flex;flex-direction:column;align-items:center;gap:2px}.lib-wsub{font-family:var(--serif);font-style:italic;color:#f0d98c;font-size:.9rem}
 .lib-bookcase-wing{border-color:#b8902f;background:radial-gradient(ellipse 60% 50% at 50% 0,rgba(255,206,110,.18),transparent 70%),linear-gradient(180deg,#3a1414,#200a0a)}
+/* a written page in a book (a section of Lore, the Rules, ...): ink on parchment, whatever the site's theme */
+.lib-html{font-size:.9rem;line-height:1.55;color:#33281a;overflow-x:auto;margin-top:4px}.lib-html *{color:inherit!important;background-color:transparent!important;border-color:#cdb88d!important;box-shadow:none!important}
+.lib-html a,.lib-html b,.lib-html strong{color:#5b2410!important}.lib-html table{border-collapse:collapse;font-size:.82rem;margin:6px 0}.lib-html th,.lib-html td{border:1px solid #cdb88d;padding:3px 6px;text-align:left}.lib-html p{margin:0 0 8px}.lib-html ul,.lib-html ol{padding-left:20px;margin:0 0 8px}.lib-html summary{cursor:pointer;font-weight:700}

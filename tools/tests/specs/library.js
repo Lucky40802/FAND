@@ -6,7 +6,15 @@ module.exports = [
     await p.click('#tabs a[data-tab="library"]'); await p.waitForLoadState('load'); await p.waitForSelector('.lib-case');
     t.ok(/library\.html/.test(p.url()) && await p.isVisible('#tabs a.tab.on[data-tab="library"]'), 'the Central Archives is a page of its own in the top bar');
     const shelves = await p.$$eval('.lib-case .lib-plaque', x => x.map(e => e.textContent));
-    t.ok(['Bestiary', 'Materials', 'Blueprints', 'Gods and powers', 'Realms and places', 'Classes and paths', 'Spells', 'Runes', 'The Codex'].every(s => shelves.includes(s)), 'the hall has a shelf for everything: ' + shelves.join(', '));
+    t.ok(['Lore and history', 'Rules of play', 'Bestiary', 'Materials', 'Blueprints', 'Gods and powers', 'Realms and places', 'Classes and paths', 'Spells', 'Runes', 'The Codex'].every(s => shelves.includes(s)), 'the hall has a shelf for everything: ' + shelves.join(', '));
+    const books = await p.evaluate(() => { const S = libShelves(), n = (s, b) => { const x = S.find(y => y.k === s).books.find(y => y.k === b); return x ? libBookEntries(x).length : 0; };
+      return { lore: n('lore', 'lore-book'), rules: n('rules', 'rulebook'), profs: n('rules', 'profbook'), guide: n('rules', 'guidebook'), atlas: n('realms', 'atlas'), changes: n('classes', 'class-changes'), peoples: n('classes', 'peoples'), towers: n('lore', 'towers'), props: n('materials', 'properties') }; });
+    t.ok(Object.values(books).every(v => v >= 3), 'the site\'s write-ups are books too: ' + JSON.stringify(books));
+    t.ok(await p.isVisible('.lib-case') && /^library\.html|library\.html/.test(p.url()) && await p.evaluate(() => !!document.getElementById('content') && document.querySelectorAll('#content').length === 1), 'reading them leaves the page as it was');
+    await p.click('.lib-case[data-libshelf="rules"]'); await p.click('.lib-spine[data-libbook="rulebook"]'); await p.waitForTimeout(150);
+    await p.click('.lib-turn [data-lib="next"]'); await p.waitForTimeout(700);
+    t.ok(/Armor Class/.test(await p.innerText('.lib-spread')) && await p.$$eval('.lib-spread .lib-html', x => x.length) >= 1, 'The Rulebook reads one rule to a page');
+    await p.click('.lib-crumbs [data-lib="hall"]'); await p.waitForTimeout(100);
     await p.click('.lib-case[data-libshelf="bestiary"]'); await p.waitForTimeout(150);
     t.ok(await p.isVisible('.lib-spine[data-libbook="Human"]') && /Bestiary/.test(await p.innerText('.lib-crumbs')), 'the Bestiary shelf has a book for each realm');
     await p.click('.lib-spine[data-libbook="Human"]'); await p.waitForTimeout(150);
