@@ -12,8 +12,9 @@ module.exports = [
     t.ok(Object.values(books).every(v => v >= 3), 'the site\'s write-ups are books too: ' + JSON.stringify(books));
     t.ok(await p.isVisible('.lib-case') && /^library\.html|library\.html/.test(p.url()) && await p.evaluate(() => !!document.getElementById('content') && document.querySelectorAll('#content').length === 1), 'reading them leaves the page as it was');
     await p.click('.lib-case[data-libshelf="rules"]'); await p.click('.lib-spine[data-libbook="rulebook"]'); await p.waitForTimeout(150);
+    t.ok(/Armor Class/.test(await p.innerText('.lib-spread')) && await p.$$eval('.lib-spread .lib-html', x => x.length) === 1, 'The Rulebook opens on its first rule, facing the title page');
     await p.click('.lib-turn [data-lib="next"]'); await p.waitForTimeout(700);
-    t.ok(/Armor Class/.test(await p.innerText('.lib-spread')) && await p.$$eval('.lib-spread .lib-html', x => x.length) >= 1, 'The Rulebook reads one rule to a page');
+    t.ok(/Material Grading/.test(await p.innerText('.lib-spread')) && await p.$$eval('.lib-spread .lib-html', x => x.length) === 2, 'and reads one rule to a page');
     await p.click('.lib-crumbs [data-lib="hall"]'); await p.waitForTimeout(100);
     await p.click('.lib-case[data-libshelf="bestiary"]'); await p.waitForTimeout(150);
     t.ok(await p.isVisible('.lib-spine[data-libbook="Human"]') && /Bestiary/.test(await p.innerText('.lib-crumbs')), 'the Bestiary shelf has a book for each realm');

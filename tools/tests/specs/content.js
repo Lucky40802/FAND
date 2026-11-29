@@ -63,10 +63,10 @@ module.exports = [
       const med = a => { a = a.filter(x => x > 0).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; }, crn = m => { const c = String(m.sb.cr); return c.includes('/') ? +c.split('/')[0] / +c.split('/')[1] : +c; };
       const out = {};
       for (let tier = 3; tier <= 10; tier++) {
-        const L = 10 * tier - 5, rn = REALMS.find(x => x.tier === tier).n, chars = ['Fighter', 'Wizard', 'Rogue', 'Cleric'].map(cls => genFill({ cls, level: L }).c);
+        const L = 10 * tier - 5, rn = REALMS.find(x => x.tier === tier).n, chars = ['Fighter', 'Wizard', 'Rogue', 'Cleric', 'Fighter', 'Wizard', 'Rogue', 'Cleric'].map(cls => genFill({ cls, level: L }).c); /* two parties of random characters, averaged, so one unlucky roll can't tip the check */
         const band = (lo, hi) => { const M = MONSTERS.filter(m => m.sb && REALM[m.realm].tier === tier && crn(m) >= lo && crn(m) <= hi); if (!M.length) return null;
           const mon = { hp: med(M.map(m => +m.sb.hp)), ac: med(M.map(m => +m.sb.ac)), h: med(M.map(m => monHits(m.sb).h)), n: med(M.map(m => monHits(m.sb).n)) };
-          const party = chars.reduce((a, c) => a + charRound(c, rn, mon.ac).v * 0.85, 0), drop = chars.reduce((a, c) => { const inc = mon.n * Math.max(0, mon.h - charStats(c).ac) * 0.85; return a + (inc > 0 ? Math.min(99, (+c.hpMax) / inc) : 99); }, 0) / chars.length;
+          const party = chars.reduce((a, c) => a + charRound(c, rn, mon.ac).v * 0.85, 0) / 2, drop = chars.reduce((a, c) => { const inc = mon.n * Math.max(0, mon.h - charStats(c).ac) * 0.85; return a + (inc > 0 ? Math.min(99, (+c.hpMax) / inc) : 99); }, 0) / chars.length;
           return { kill: mon.hp / party, drop }; };
         out[rn] = { mid: band(11, 20), boss: band(21, 30), low: band(0, 10) };
       }
