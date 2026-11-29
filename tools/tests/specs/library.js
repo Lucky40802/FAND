@@ -41,16 +41,33 @@ module.exports = [
     t.ok(await p.isVisible('.lib-spine[data-libbook="Human"]') && !(await p.$('.lib-spread')), 'Back goes from the book to its shelf');
     await p.goForward(); await p.waitForTimeout(200); t.ok(await p.isVisible('.lib-spread'), 'and Forward opens the book again');
     await p.click('.lib-crumbs [data-lib="hall"]'); await p.waitForTimeout(100);
-    await p.click('.lib-case[data-libshelf="classes"]'); await p.click('.lib-spine[data-libbook="cultivation"]'); await p.waitForTimeout(150);
-    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')) && /Tempered Body/.test(await p.innerText('.lib-spread')), 'the Martial Cultivation book reads as pages of rules');
-    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'classes').books.find(b => b.k === 'cultivation'); LIB.page = libSpreads(libBookEntries(b).length) - 1; libRender($('lib-host')); });
+    t.ok(await p.isVisible('.lib-wing') && /martial arts/i.test(await p.innerText('.lib-wing')), 'the Central Archives are a wing of their own: the martial arts');
+    t.ok(!(await p.evaluate(() => libShelves().find(s => s.k === 'classes').books.some(b => /cultiv/.test(b.k)))), 'and Martial Cultivation lives there, not on the Classes shelf');
+    await p.click('.lib-wing'); await p.waitForTimeout(150);
+    t.ok(/The Archives\s*›\s*The Central Archives/.test(await p.innerText('.lib-crumbs')) && await p.$$eval('.lib-spine', x => x.length) >= 6, 'the wing has its own books: ' + await p.$$eval('.lib-spine span', x => x.map(e => e.textContent).join(', ')));
+    await p.click('.lib-spine[data-libbook="cult-path"]'); await p.waitForTimeout(150);
+    t.ok(/Central Archives/.test(await p.innerText('.lib-title')), 'its books come from the stacks of the Central Archives');
+    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')), 'The Path of Cultivation opens on the path itself');
+    await p.click('.lib-crumbs [data-lib="shelf"]'); await p.waitForTimeout(100); await p.click('.lib-spine[data-libbook="cult-realms"]'); await p.waitForTimeout(150);
+    t.ok(/Tempered Body/.test(await p.innerText('.lib-spread')), 'and The Six Realms reads as pages of rules');
+    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'central').books.find(b => b.k === 'cult-halls'); LIB.shelf = 'central'; LIB.book = 'cult-halls'; LIB.page = libSpreads(libBookEntries(b).length) - 1; libRender($('lib-host')); });
     t.ok(/The Sealed Stacks/.test(await p.innerText('.lib-spread')), 'and ends with the Central Archives themselves (their halls and stacks)');
   } },
   { name: 'library on a phone: the hall, a shelf and a book fit the screen', phone: true, run: async t => {
     const p = await t.open('library'); await p.waitForSelector('.lib-case');
     const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     t.ok(await p.isVisible('.lib-case') && await fits(), 'the hall');
+    t.ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lib-shelves')).gridTemplateColumns.split(' ').length) === 2, 'the hall shows its shelves two to a row');
     await p.click('.lib-case[data-libshelf="materials"]'); await p.waitForTimeout(150); t.ok(await fits(), 'a shelf');
     await p.click('.lib-spine >> nth=0'); await p.waitForTimeout(150); t.ok(await p.isVisible('.lib-spread') && await fits(), 'a book');
+    t.ok(await p.$$eval('.lib-page', x => x.length) === 1 && await p.isVisible('.lib-title') && /Page 1 of/.test(await p.innerText('.lib-turn')), 'a phone shows one page at a time, starting with the title page');
+    await p.click('.lib-turn [data-lib="next"]'); await p.waitForTimeout(650);
+    t.ok(/Page 2 of/.test(await p.innerText('.lib-turn')) && await p.$$eval('.lib-page .lib-e', x => x.length) === 5, 'Next turns to the facing page');
+    const swipe = dx => p.evaluate(dx => { const el = document.querySelector('.lib-spread'), mk = x => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+      el.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(200)], changedTouches: [mk(200)], bubbles: true }));
+      el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [mk(200 + dx)], bubbles: true })); }, dx);
+    await swipe(-140); await p.waitForTimeout(650); t.ok(/Page 3 of/.test(await p.innerText('.lib-turn')), 'swiping left turns the page');
+    await swipe(140); await p.waitForTimeout(650); t.ok(/Page 2 of/.test(await p.innerText('.lib-turn')), 'and swiping right turns it back');
+    t.ok(await fits(), 'and the page still fits the screen');
   } },
 ];

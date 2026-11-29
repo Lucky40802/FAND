@@ -1117,7 +1117,7 @@ var PAGE_INFO = {
   hidden: ['Hidden classes', 'Hidden classes of Vestige, unlocked only through quests and the Towers: Unique (one of a kind), Epic (a basic class specialised), and Legendary (following a Rune progenitor).'],
   towers: ['Towers', 'The Towers in every realm, built from the excess energy of unclaimed Runes: their floors, guardians, the Runes that feed them, and the hidden classes they hold.'],
   sheet: ['Character sheet', 'Create and play a character on a full sheet: abilities, saves, skills, AC from worn gear, attacks, spells and slots, contracts, class stage, and backstory, worked out with FAND\'s rules.'],
-  library: ['Central Archives', 'The Central Archives: the whole compendium as a library. Walk the hall, choose a bookshelf (Bestiary, Materials, Blueprints, Gods, Realms, Classes, Spells, Runes, the Codex), open a book and turn its pages.'],
+  library: ['The Archives', 'The Archives: the whole compendium as a library. Walk the hall, choose a bookshelf (Bestiary, Materials, Blueprints, Gods, Realms, Classes, Spells, Runes, the Codex), open a book and turn its pages. Through the gilded door, the Central Archives keep the martial arts.'],
   archive: ['Archive', 'Every note in one place: notes, mind maps, NPC contacts, quests, the party notebook and the session journal, in your FAND account. Private until you share them with a campaign or by link.'],
   journal: ['Session journal', 'Notes from each session of the campaign, saved on your device, with links to every monster, god, material, and realm.'],
   prep: ['Session prep', 'One page that rolls a whole session for your party: hooks, NPCs, three fights, a named foe, a Tower floor, loot, and the deeds that earn a level.'],
