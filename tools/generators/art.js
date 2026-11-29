@@ -282,7 +282,7 @@ var FIEND_GRP = [
 var SYMBOLS = {
   // interface marks too, so nothing on the page is a full-colour emoji against the site's colours
   '🔒': 'padlock', '🔗': 'linked-rings', '🧠': 'brain', '👤': 'person', '🔊': 'speaker', '⏱': 'stopwatch', '🔇': 'speaker-off', '⚙': 'cog',
-  '👥': 'meeple-group', '📔': 'notebook', '📋': 'checklist', '🔍': 'magnifying-glass', '📡': 'radar-sweep', '🌐': 'world', '📄': 'papers', '📌': 'pin',
+  '👥': 'meeple-group', '📔': 'notebook', '📚': 'book-pile', '📋': 'checklist', '🔍': 'magnifying-glass', '📡': 'radar-sweep', '🌐': 'world', '📄': 'papers', '📌': 'pin',
   '🖨': 'paper', '⚠': 'hazard-sign', '🗂': 'files', '🧾': 'tied-scroll', '🗄': 'locked-chest', '🗑': 'trash-can', '⬇': 'cloud-download', '🎒': 'backpack',
   '🕒': 'pocket-watch', '🕘': 'pocket-watch', '❓': 'help', '📷': 'photo-camera', '☕': 'coffee-cup', '✅': 'check-mark', '⛔': 'cancel', '📱': 'smartphone',
   '🙏': 'prayer', '⭕': 'circle', '✴': 'star-formation', '🧢': 'billed-cap', '🩴': 'sandal', '🎻': 'violin', '🔔': 'ringing-bell', '🌍': 'earth-africa-europe',
@@ -309,7 +309,7 @@ var PAGE_SYMBOLS = {
   patrons: 'pentacle', codex: 'book-pile', bestiary: 'dragon-head', materials: 'ore', properties: 'sparkles', blueprints: 'scroll-quill',
   forge: 'anvil-impact', workshop: 'hammer-nails', craft: 'crafting', shop: 'shop', professions: 'war-pick', classes: 'swordman',
   subclasses: 'two-handed-sword', hidden: 'hood', spells: 'spell-book', magic: 'wizard-staff', prep: 'notebook', sheet: 'id-card',
-  party: 'campfire', journal: 'quill-ink', archive: 'archive-register', hooks: 'compass', npcs: 'meeple-group', chargen: 'meeple', encounter: 'battle-gear', combat: 'sword-clash', dice: 'perspective-dice-six-faces-random',
+  party: 'campfire', journal: 'quill-ink', archive: 'archive-register', library: 'book-pile', hooks: 'compass', npcs: 'meeple-group', chargen: 'meeple', encounter: 'battle-gear', combat: 'sword-clash', dice: 'perspective-dice-six-faces-random',
   tools: 'toolbox', guide: 'treasure-map', rules: 'rule-book', help: 'help', about: 'info', account: 'cowled', settings: 'cog',
   'g:World': 'world', 'g:Creatures & Materials': 'dragon-head', 'g:Items & Crafting': 'anvil-impact', 'g:Magic & Classes': 'magic-swirl',
   'g:Play': 'perspective-dice-six-faces-random', 'g:Reference': 'book-cover', 'g:DM': 'crowned-skull'

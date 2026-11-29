@@ -54,6 +54,8 @@ const SHOTS = [
   ['inbox', 'index', async p => { await p.evaluate(() => inboxToggle(true)); return '#inboxpop' }],
   ['saved-searches', 'index', async p => { await p.evaluate(() => renderHome()); return '.sq-grid' }],
   ['header', 'index', async p => '.top'],
+  ['library-hall', 'library', async p => { await p.evaluate(() => { history.replaceState(null, '', '#/library'); renderLibrary(); }); return '.lib' }],
+  ['library-book', 'library', async p => { await p.evaluate(() => { history.replaceState(null, '', '#/library/@runes/runes'); renderLibrary(); }); return '.lib-book' }],
   ['bestiary-cards', 'bestiary', async p => { await p.evaluate(() => { const g = document.querySelector('#content .grid'); if (g) [...g.children].slice(6).forEach(x => x.remove()); }); return '#content .grid' }],
 ];
 const run = (theme, phone) => async t => {
