@@ -53,14 +53,14 @@ module.exports = [
     t.ok(await p.isVisible('.lib-wing') && /martial arts/i.test(await p.innerText('.lib-wing')), 'the Central Archives are a wing of their own: the martial arts');
     t.ok(!(await p.evaluate(() => libShelves().find(s => s.k === 'classes').books.some(b => /cultiv/.test(b.k)))), 'and Martial Cultivation lives there, not on the Classes shelf');
     await p.click('.lib-wing'); await p.waitForTimeout(150);
-    t.ok(/The Archives\s*›\s*The Central Archives/.test(await p.innerText('.lib-crumbs')) && await p.$$eval('.lib-spine', x => x.length) >= 6, 'the wing has its own books: ' + await p.$$eval('.lib-spine span', x => x.map(e => e.textContent).join(', ')));
-    await p.click('.lib-spine[data-libbook="cult-path"]'); await p.waitForTimeout(150);
+    t.ok(/The Archives\s*›\s*The Central Archives/.test(await p.innerText('.lib-crumbs')) && await p.$$eval('.lib-spine', x => x.length) >= 6, 'the wing has its own books: ' + await p.$$eval('.lib-spine .lib-lab', x => x.map(e => e.textContent).join(', ')));
+    await p.click('.lib-spine[data-libbook="murim-path"]'); await p.waitForTimeout(150);
     t.ok(/Central Archives/.test(await p.innerText('.lib-title')), 'its books come from the stacks of the Central Archives');
-    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')), 'The Path of Cultivation opens on the path itself');
-    await p.click('.lib-crumbs [data-lib="shelf"]'); await p.waitForTimeout(100); await p.click('.lib-spine[data-libbook="cult-realms"]'); await p.waitForTimeout(150);
-    t.ok(/Tempered Body/.test(await p.innerText('.lib-spread')), 'and The Six Realms reads as pages of rules');
-    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'central').books.find(b => b.k === 'cult-halls'); LIB.shelf = 'central'; LIB.book = 'cult-halls'; LIB.page = libSpreads(libBookEntries(b).length) - 1; libRender($('lib-host')); });
-    t.ok(/The Sealed Stacks/.test(await p.innerText('.lib-spread')), 'and ends with the Central Archives themselves (their halls and stacks)');
+    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')), 'The Path opens on the path itself');
+    await p.click('.lib-crumbs [data-lib="shelf"]'); await p.waitForTimeout(100); await p.click('.lib-spine[data-libbook="murim-realms"]'); await p.waitForTimeout(150);
+    t.ok(/Tempered Body/.test(await p.innerText('.lib-spread')), 'and Realms and Ranks reads as pages of rules');
+    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'central').books.find(b => b.k === 'murim-world'); LIB.shelf = 'central'; LIB.book = 'murim-world'; LIB.page = libSpreads(libBookEntries(b).length, b) - 1; libRender($('lib-host')); });
+    t.ok(/Seclusion/.test(await p.innerText('.lib-spread')) && !/new continent/i.test(await p.innerText('.lib-spread')), 'and the last book, The Murim Continent, holds the world\'s features (the Archives themselves have no place in it)');
   } },
   { name: 'library on a phone: the hall, a shelf and a book fit the screen', phone: true, run: async t => {
     const p = await t.open('library'); await p.waitForSelector('.lib-case');

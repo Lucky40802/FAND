@@ -1,10 +1,13 @@
 // ── The Archives (its own page, in the top bar): the compendium as a library, with the Central Archives (the martial
 // arts, Martial Cultivation) as a wing of its own. The hall holds bookshelves, a
 // shelf holds books, and a book opens as a two-page spread of entries; an entry opens its full page. Built from the site's
-// own data, so it needs no account. Where it stands in the world: the new continent of the Human Realm (CULTIVATION). ──
+// own data, so it needs no account. The Central Archives is the site's archive for Martial Cultivation, not a place in the
+// game's world. ──
 var LIB=(()=>{try{return Object.assign({shelf:'',book:'',page:0},JSON.parse(sessionStorage.getItem('fand.lib')||'{}'))}catch(e){return {shelf:'',book:'',page:0}}})();
 const libSave=()=>{try{sessionStorage.setItem('fand.lib',JSON.stringify(LIB))}catch(e){}};
-const libSeed=s=>{let h=7;for(const ch of String(s))h=(h*33+ch.charCodeAt(0))%9973;return h};
+// a book's own shape on the shelf, the same every visit: width, height and the style of its gilt bands
+const libVar=s=>{let h=7;for(const ch of String(s))h=(h*131+ch.charCodeAt(0))>>>0;return {w:h%15,h:(h>>4)%40,band:(h>>9)%3,lean:(h>>12)%9===0}};
+const LIB_GEM='<svg class="lib-gem" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="#3a220c"/></svg>';
 const libHue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 38% 34%)`};
 const libSub=x=>x._t==='mon'?`${x.realm||''}${x.cr!=null?' · CR '+x.cr:''}`:x._t==='mat'?`${x.gr||''}${x.pn?' · '+x.pn:''}`:x._t==='bp'?`Lv ${x.lv}${x.cat?' · '+x.cat:''}`:x._t==='spell'?`Level ${x.lv}${x.sc?' · '+x.sc:''}`:x._t==='god'?(x.grp||''):x._t==='rune'?'Rune':(x.f||x.realm||'');
 const byRealm=(arr)=>REALMS.map(r=>({k:r.n,n:r.n+' Realm',color:r.color,items:()=>arr().filter(x=>x.realm===r.n)})).filter(b=>b.items().length);
@@ -12,16 +15,8 @@ const byRealm=(arr)=>REALMS.map(r=>({k:r.n,n:r.n+' Realm',color:r.color,items:()
 function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,spells=typeof SP!=='undefined'?SP:[];
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
-    // the Central Archives: the martial arts (Martial Cultivation), a wing of their own
-    {k:'central',n:'The Central Archives',wing:1,d:'The martial arts: Martial Cultivation, its realms, forms, aspects and teachings. At the heart of the new continent in the Human Realm.',books:C?[
-      {k:'cult-path',n:'The Path of Cultivation',color:'hsl(4 55% 30%)',pages:()=>[['Martial Cultivation',C.intro],['Who walks the path',C.classes.join(', ')+'. Any melee class can walk it; it runs alongside the class.'],['Mana',C.mana],['Techniques in battle',C.dc],['Building a technique',C.advice]]},
-      {k:'cult-realms',n:'The Six Realms',color:'hsl(43 60% 28%)',pages:()=>C.realms.map(r=>[r[0],`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`]).concat([['Breakthroughs',C.breakthrough]])},
-      {k:'cult-forms',n:'Forms',color:'hsl(200 45% 26%)',pages:()=>C.forms.map(f=>[f[1],`${f[2]} mana. ${f[3]}`])},
-      {k:'cult-aspects',n:'Aspects',color:'hsl(18 65% 32%)',pages:()=>C.aspects.map(a=>[a[1],`${a[2]} mana, ${a[3]} damage, drawn from the ${a[5]} Rune. ${a[4]}`])},
-      {k:'cult-effects',n:'Effects',color:'hsl(280 30% 28%)',pages:()=>C.effects.map(e=>[e[1],`${e[2]} mana${e[4]>1?', up to '+e[4]+' times':''}. ${e[3]}`])},
-      {k:'cult-teachings',n:'Teachings of the Path',color:'hsl(150 35% 24%)',pages:()=>C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]])},
-      {k:'cult-halls',n:'The Halls of the Archives',color:'hsl(30 30% 22%)',pages:()=>C.archives?[[C.archives.name,C.archives.where+' '+C.archives.text]].concat(C.archives.offers.map(o=>[o[0],o[1]])):[]}
-    ].filter(b=>b.pages().length):[]},
+    // the Central Archives: the site's archive of the martial arts (Martial Cultivation), a wing of its own
+    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals, sects, body tempering, breakthroughs and pills.',books:C?libMurimBooks(C):[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
@@ -71,11 +66,14 @@ function libBookEntries(b){return b.items?b.items().map(x=>({x,t:x.n,s:libSub(x)
 function libRender(host){const S=libShelves(),sh=S.find(s=>s.k===LIB.shelf),bk=sh&&sh.books.find(b=>b.k===LIB.book);if(!sh){LIB.shelf='';LIB.book=''}else if(!bk)LIB.book='';libSave();
   const crumbs=`<nav class="lib-crumbs" aria-label="Where you are in the library"><button type="button" class="lib-link" data-lib="hall">The Archives</button>${sh?` › <button type="button" class="lib-link" data-lib="shelf">${esc(sh.n)}</button>`:''}${bk?` › <span>${esc(bk.n)}</span>`:''}</nav>`;
   let body='';
-  if(!sh){const W=S.find(s=>s.wing);
-    body=`<div class="lib-hall"><div class="lib-arch"><h3>The Archives</h3><p>Every book of the compendium, shelf by shelf. Choose a bookshelf, or go through the gilded door to the Central Archives, keepers of the martial arts.</p></div>
-      ${W?`<button type="button" class="lib-case lib-wing" data-libshelf="${esc(W.k)}" aria-label="${esc(W.n)}: the martial arts, ${W.books.length} books"><span class="lib-wh"><span class="lib-plaque">${esc(W.n)}</span><span class="lib-wsub">The martial arts</span></span><span class="lib-row" aria-hidden="true">${W.books.map((b,i)=>`<i style="--bc:${b.color};--bh:${80+((i*37)%20)}%"></i>`).join('')}</span><span class="lib-d">${esc(W.d)}</span><small>${W.books.length} books · enter the wing →</small></button>`:''}
-      <div class="lib-shelves">${S.filter(s=>!s.wing).map(s=>`<button type="button" class="lib-case" data-libshelf="${esc(s.k)}" aria-label="${esc(s.n)}: ${s.books.length} book${s.books.length>1?'s':''}"><span class="lib-plaque">${esc(s.n)}</span><span class="lib-row" aria-hidden="true">${s.books.slice(0,9).map((b,i)=>`<i style="--bc:${b.color};--bh:${78+((i*37)%22)}%"></i>`).join('')}</span><span class="lib-d">${esc(s.d)}</span><small>${s.books.length} book${s.books.length>1?'s':''}</small></button>`).join('')}</div></div>`}
-  else if(!bk){body=`<div class="lib-bookcase${sh.wing?' lib-bookcase-wing':''}"><h3>${esc(sh.n)}</h3><p class="note">${esc(sh.d)} Choose a book.</p><div class="lib-spines">${sh.books.map(b=>{const n=libBookEntries(b).length;return `<button type="button" class="lib-spine" data-libbook="${esc(b.k)}" style="--bc:${b.color};--bw:${42+(libSeed(b.k)%14)}px;--bt:${150+(libSeed(b.k+'h')%26)}px" aria-label="${esc(b.n)}: ${n} ${b.items?'entries':'pages'}"><span>${esc(b.n)}</span><small>${n}</small></button>`}).join('')}</div></div>`}
+  const row=(books,max)=>books.slice(0,max).map((b,i,a)=>{const v=libVar(b.k);return `<i class="${v.band?'b'+v.band:''}${i===a.length-1&&a.length>3?' lean':''}" style="--bc:${b.color};--bh:${70+v.h%28}%;--bw:${11+v.w%8}px"></i>`}).join('');
+  if(!sh){const W=S.find(s=>s.wing),nB=S.reduce((a,s)=>a+s.books.length,0);
+    body=`<div class="lib-hall"><div class="lib-arch"><span class="lib-key" aria-hidden="true">${LIB_GEM}</span><small class="lib-est">FAND's library</small><h3>The Archives</h3><p>Every book of the compendium, shelf by shelf. Choose a bookshelf, or go through the gilded door to the Central Archives, the archive of the martial arts.</p><div class="lib-count">${S.length} bookcases · ${fmt(nB)} books</div></div>
+      ${W?`<button type="button" class="lib-case lib-wing" data-libshelf="${esc(W.k)}" aria-label="${esc(W.n)}: the martial arts, ${W.books.length} books"><span class="lib-wh"><span class="lib-plaque">${esc(W.n)}</span><span class="lib-wsub">The martial arts</span></span><span class="lib-row" aria-hidden="true">${row(W.books,14)}</span><span class="lib-d">${esc(W.d)}</span><small>${W.books.length} books · enter the wing →</small></button>`:''}
+      <div class="lib-shelves">${S.filter(s=>!s.wing).map(s=>`<button type="button" class="lib-case" data-libshelf="${esc(s.k)}" aria-label="${esc(s.n)}: ${s.books.length} book${s.books.length>1?'s':''}"><span class="lib-plaque">${esc(s.n)}</span><span class="lib-row" aria-hidden="true">${row(s.books,11)}</span><span class="lib-d">${esc(s.d)}</span><small>${s.books.length} book${s.books.length>1?'s':''}</small></button>`).join('')}</div></div>`}
+  else if(!bk){const tot=sh.books.reduce((a,b)=>a+libBookEntries(b).length,0);
+    body=`<div class="lib-bookcase${sh.wing?' lib-bookcase-wing':''}"><div class="lib-bch"><span class="lib-plaque">${esc(sh.n)}</span><p>${esc(sh.d)} Choose a book.</p><small>${sh.books.length} book${sh.books.length>1?'s':''} · ${fmt(tot)} ${sh.books.some(b=>b.items)?'entries':'pages'}</small></div>
+      <div class="lib-spines">${sh.books.map(b=>{const n=libBookEntries(b).length,v=libVar(b.k);return `<button type="button" class="lib-spine b${v.band}" data-libbook="${esc(b.k)}" style="--bc:${b.color};--bw:${52+v.w}px;--bh:${222+v.h}px" aria-label="${esc(b.n)}: ${n} ${b.items?'entries':'pages'}">${LIB_GEM}<span class="lib-lab"><span>${esc(b.n)}</span></span><small>${fmt(n)}</small></button>`}).join('')}<span class="lib-end" aria-hidden="true"></span></div></div>`}
   else{const E=libBookEntries(bk),mode=store.get('libview','book')==='list'?'list':'book',q=lc(LIB.q||''),match=e=>lc(e.t+' '+(e.s||'')+' '+(e.x?libDesc(e.x):'')).includes(q);
     const modeBar=`<div class="lib-mode" role="group" aria-label="How to read this book"><button type="button" class="lib-mb${mode==='book'?' on':''}" data-libmode="book" aria-pressed="${mode==='book'}">${LIB_IC.book}Book</button><button type="button" class="lib-mb${mode==='list'?' on':''}" data-libmode="list" aria-pressed="${mode==='list'}">${LIB_IC.grid}Website view</button></div>`;
     const find=w=>`<label class="lib-find${w?' lib-find-web':''}">Find in this book <input class="sel" id="lib-q" type="search" placeholder="Search ${esc(bk.n)}" value="${esc(LIB.q||'')}"></label>`;
@@ -118,3 +116,13 @@ function libFromHash(){const h=decodeURIComponent(location.hash.replace(/^#\/?/,
   if(h[1][0]!=='@')return false;const sh=h[1].slice(1),bk=h[2]||'';if(sh!==LIB.shelf||bk!==LIB.book)LIB.q='';if(sh!==LIB.shelf||bk!==LIB.book||Math.max(0,(+h[3]||1)-1)!==LIB.page)LIB.half=0;LIB.shelf=sh;LIB.book=bk;LIB.page=Math.max(0,(+h[3]||1)-1);return true}
 function renderLibrary(){libFromHash();$('content').innerHTML='<div class="page lib-wrap"><div id="lib-host"></div></div>';libRender($('lib-host'))}
 window.addEventListener('popstate',()=>{if(TAB==='library'&&$('lib-host')&&libFromHash())libRender($('lib-host'))});
+// the Central Archives' books: Martial Cultivation
+function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h} 45% 30%)`,pages});
+  return [B('murim-path','The Path',40,()=>[['Martial Cultivation',C.intro],['Mana',C.mana+' '+C.dc],['Building a technique',C.advice]].concat(C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]]))),
+    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
+    B('murim-manuals','Manuals',200,()=>C.manuals.map(m=>{const f=C.forms.find(x=>x[0]===m[4]),a=C.aspects.find(x=>x[0]===m[5]);return [`${m[0]} · ${m[1]}`,`${m[2]?m[2]+'. ':''}Needs ${R[m[3]-1][0]}. ${f?f[1]:m[4]}, ${a?a[1]:m[5]}, ${m[6].join(', ')}. While known: ${m[7]}`]})),
+    B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
+    B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),
+    B('murim-tech','Forms, Aspects and Effects',260,()=>C.forms.map(f=>['Form: '+f[1],`${f[2]} mana. ${f[3]}`]).concat(C.aspects.map(a=>['Aspect: '+a[1],`${a[2]} mana, ${a[3]} damage. ${a[4]}`]),C.effects.map(e=>['Effect: '+e[1],`${e[2]} mana. ${e[3]}`]))),
+    B('murim-break','Breakthroughs and Pills',330,()=>[['Breakthroughs',C.breakthrough],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]]))),
+    B('murim-world','The Murim Continent',160,()=>(C.world||[]).map(o=>[o[0],o[1]]))]}

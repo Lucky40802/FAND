@@ -3,18 +3,18 @@ const http=require('http'),fs=require('fs'),path=require('path');const ROOT=proc
 const srv=http.createServer((q,r)=>{let f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':'text/html'});r.end(d)})});
 let fails=0;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++};
 const D={n:'Test Blade',base:'Longsword',cat:'Sword',il:10,r:'Rare',mats:['Iron'],dmg:'1d8 slashing',atk:2,powers:[{k:'p',n:'Piercing Edge',pot:10,t:'Ignores 2 AC.'}],forged:{q:'Fine',by:'Ana',on:'2026-10-27',quirk:{n:'Hums',t:'It hums near gold.'}},combos:[]};
-(async()=>{await new Promise(r=>srv.listen(8792,r));const b=await chromium.launch();
+(async()=>{await new Promise(r=>srv.listen(8904,r));const b=await chromium.launch();
  const err=p=>p.on('pageerror',e=>{fails++;console.log('PAGEERROR',e.message)});
  // the maker
  const A=await b.newContext();await A.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());const a=await A.newPage();err(a);
- await a.goto('http://127.0.0.1:8792/sheet.html');await a.evaluate(d=>{localStorage.setItem('fand.designs',JSON.stringify([d]));localStorage.setItem('fand.party',JSON.stringify([{id:'c1',name:'Bran',level:5,abil:{},gear:['Test Blade'],inv:[]}]))},D);
- await a.goto('http://127.0.0.1:8792/sheet.html');await a.waitForFunction(()=>typeof saveParty==='function');
+ await a.goto('http://127.0.0.1:8904/sheet.html');await a.evaluate(d=>{localStorage.setItem('fand.designs',JSON.stringify([d]));localStorage.setItem('fand.party',JSON.stringify([{id:'c1',name:'Bran',level:5,abil:{},gear:['Test Blade'],inv:[]}]))},D);
+ await a.goto('http://127.0.0.1:8904/sheet.html');await a.waitForFunction(()=>typeof saveParty==='function');
  const fd=await a.evaluate(()=>{saveParty();return PARTY[0].fd});ok(fd&&fd['Test Blade']&&fd['Test Blade'].powers.length===1&&!fd['Test Blade'].sort,'the character carries a copy of its forged item');
  const shared=await a.evaluate(()=>JSON.parse(JSON.stringify(PARTY[0])));
  // someone else (DM or player): the character arrives through the campaign, no designs of their own
  const B=await b.newContext();await B.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());const p=await B.newPage();err(p);
- await p.goto('http://127.0.0.1:8792/sheet.html');await p.evaluate(c=>{c._by={u:'someone',n:'Ana'};c.camp='k';localStorage.setItem('fand.party',JSON.stringify([c]));localStorage.removeItem('fand.designs');localStorage.setItem('fand.sheet',JSON.stringify('c1'))},shared);
- await p.goto('http://127.0.0.1:8792/sheet.html');await p.waitForFunction(()=>typeof findBP==='function');await p.waitForTimeout(600);
+ await p.goto('http://127.0.0.1:8904/sheet.html');await p.evaluate(c=>{c._by={u:'someone',n:'Ana'};c.camp='k';localStorage.setItem('fand.party',JSON.stringify([c]));localStorage.removeItem('fand.designs');localStorage.setItem('fand.sheet',JSON.stringify('c1'))},shared);
+ await p.goto('http://127.0.0.1:8904/sheet.html');await p.waitForFunction(()=>typeof findBP==='function');await p.waitForTimeout(600);
  const bp=await p.evaluate(()=>{const x=findBP('Test Blade');return x&&{ds:x.ds,peek:!!x.design.peek,t:x._t,i:x._i}});
  ok(bp&&/Piercing Edge/.test(bp.ds)&&/Hums/.test(bp.ds)&&/\d+d8 slashing/.test(bp.ds),'the other player\'s device has the item\'s description');
  ok(bp&&bp.peek&&bp.t==='bp'&&bp.i>0,'registered as a read-only Blueprint');

@@ -1,5 +1,5 @@
 // Martial Cultivation: the mana path for melee classes, its rules on the Classes page, the sheet box with the technique
-// builder, rests, breakthroughs, and the Central Archives on the new continent.
+// builder, rests and breakthroughs. The Central Archives is the site's archive, not a place in the world.
 const fighter = (lv) => { PARTY.length = 0; PARTY.push({ id: 'f1', name: 'Kael', cls: 'Fighter', level: lv, abil: { str: 16, con: 14 }, saveB: { con: 5 }, hp: 40, hpMax: 40, gear: [], inv: [] }, { id: 'w1', name: 'Ara', cls: 'Wizard', level: 5, gear: [], inv: [] }); saveParty(); SHEET_ID = 'f1'; SHEET_TAB = 'fand'; store.set('dicelog', []); store.set('dice3d', false); renderSheet(); };
 module.exports = [
   { name: 'cultivation: the rules on the Classes page, with the Central Archives', run: async t => {
@@ -7,7 +7,7 @@ module.exports = [
     await p.evaluate(() => { const d = document.getElementById('cultivation'); d.open = true; });
     const txt = await p.innerText('#cultivation');
     t.ok(/Martial Cultivation/.test(txt) && /Tempered Body/.test(txt) && /Transcendence/.test(txt) && /Lunge/.test(txt) && /Stun/.test(txt), 'realms, forms and effects are listed');
-    t.ok(/The Central Archives/.test(txt) && /new continent in the Human Realm/.test(txt) && /Breakthrough Halls/.test(txt), 'and where the path is kept');
+    t.ok(/Central Archives/.test(txt) && !/new continent in the Human Realm/.test(txt), 'it points to the Archives\' bookcase, with no place in the world');
   } },
   { name: 'cultivation on the sheet: walk the path, design a technique, use it, rest, break through', run: async t => {
     const p = await t.open('sheet');
@@ -32,15 +32,13 @@ module.exports = [
     await p.evaluate(() => { PARTY[0].level = 11; saveParty(); SHEET_TAB = 'fand'; renderSheet(); });
     t.ok(/breakthrough to Open Meridians/.test(await p.innerText('.cu-box')), 'at level 11 the breakthrough is offered');
     await p.evaluate(() => { Math.random = () => 0.99; }); await p.click('.cu-box button:has-text("Attempt the breakthrough")'); await p.waitForTimeout(150);
-    t.eq(await p.evaluate(() => [cultRealm(PARTY[0]), cultR(PARTY[0])[3], cultMax(PARTY[0])]), [2, 'd8', 15], 'a 20 succeeds: Open Meridians, d8, 11 + 2×2 = 15 mana');
+    await p.click('button:has-text("Meditate and break through")'); await p.waitForTimeout(150);
+    t.eq(await p.evaluate(() => [cultRealm(PARTY[0]), cultR(PARTY[0])[3], cultMax(PARTY[0])]), [2, 'd8', 16], 'a 20 succeeds: Open Meridians, d8, (11 + 2×2) × 1.1 for a balanced focus = 16 mana');
     await p.evaluate(() => { SHEET_ID = 'w1'; renderSheet(); }); t.ok(!(await p.isVisible('.cu-box')), 'a Wizard has no cultivation box');
   } },
-  { name: 'the Central Archives: in search, and on the Human Realm\'s places, waiting for the new map', run: async t => {
-    let p = await t.open('index');
-    await p.keyboard.press('Control+k'); await p.fill('#pq', 'central archives'); await p.waitForTimeout(250);
-    t.ok(/Central Archives/.test(await p.innerText('#pres')), 'search finds it under Places');
-    p = await t.open('realms', p); await p.waitForTimeout(300);
+  { name: 'the Central Archives: the site\'s archive, not a place on the map', run: async t => {
+    const p = await t.open('realms'); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.getElementById('content').innerText);
-    t.ok(/On the new continent \(map to come\)/i.test(txt) && /The Central Archives/.test(txt), 'listed with the Human Realm\'s places, map to come');
+    t.ok(!/On the new continent \(map to come\)/i.test(txt) && !/The Central Archives/.test(txt), 'the Human Realm\'s places do not list it');
   } },
 ];

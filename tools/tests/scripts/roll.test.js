@@ -2,8 +2,8 @@ const { chromium } = require('../pw.js');
 const http=require('http'),fs=require('fs'),path=require('path');const ROOT=process.argv[2];
 const srv=http.createServer((q,r)=>{let f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':'text/html'});r.end(d)})});
 let fails=0;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++};
-(async()=>{await new Promise(r=>srv.listen(8788,r));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1000,height:700}});p.on('pageerror',e=>{fails++;console.log('PAGEERROR',e.message)});await p.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());
- await p.goto('http://127.0.0.1:8788/dice.html');await p.waitForFunction(()=>typeof rollShow==='function');
+(async()=>{await new Promise(r=>srv.listen(8901,r));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1000,height:700}});p.on('pageerror',e=>{fails++;console.log('PAGEERROR',e.message)});await p.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());
+ await p.goto('http://127.0.0.1:8901/dice.html');await p.waitForFunction(()=>typeof rollShow==='function');
  await p.evaluate(()=>{store.set('dicesound',false);rollShow('3d6+2')});
  for(const t of [120,380,620,900,1500]){await p.waitForTimeout(t===120?120:t-(t===380?120:t===620?380:t===900?620:900));await p.screenshot({path:(process.env.S||'.')+'/'+'roll-'+t+'.png'})}
  ok(await p.isVisible('.dice-total.show'),'the total appears after the dice settle');
