@@ -104,7 +104,8 @@ function cultCostFor(c,t){const B=cultBody(c);return Math.max(1,cultCost(t)-(t.a
 const cultArtsMax=c=>cultRealm(c);
 // the strongest round a technique adds (the Party check counts one a turn while there is mana)
 function cultBest(c){if(!cultOn(c)||cultLeft(c)<1)return 0;const T=(c.cult.tech||[]).concat((c.cult.arts||[]).map(cultArtTech).filter(Boolean));let best=0;
-  T.forEach(t=>{const d=cultDice(c,t),m=/^(\d+)d(\d+)$/.exec(d||'');if(m)best=Math.max(best,+m[1]*(+m[2]+1)/2)});return best}
+  // per round over a three-round fight: a technique counts only as often as the mana pays for it
+  const left=cultLeft(c);T.forEach(t=>{const d=cultDice(c,t),m=/^(\d+)d(\d+)$/.exec(d||''),k=Math.max(1,cultCostFor(c,t));if(m)best=Math.max(best,+m[1]*(+m[2]+1)/2*Math.min(3,Math.floor(left/k))/3)});return best}
 function cultEpithet(){const E=CU().epithet,p=a=>a[Math.floor(Math.random()*a.length)];return (p(E.a)+' '+p(E.b)+' '+p(E.c)).trim()}
 const cultManualsHeld=c=>(c.inv||[]).map(([n])=>String(n)).filter(n=>/^Manual: /.test(n)).map(n=>n.slice(8)).filter(cultManual);
 function cultMoreHTML(c){const C=CU(),K=c.cult,B=cultBody(c),dm=dmUnlocked(),arts=(K.arts||[]).map(cultArtTech).filter(Boolean),left=cultLeft(c),held=cultManualsHeld(c).filter(n=>!(K.arts||[]).includes(n)),sect=(C.sects||[]).find(x=>x[0]===K.sect);
