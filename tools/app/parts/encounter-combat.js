@@ -122,7 +122,7 @@ function charRound(c,rn,tAC){const s=charStats(c),M=a=>Math.floor(((+(c.abil||{}
   const W=s.gear.filter(b=>gearKind(b)==='weapon').map(b=>({h:dmgAvg(fxDmg(b.design?b.design.dmg:`${b.dc} ${b.dm}`,gearFx(b)))+ab+((infDmgFor(c,b)||{}).avg||0),mel:!wpnRanged(b)}));if(MA)W.push({h:ms,mel:true,fist:true});
   // an Armorer's Arcane Armor weapon
   const AX=arcNow(c);if(AX)W.push({h:AX.avg+AX.int,mel:AX.M.mel,once:AX.once?AX.once.avg:0});
-  let wpn=0,hit=0,used=[];W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once=sneak+(w.once||0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),h=MA&&w.mel?Math.max(w.h,ms):w.h;
+  let wpn=0,hit=0,used=[];W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once=sneak+(w.once||0)+(typeof cultBest==='function'?cultBest(c):0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),h=MA&&w.mel?Math.max(w.h,ms):w.h;
     const v=n*acTaken(h+per,tAC,tr)+(once?acTaken(h+per+once,tAC,tr)-acTaken(h+per,tAC,tr):0)+(MA?(L0>=27?3:2)*acTaken(ms+per,tAC,tr):0);if(v>wpn){wpn=v;hit=h;used=R.map(r=>r.n).concat(sneak?['Sneak Attack']:[],MA?['Flurry of Blows']:[])}});
   let sp=0,spn='';const hexSp=RD.filter(r=>r.spell).reduce((a,r)=>a+r.avg,0);
   if(CASTER[c.cls]&&typeof SP!=='undefined'){const FO=focusOf(c);Object.values(c.spells||{}).flat().forEach(nm=>{const x=SP.find(y=>lc(y.n)===lc(nm));if(!x||!spellScales(x)||/heal/i.test(spellDmg(x)))return;

@@ -301,7 +301,7 @@ var SYMBOLS = {
   '🪚': 'hand-saw', '🪣': 'empty-wood-bucket', '🚪': 'door', '🧙': 'wizard-face', '🎨': 'paint-brush', '❄': 'snowflake-1', '☘': 'clover',
   '✝': 'holy-symbol', '🎋': 'bamboo', '🍀': 'clover', '🗺': 'treasure-map', '🏰': 'castle', '🐺': 'wolf-head', '🦇': 'evil-bat', '🕯': 'candle-light',
   '⛺': 'camping-tent', '⏳': 'hourglass', '📅': 'calendar', '🗓': 'calendar', '🛒': 'shopping-cart', '⬆': 'upgrade', '🕰': 'cuckoo-clock',
-  '🔺': 'arrowhead', '📍': 'triple-needle', '📨': 'envelope', '➰': 'whip', '🜁': 'magic-swirl', '🌲': 'pine-tree', '🌊': 'big-wave', '🌋': 'volcano', '🧿': 'third-eye', '🩸': 'drop', '🦷': 'fangs', '🪶': 'feather', '🐚': 'spiral-shell'
+  '🔺': 'arrowhead', '📍': 'triple-needle', '📨': 'envelope', '➰': 'whip', '🜁': 'magic-swirl', '💊': 'pill', '🌲': 'pine-tree', '🌊': 'big-wave', '🌋': 'volcano', '🧿': 'third-eye', '🩸': 'drop', '🦷': 'fangs', '🪶': 'feather', '🐚': 'spiral-shell'
 };
 // ---- one symbol for each page (menu entries and page headings) and each menu group ----
 var PAGE_SYMBOLS = {

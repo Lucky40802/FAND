@@ -285,7 +285,7 @@ function sbMake(o){
     if(ca){const scs=SP.length?schoolsOf(o.cls).slice(0,4):[],school=scs.length?scs[Math.floor(R()*scs.length)][0]:null;const i=abIdx[ca];sb.ab[i]=Math.max(sb.ab[i],14+Math.min(6,Math.floor(L/4)));const md=Math.floor((sb.ab[i]-10)/2),dc=8+sb.pb+md;
       tr.push(['Spellcasting',`${name} is a level ${L} ${si.name.toLowerCase()===o.cls.toLowerCase()?o.cls:si.name+' ('+o.cls+')'} spellcaster.${school?` Its school of magic is ${school}; it learns spells only from that school.`:''} Its spellcasting ability is ${({cha:'Charisma',wis:'Wisdom',int:'Intelligence'})[ca]} (spell save DC ${dc}, spell Accuracy +${sb.pb+md}). ${slots?slots.pact?`It has ${slots.n} pact slots of ${slots.lvl} level (short rest).`:'Slots: '+slots.slots.map((k,j)=>k?`${ORDN(j+1)} ${k}`:'').filter(Boolean).join(', ')+'.':''} It can cast spells from ${si.realms.length>1?'these realms':'this realm'}: ${si.realms.join(', ')}.${realmPow(realm.n)>1?` Its spells are bound to the ${realm.n} Realm, so their damage and healing dice are multiplied by ${realmPow(realm.n)}.`:''}${npcSpells(o.cls,si.k,slots,R,school,realmPow(realm.n))}`])}
     const CF=classCF(o.cls,L,realmPow(realm.n));
-    if(CF)tr.push(CF);if(o.cls==='Artificer'){const AF=artEnemyFeat(sb,L);if(AF)tr.push(AF)}
+    if(CF)tr.push(CF);if(o.cls==='Artificer'){const AF=artEnemyFeat(sb,L);if(AF)tr.push(AF)}if(typeof CULTIVATION!=='undefined'&&CULTIVATION.classes.includes(o.cls)){const MF=murimFeat(L,R);if(MF)tr.push(MF)}
     if(si.k>1&&si.st)si.st.features.forEach(f=>{if(f[0]<=L)tr.push([f[1]+' ('+si.name+')',f[2]])});
     const sub=o.sub&&L>=3&&SUBS.find(x=>x.n===o.sub&&x.par===o.cls);
     if(sub){const sn=subStageName(sub.n,si.k),fs=subFeats(sub.n,si.k,L);if(si.k===1||!fs.length)tr.push(['Subclass: '+sn,String(sub.ds||'').replace(/\s*\([^()]*\)\s*$/,'')]);fs.forEach(f=>tr.push([f[1]+' ('+sn+')',f[2]]))}
@@ -1055,7 +1055,7 @@ function charStats(c){
   const fxs=act.map(gearFx),bestAC={},bestSp={};fxs.forEach((f,i)=>(f.parts||[]).forEach(q=>{if(q.ac&&(!bestAC[q.n]||q.ac>bestAC[q.n].v))bestAC[q.n]={v:q.ac,i};if(q.speed&&(!bestSp[q.n]||q.speed>bestSp[q.n].v))bestSp[q.n]={v:q.speed,i}}));
   const perAC=fxs.map(()=>0);Object.values(bestAC).forEach(x=>perAC[x.i]+=x.v);
   const fxAC=perAC.reduce((a,v,i)=>a+Math.min(v,fxs[i].acCap||1),0),fxACcap=perAC.some((v,i)=>v>(fxs[i].acCap||1)),fxSpeedRaw=Object.values(bestSp).reduce((a,x)=>a+x.v,0),fxSpeed=Math.min(fxSpeedRaw,+c.speed||30),fxSpeedCap=fxSpeedRaw>fxSpeed;
-  const infA=infAC(c,act),ac=Math.max(0,armorAC+otherAC+(+c.acBonus||0)+(ct?ct.ac:0)+conAC+styleAC+unAC+maAC+fxAC+infA);
+  const infA=infAC(c,act)+(typeof cultAC==='function'?cultAC(c):0),ac=Math.max(0,armorAC+otherAC+(+c.acBonus||0)+(ct?ct.ac:0)+conAC+styleAC+unAC+maAC+fxAC+infA);
   const traits=[];act.forEach(b=>(b.mats||[]).forEach(n=>{const m=findMat(n);if(m&&m.tr&&trWorks(m.tr,gearKind(b))&&!traits.some(t=>t.m===m))traits.push({m,b})}));
   const inv=(c.inv||[]).map(([n,q])=>({m:findMat(n),n,q:+q||0}));
   const invGp=inv.reduce((a,x)=>a+(x.m&&x.m.price||0)*x.q,0);

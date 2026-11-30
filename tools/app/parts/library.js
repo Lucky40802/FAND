@@ -1,6 +1,6 @@
 // ── The Central Archives (its own page, in the top bar): the compendium as a library. The hall holds bookshelves, a
 // shelf holds books, and a book opens as a two-page spread of entries; an entry opens its full page. Built from the site's
-// own data, so it needs no account. Where it stands in the world: the new continent of the Human Realm (CULTIVATION). ──
+// own data, so it needs no account. It is the site's archive (Martial Cultivation's included), not a place in the world. ──
 var LIB=(()=>{try{return Object.assign({shelf:'',book:'',page:0},JSON.parse(sessionStorage.getItem('fand.lib')||'{}'))}catch(e){return {shelf:'',book:'',page:0}}})();
 const libSave=()=>{try{sessionStorage.setItem('fand.lib',JSON.stringify(LIB))}catch(e){}};
 const libHue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 38% 34%)`};
@@ -16,7 +16,8 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
     {k:'powers',n:'Gods and powers',d:'The pantheons, the demons and the patrons.',books:groupBooks(()=>GODS,g=>g.grp).concat(typeof DEMONS!=='undefined'&&DEMONS.length?[{k:'demons',n:'Demons',color:'hsl(0 45% 30%)',items:()=>DEMONS}]:[],typeof PATRONS!=='undefined'&&PATRONS.length?[{k:'patrons',n:'Patrons',color:'hsl(270 35% 32%)',items:()=>PATRONS}]:[])},
     {k:'realms',n:'Realms and places',d:'The eleven realms, from the Mortal Realm to the Primordial.',books:[{k:'realms',n:'The Realms',color:'hsl(210 40% 30%)',items:()=>REALMS}].concat(typeof REALM_MAPS!=='undefined'?Object.entries(REALM_MAPS).map(([rn,M])=>({k:'places-'+rn,n:'Places of the '+rn+' Realm',color:(REALM[rn]||{}).color||libHue(rn),pages:()=>M.places.map(([g,n,note])=>[n,(g?g+'. ':'')+(note||'')])})):[])},
     {k:'classes',n:'Classes and paths',d:'Every class and its subclasses, and the paths open to them.',books:Object.keys(CLASS_DIE).sort().map(c=>({k:c,n:c,color:libHue(c),items:()=>SUBS.filter(s=>s.par===c)}))
-      .concat(C?[{k:'cultivation',n:'Martial Cultivation',color:'hsl(43 60% 30%)',pages:()=>[['Martial Cultivation',C.intro],['Mana',C.mana+' '+C.dc]].concat(C.realms.map(r=>[r[0],`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`]),[['Breakthroughs',C.breakthrough],['Building a technique',C.advice]],C.forms.map(f=>['Form: '+f[1],`${f[2]} mana. ${f[3]}`]),C.aspects.map(a=>['Aspect: '+a[1],`${a[2]} mana, ${a[3]} damage. ${a[4]}`]),C.effects.map(e=>['Effect: '+e[1],`${e[2]} mana. ${e[3]}`]),C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]]),C.archives?[[C.archives.name,C.archives.where+' '+C.archives.text]].concat(C.archives.offers.map(o=>[o[0],o[1]])):[])}]:[])},
+      },
+    ...(C?[{k:'cultivation',n:'Martial Cultivation',d:'The archive of the Murim path: realms and ranks, manuals, sects, body tempering, breakthroughs and pills.',books:libMurimBooks(C)}]:[]),
     {k:'spells',n:'Spells',d:'Every spell, one book for each school of magic.',books:spells.length?groupBooks(()=>spells,s=>s.sc):[]},
     {k:'runes',n:'Runes',d:'The Laws the gods fight over.',books:typeof RUNES!=='undefined'?[{k:'runes',n:'The Runes',color:'hsl(190 45% 28%)',items:()=>RUNES}]:[]},
     {k:'codex',n:'The Codex',d:'The campaign\'s own notes, word for word, one book for each folder.',books:groupBooks(()=>NOTES,n=>String(n.f||'Loose pages').split('/')[0]||'Loose pages')}
@@ -35,7 +36,7 @@ function libRender(host){const S=libShelves(),sh=S.find(s=>s.k===LIB.shelf),bk=s
   let body='';
   if(!sh){const C=typeof CULTIVATION!=='undefined'&&CULTIVATION.archives;
     const nB=S.reduce((a,s)=>a+s.books.length,0);
-    body=`<div class="lib-hall"><div class="lib-arch"><span class="lib-key" aria-hidden="true">${LIB_GEM}</span><small class="lib-est">The library of the new continent</small><h3>The Central Archives</h3><p>${C?esc(C.where)+' ':''}Every book in its stacks is open to you here. Choose a bookshelf.</p><div class="lib-count">${S.length} bookcases · ${fmt(nB)} books</div></div>
+    body=`<div class="lib-hall"><div class="lib-arch"><span class="lib-key" aria-hidden="true">${LIB_GEM}</span><small class="lib-est">FAND's library</small><h3>The Central Archives</h3><p>The compendium's books, and the archive of Martial Cultivation. Every book in its stacks is open to you here. Choose a bookshelf.</p><div class="lib-count">${S.length} bookcases · ${fmt(nB)} books</div></div>
       <div class="lib-shelves">${S.map(s=>`<button type="button" class="lib-case" data-libshelf="${esc(s.k)}" aria-label="${esc(s.n)}: ${s.books.length} book${s.books.length>1?'s':''}"><span class="lib-plaque">${esc(s.n)}</span><span class="lib-row" aria-hidden="true">${s.books.slice(0,11).map((b,i,a)=>{const v=libVar(b.k);return `<i class="${v.band?'b'+v.band:''}${i===a.length-1&&a.length>3?' lean':''}" style="--bc:${b.color};--bh:${70+v.h%28}%;--bw:${11+v.w%8}px"></i>`}).join('')}</span><span class="lib-d">${esc(s.d)}</span><small>${s.books.length} book${s.books.length>1?'s':''}</small></button>`).join('')}</div></div>`}
   else if(!bk){const tot=sh.books.reduce((a,b)=>a+libBookEntries(b).length,0);
     body=`<div class="lib-bookcase"><div class="lib-bch"><span class="lib-plaque">${esc(sh.n)}</span><p>${esc(sh.d)} Choose a book.</p><small>${sh.books.length} book${sh.books.length>1?'s':''} · ${fmt(tot)} ${sh.books.some(b=>b.items)?'entries':'pages'}</small></div>
@@ -77,3 +78,14 @@ function libFromHash(){const h=decodeURIComponent(location.hash.replace(/^#\/?/,
   if(h[1][0]!=='@')return false;const sh=h[1].slice(1),bk=h[2]||'';if(sh!==LIB.shelf||bk!==LIB.book)LIB.q='';LIB.shelf=sh;LIB.book=bk;LIB.page=Math.max(0,(+h[3]||1)-1);return true}
 function renderLibrary(){libFromHash();$('content').innerHTML='<div class="page lib-wrap"><div id="lib-host"></div></div>';libRender($('lib-host'))}
 window.addEventListener('popstate',()=>{if(TAB==='library'&&$('lib-host')&&libFromHash())libRender($('lib-host'))});
+
+// the Martial Cultivation bookcase: one book for each part of the path
+function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h} 45% 30%)`,pages});
+  return [B('murim-path','The Path',40,()=>[['Martial Cultivation',C.intro],['Mana',C.mana+' '+C.dc],['Building a technique',C.advice]].concat(C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]]))),
+    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
+    B('murim-manuals','Manuals',200,()=>C.manuals.map(m=>{const f=C.forms.find(x=>x[0]===m[4]),a=C.aspects.find(x=>x[0]===m[5]);return [`${m[0]} · ${m[1]}`,`${m[2]?m[2]+'. ':''}Needs ${R[m[3]-1][0]}. ${f?f[1]:m[4]}, ${a?a[1]:m[5]}, ${m[6].join(', ')}. While known: ${m[7]}`]})),
+    B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
+    B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),
+    B('murim-tech','Forms, Aspects and Effects',260,()=>C.forms.map(f=>['Form: '+f[1],`${f[2]} mana. ${f[3]}`]).concat(C.aspects.map(a=>['Aspect: '+a[1],`${a[2]} mana, ${a[3]} damage. ${a[4]}`]),C.effects.map(e=>['Effect: '+e[1],`${e[2]} mana. ${e[3]}`]))),
+    B('murim-break','Breakthroughs and Pills',330,()=>[['Breakthroughs',C.breakthrough],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]]))),
+    B('murim-world','The Murim Continent',160,()=>(C.world||[]).map(o=>[o[0],o[1]]))]}
