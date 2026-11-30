@@ -6412,10 +6412,6 @@ function cultSpend(id,n){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))retu
 function cultUse(id,i,art){const c=PARTY.find(x=>x.id===id),t=c&&c.cult&&(art?cultArtTech((c.cult.arts||[])[i]):c.cult.tech[i]);if(!t)return;const cost=cultCostFor(c,t);if(cultLeft(c)<cost){toast(`Not enough mana: ${t.name} costs ${cost}, ${cultLeft(c)} left`);return}
   const snap=JSON.stringify(c.cult);c.cult.used=(+c.cult.used||0)+cost;cultSave(c);const dice=cultDice(c,t),fx=t.fx||[],save=['sweep'].includes(t.form)||fx.some(k=>['prone','disarm','stun'].includes(k));
   if(dice)rollShow(dice,t.name);undoToast(`${t.name}: ${cost} mana spent, ${cultLeft(c)} left${save?` · save DC ${cultDC(c)}`:''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
-function cultBreak(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const r=cultRealm(c),next=CU().realms[r];if(!next||cultReach(c)<=r)return;
-  const bonus=(+((c.saveB||{}).con)||abMod(c,'con')),R=rollMulti('1d20'+(bonus>=0?'+':'')+bonus);if(!R)return;const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save',t:R.t,r:R.r,mod:R.mod});store.set('dicelog',log.slice(0,50));
-  if(R.t>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${R.t} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}. Power die ${next[3]}, ${next[4]} effects, ${next[5]} techniques.`);inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet')}
-  else toast(`${R.t} against DC ${next[6]}: the breakthrough fails. Gain a level of exhaustion (mark it on the sheet) and try again after the next long rest. A mana crystal of the new realm's grade gives advantage.`)}
 // rests: half the pool back on a short rest, all of it on a long rest
 function cultRest(c,kind){if(!cultOn(c))return;if(kind==='long'&&c.cult.dev){c.cult.dev--;if(c.cult.dev<=0)delete c.cult.dev}const max=cultMax(c);c.cult.used=kind==='long'?0:Math.max(0,(+c.cult.used||0)-Math.ceil(max/2))}
 // ── the technique builder ──

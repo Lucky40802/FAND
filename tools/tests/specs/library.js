@@ -41,10 +41,10 @@ module.exports = [
     t.ok(await p.isVisible('.lib-spine[data-libbook="Human"]') && !(await p.$('.lib-spread')), 'Back goes from the book to its shelf');
     await p.goForward(); await p.waitForTimeout(200); t.ok(await p.isVisible('.lib-spread'), 'and Forward opens the book again');
     await p.click('.lib-crumbs [data-lib="hall"]'); await p.waitForTimeout(100);
-    await p.click('.lib-case[data-libshelf="classes"]'); await p.click('.lib-spine[data-libbook="cultivation"]'); await p.waitForTimeout(150);
-    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')) && /Tempered Body/.test(await p.innerText('.lib-spread')), 'the Martial Cultivation book reads as pages of rules');
-    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'classes').books.find(b => b.k === 'cultivation'); LIB.page = libSpreads(libBookEntries(b).length) - 1; libRender($('lib-host')); });
-    t.ok(/The Sealed Stacks/.test(await p.innerText('.lib-spread')), 'and ends with the Central Archives themselves (their halls and stacks)');
+    await p.click('.lib-case[data-libshelf="cultivation"]'); await p.click('.lib-spine[data-libbook="murim-path"]'); await p.waitForTimeout(150);
+    t.ok(/Martial Cultivation/.test(await p.innerText('.lib-spread')), 'the Martial Cultivation bookcase: The Path reads as pages of rules');
+    await p.evaluate(() => { const b = libShelves().find(s => s.k === 'cultivation').books.find(b => b.k === 'murim-world'); LIB.book = 'murim-world'; LIB.page = libSpreads(libBookEntries(b).length) - 1; libRender($('lib-host')); });
+    t.ok(/Seclusion/.test(await p.innerText('.lib-spread')), 'and the last book, The Murim Continent, holds the world\'s features');
   } },
   { name: 'library on a phone: the hall, a shelf and a book fit the screen', phone: true, run: async t => {
     const p = await t.open('library'); await p.waitForSelector('.lib-case');

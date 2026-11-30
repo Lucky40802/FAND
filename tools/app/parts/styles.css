@@ -1286,8 +1286,8 @@ body{font-size:calc(15px * var(--ts))}
    leather books: each spine tinted from its book's colour, shaded round, with raised gilt bands, a title label in gold
    foil, an ornament and a count medallion; books vary in width and height, stand on planks and slide out when pointed at */
 .lib-crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.88rem;margin-bottom:12px;color:var(--muted)}
-.lib-crumbs>span,.lib-link{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-family:var(--serif);font-weight:600}
-.lib-link{background:var(--surf);border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));color:var(--text);font:inherit;font-family:var(--serif);font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
+.lib-crumbs>span{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-family:var(--serif);font-weight:600}
+.lib-link{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--surf);border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));color:var(--text);font:inherit;font-family:var(--serif);font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
 .lib-link:hover,.lib-link:focus-visible{background:var(--goldbg,color-mix(in srgb,var(--gold) 14%,var(--surf)));border-color:var(--gold)}
 .lib-crumbs>span{background:linear-gradient(180deg,#e9cf82,#b88f3e);color:#2a1806;border:1px solid #7a5a1c}
 .lib-arch{position:relative;text-align:center;padding:30px 16px 18px;border-radius:160px 160px 10px 10px;margin:4px 0 18px;color:#2b1d10;
