@@ -20,7 +20,7 @@ const r=await p.evaluate(()=>{HC=HC||[];PARTY.length=0;
   out.pill=(a.cult.pills||[]).map(x=>x.t+' +'+x.b).join(', ');murimCore('a','Flame-Crest Peacock');out.core=(a.cult.pills||[]).some(x=>x.b===5);a.cult.used=10;murimCore('a','Iron-Hide Boar');out.boar=a.cult.used;
   // duels and face
   out.faces=[murimDuelFace(2,3,'won'),murimDuelFace(2,2,'won'),murimDuelFace(2,0,'won'),murimDuelFace(2,3,'lost'),murimDuelFace(2,1,'lost'),murimDuelFace(2,2,'refused')];
-  murimDuelOpen('a');document.getElementById('md-o').value='Baek';document.getElementById('md-r').value='3';murimDuel('a');out.face=a.cult.face;out.duels=(a.cult.duels||[]).length;
+  murimDuelOpen('a');document.getElementById('md-o').value='Baek';document.getElementById('md-r').value='5';murimDuel('a');out.face=a.cult.face;out.duels=(a.cult.duels||[]).length;
   // bonds
   renderSheet();document.getElementById('cu-bp-a').value='s';document.getElementById('cu-bk-a').value='sworn';murimBond('a');out.sworn=(s.cult.bonds||[]).some(x=>x.id==='a'&&x.k==='sworn');
   s.cult.used=5;a.cult.used=0;murimGive('a','s');out.give=[a.cult.used,s.cult.used];
@@ -30,7 +30,7 @@ ok(r.vessel===6&&r.storm===1&&r.stone===1,`lineages: Ninefold Vessel +${r.vessel
 ok(r.rank==='Core disciple'&&/^(Hundred Needle Rain|Falling Plum Sword|Soft Water Sword|Centipede Palm)$/.test(r.manual)&&r.left===100,'a Core disciple (320) buys a First-rate manual from the pavilion ('+r.manual+', '+r.left+' left)');
 ok(r.peakBlocked,'a Peak manual waits for a True disciple');
 ok(String(r.herbs)==='5'&&/Breakthrough Pill \+5/.test(r.pill)&&r.core&&r.boar===4,'a 1,000-year herb refines a +5 pill; a peacock core gives a +5 Breakthrough Pill; a boar core restores 2 × realm mana');
-ok(JSON.stringify(r.faces)==='[2,1,-1,0,-2,-1]'&&r.face===2&&r.duels===1,'face from duels: '+r.faces+'; beating a Peak Master as a First-rate gains 2');
+ok(JSON.stringify(r.faces)==='[2,1,-1,0,-2,-1]'&&r.face===2&&r.duels===1,'face from duels: '+r.faces+'; beating a Profound master as a Transcendent (level 40) gains 2');
 ok(r.sworn&&r.give[0]===3&&r.give[1]===2,'sworn siblings: a bond on both sheets, and 3 mana (the realm) passed across');
 ok(r.dual===3,'dual cultivation: a long rest together gives the realm in extra mana ('+r.dual+')');
 ok(/Lineage/.test(r.box)&&/Face/.test(r.box)&&/Bonds/.test(r.box)&&/Sect rank/.test(r.box),'the sheet box shows lineage, face, bonds and sect rank');
@@ -59,7 +59,7 @@ console.log('       spirit beast stat block: '+(d.beastMon||'none found')+' · p
 // the Central Archives books
 await p.goto('file://'+path.resolve(process.argv[2],'library.html'));await p.waitForTimeout(2500);
 const lb=await p.evaluate(()=>{const W=libShelves().find(s=>s.k==='central');return W.books.map(b=>b.n+':'+libBookEntries(b).length)});
-ok(lb.length===12&&lb.every(x=>!/:0$/.test(x)),'the Central Archives hold 12 books: '+lb.join(', '));
+ok(lb.length===14&&lb.every(x=>!/:0$/.test(x)),'the Central Archives hold 14 books: '+lb.join(', '));
 // the balance check: a full-power technique (as many Power effects as the realm allows) adds to a melee character's round
 // in the Party check, counted only as often as the mana pays for it over three rounds. Measured 2026-12-01: +17% to +38%
 // on average by level, highest at Open Meridians (levels 11-20) and Transcendence. Hold it between +8% and +55% on average,
