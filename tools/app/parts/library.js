@@ -16,7 +16,7 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
     // the Central Archives: the site's archive of the martial arts (Martial Cultivation), a wing of its own
-    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals, sects, body tempering, breakthroughs and pills.',books:C?libMurimBooks(C):[]},
+    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C):[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
@@ -124,5 +124,9 @@ function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h
     B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
     B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),
     B('murim-tech','Forms, Aspects and Effects',260,()=>C.forms.map(f=>['Form: '+f[1],`${f[2]} mana. ${f[3]}`]).concat(C.aspects.map(a=>['Aspect: '+a[1],`${a[2]} mana, ${a[3]} damage. ${a[4]}`]),C.effects.map(e=>['Effect: '+e[1],`${e[2]} mana. ${e[3]}`]))),
-    B('murim-break','Breakthroughs and Pills',330,()=>[['Breakthroughs',C.breakthrough],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]]))),
-    B('murim-world','The Murim Continent',160,()=>(C.world||[]).map(o=>[o[0],o[1]]))]}
+    B('murim-break','Breakthroughs and Tribulations',330,()=>[['Breakthroughs',C.breakthrough],['Heavenly tribulations',C.tribulation||''],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]])).filter(x=>x[1])),
+    B('murim-lineage','Lineages and Inheritances',290,()=>(C.lineages||[]).map(l=>[l.n,l.how+' '+l.text]).concat(C.inheritance?[['Inheritances','A fallen master\'s legacy waits in places like '+C.inheritance.places.slice(0,4).join(', ')+'. A trial guards it: '+C.inheritance.trials.slice(0,3).join(' ')]]:[])),
+    B('murim-sect','Sect Life',20,()=>(C.sectRanks||[]).map(r=>[r[0]+' · '+r[1]+' contribution',r[2]]).concat((C.pavilion||[]).length?[['The pavilion',C.pavilion.map(x=>x[0]+' ('+x[1]+')').join(', ')+'.']]:[],(C.quests||[]).map(q=>['Quest: '+q[0],q[1]+' The catch: '+q[3]]))),
+    B('murim-herbs','Spirit Herbs and Beasts',100,()=>(C.herbs||[]).map(h=>[h[0],h[1]+'. '+h[2]]).concat((C.beasts||[]).map(b=>[b[0]+' · '+R[b[1]-1][0],b[2]+'. '+b[3]+' '+b[4]]))),
+    B('murim-duels','Duels, Face and Bonds',350,()=>(C.duels?[['Duels and face',C.duels],['The ladder of face',(C.face||[]).map(f=>(f[0]>0?'+':'')+f[0]+' '+f[1]).join(', ')+'.']]:[]).concat((C.bonds||[]).map(b=>[b[1],b[2]]))),
+    B('murim-world','The Murim Continent',160,()=>(C.regions||[]).map(r=>[r[0],r[1]+' Held by: '+r[2]+'. Rumour: '+r[3]]).concat((C.world||[]).map(o=>[o[0],o[1]]),(C.events||[]).length?[['What the martial world talks about',C.events.join(' ')]]:[]))]}

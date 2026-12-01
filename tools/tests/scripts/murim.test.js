@@ -37,5 +37,5 @@ ok(cl.manuals&&cl.sects&&!cl.err,'the Classes page lists manuals and sects '+(cl
 // the Archives bookcase
 await p.goto('file://'+path.resolve(process.argv[2],'library.html'));await p.waitForTimeout(2500);
 const lb=await p.evaluate(()=>{const S=libShelves(),M=S.find(s=>s.k==='central');return {books:M&&M.books.map(b=>b.n),classes:S.find(s=>s.k==='classes').books.some(b=>b.k==='cultivation'),hall:document.querySelector('.lib-arch').textContent}});
-ok(lb.books&&lb.books.length===8&&lb.books.includes('Manuals')&&!lb.classes,'the Central Archives wing holds Martial Cultivation in 8 books: '+lb.books);ok(!/new continent/i.test(lb.hall),'the hall no longer gives the Archives a place in the world');
+ok(lb.books&&lb.books.length===12&&lb.books.includes('Manuals')&&!lb.classes,'the Central Archives wing holds Martial Cultivation in 12 books: '+lb.books);ok(!/new continent/i.test(lb.hall),'the hall no longer gives the Archives a place in the world');
 ok(!errs.length,'no errors '+errs.join('|'));console.log(bad?bad+' FAILED':'ALL PASSED');await b.close()})();
