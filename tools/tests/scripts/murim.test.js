@@ -16,7 +16,7 @@ const r=await p.evaluate(()=>{PARTY.length=0;const org=MATS.find(m=>m.realm==='H
   document.getElementById('cu-pt-m').value='Calming Pill';document.getElementById('cu-pm-m').value=org;cultRefine('m');out.pills=c.cult.pills.length;
   c.cult.dev=1;const half=cultMax(c);delete c.cult.dev;out.devHalves=half<cultMax(c);c.cult.dev=2;charRest(c,'long');out.devLeft=c.cult.dev;cultPill('m',0);out.calmed=!c.cult.dev;
   c.cult.title='';cultSet('m','title',cultEpithet());out.title=c.cult.title;
-  const npc=sbMake({kind:'npc',cls:'Fighter',level:45,realm:'Abyss',seed:3}).m.sb,mf=npc.tr.find(t=>t[0]==='Martial Cultivation');out.npc=mf&&mf[1].slice(0,90);
+  const npc=sbMake({kind:'npc',cls:'Fighter',level:45,realm:'Abyss',seed:3}).m.sb,mf=npc.tr.find(t=>t[0]==='Martial Cultivation');out.npc=mf&&mf[1].slice(0,240);
   return out});
 ok(r.dice==='8d12'&&r.rank==='Profound','power dice ×realm: two Power effects at Flowing River (realm 4) roll '+r.dice+'; rank by level (41): '+r.rank);
 ok(r.inner&&r.acOuter===1&&r.acBal===0,'inner focus grows the mana pool; outer focus gives +1 AC at Jade Body, balanced none yet');
