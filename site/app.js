@@ -2299,7 +2299,7 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
     {k:'materials',n:'Materials',d:'Everything things are made of, by the realm it comes from, and the properties they carry.',books:byRealm(()=>MATS).concat(typeof PROPS!=='undefined'&&PROPS.length?[{k:'properties',n:'Properties',color:'hsl(48 45% 26%)',items:()=>PROPS}]:[])},
     {k:'blueprints',n:'Blueprints',d:'Designs for everything that can be made, one book for each profession.',books:groupBooks(()=>BPS.filter(b=>!b.design),b=>b.pr)},
     {k:'powers',n:'Gods and powers',d:'The pantheons, the demons and the patrons.',books:groupBooks(()=>GODS,g=>g.grp).concat(typeof DEMONS!=='undefined'&&DEMONS.length?[{k:'demons',n:'Demons',color:'hsl(0 45% 30%)',items:()=>DEMONS}]:[],typeof PATRONS!=='undefined'&&PATRONS.length?[{k:'patrons',n:'Patrons',color:'hsl(270 35% 32%)',items:()=>PATRONS}]:[])},
-    {k:'realms',n:'Realms and places',d:'The eleven realms, from the Mortal Realm to the Primordial.',books:[{k:'realms',n:'The Realms',color:'hsl(210 40% 30%)',items:()=>REALMS},{k:'atlas',n:'The Realm Atlas',color:'hsl(195 35% 24%)',per:2,first:1,pages:libWrite('realms',typeof renderRealms==='function'&&renderRealms,'details')}].concat(typeof REALM_MAPS!=='undefined'?Object.entries(REALM_MAPS).map(([rn,M])=>({k:'places-'+rn,n:'Places of the '+rn+' Realm',color:(REALM[rn]||{}).color||libHue(rn),pages:()=>M.places.map(([g,n,note])=>[n,(g?g+'. ':'')+(note||'')])})):[])},
+    {k:'realms',n:'Realms and places',d:'The eleven realms, from the Mortal Realm to the Primordial.',books:[{k:'realms',n:'The Realms',color:'hsl(210 40% 30%)',items:()=>REALMS},...(typeof DRAGONFALL!=='undefined'?[{k:'dragonfall',n:'Dragonfall Island',color:'hsl(14 55% 28%)',per:2,first:1,pages:()=>{const D=DRAGONFALL;return (SITE?[{t:D.map.title,html:`<img src="${D.map.img}" alt="${esc(D.map.title)}" loading="lazy" style="width:100%;height:auto;border-radius:4px"><p>${esc(D.where)}</p>`,s:D.where}]:[]).concat([['How the island fell',D.origin],['Where dragonborn come from',D.dragonborn],D.heart],D.quarters.map(q=>[`${q[2]}: ${q[1]}`,`${q[6]} ${q[3]}, led by ${q[4]}, from ${q[5]}. ${q[7]} A dragonborn of this line: ${q[8]}`]))}}]:[]),{k:'atlas',n:'The Realm Atlas',color:'hsl(195 35% 24%)',per:2,first:1,pages:libWrite('realms',typeof renderRealms==='function'&&renderRealms,'details')}].concat(typeof REALM_MAPS!=='undefined'?Object.entries(REALM_MAPS).map(([rn,M])=>({k:'places-'+rn,n:'Places of the '+rn+' Realm',color:(REALM[rn]||{}).color||libHue(rn),pages:()=>M.places.map(([g,n,note])=>[n,(g?g+'. ':'')+(note||'')])})):[])},
     {k:'classes',n:'Classes and paths',d:'Every class and its subclasses, and the paths open to them.',books:Object.keys(CLASS_DIE).sort().map(c=>({k:c,n:c,color:libHue(c),items:()=>SUBS.filter(s=>s.par===c)}))
       .concat([{k:'class-changes',n:'Class Changes',color:'hsl(10 35% 26%)',per:2,first:1,pages:libWrite('classes',typeof renderClasses==='function'&&renderClasses,'details')}],
         typeof PEOPLES!=='undefined'&&PEOPLES.info?[{k:'peoples',n:'The Peoples',color:'hsl(90 25% 24%)',per:4,first:2,pages:()=>Object.entries(PEOPLES.info).map(([n,p])=>[n,`${p.desc||''} ${p.type||''}, ${p.size||''}; speed ${p.speed||30} ft${p.fly?', fly '+p.fly+' ft':''}${p.swim?', swim '+p.swim+' ft':''}${p.dv?', darkvision '+p.dv+' ft':''}. ${p.age||''}${(p.langs||[]).length?' Languages: '+p.langs.join(', ')+'.':''}`.trim()])}]:[])},
@@ -2871,25 +2871,54 @@ function realmMapHTML(){
     ${route?`<ol style="margin:8px 0 0 18px;line-height:1.7">${route.map(([x,y,t])=>`<li><b>${esc(RMAP_NODES[x][1])}</b> → <b>${esc(RMAP_NODES[y][1])}</b>: ${esc(t)}</li>`).join('')}</ol><div class="note">${route.length} step${route.length>1?'s':''}; the hardest stop has Pressure ${maxP}, so a traveler needs Attunement ${maxP} to avoid strain. Every route also works in reverse, but leaving is often harder than arriving.</div>`:st.a===st.b?'<div class="note">Pick two different places.</div>':'<div class="note">No known route.</div>'}</div></section>`;
 }
 // Hand-drawn realm maps from the campaign owner, with the places named on them (names and legend confirmed by the owner).
-const REALM_MAPS={Human:{img:'img/maps/human.jpg',title:'Map of the Human Realm',
-  legend:[['—','Border (red line)','var(--red)'],['★','Dungeon','var(--red)'],['•','Small city',''],['○','Big city',''],['ō','Capital',''],['~','Waterways (blue)','#3a9fd8'],['▢','Forests (yellow)','#c9b300'],['▲','Mountains (purple)','#9b6bc4'],['▢','Undiscovered lands (green)','var(--green)']],
+const REALM_MAPS={Human:{img:'img/maps/world.jpg',old:'img/maps/human.jpg',title:'Map of the world: Pangea, Dragonfall Island and the Jianghu',
+  // the owner's world sheet (2026-12-01), north up: Pangea as drawn, Dragonfall Island off its south-east, and the Jianghu to the east
+  // (blank on the sheet, filled by the site from the Jianghu's own map). Pangea's places come from the first map, each matched to the
+  // nearest marker of its kind on the new drawing (a town made the capital where a capital had no circle nearby).
+  labels:[['PANGEA',27,47,'big'],['THE JIANGHU',85,47.5,'big'],['Dragonfall Island',52.5,95],['The Dragon Strait',81,44],['Northern Steppe',79.6,10.0],['Bell Mountain',73.7,23.2],['Central Plains',79.7,29.8],['River Ports',87.2,33.2],['Eastern Coast',86.1,54.8],['Western Waste',73.5,59.1],['Ten Thousand Mountains',71.4,76.1],['Southern Jungles',79.8,72.2]],
   places:[
-    ['Capital','The Empire','',29.5,67.3],['Capital','Blossom Shire','',28.2,29.3],['Capital','Riverend','ringed by a red border',64.2,57.0],['Capital','Ironblood','ringed by a red border',70.5,36.5],['Capital','The Mound','',90.5,75.0],
-    ['Big city','Maldis','',32.0,62.7],['Big city','Cathedral City','',33.0,53.3],['Big city','Forest Keep','',44.2,47.7],['Big city','Forest Edge','',51.2,48.7],['Big city','Forest Helm','',48.0,77.7],['Big city','Fate\'s Web','beside the Dungeon of Fate',39.2,23.0],['Big city','Thoughtless','beside the Dungeon of Thought',57.0,37.7],['Big city','Greece','',58.0,65.0],['Big city','Rome','',64.5,72.0],['Big city','River Grove','on the river',70.0,54.0],['Big city','Iron Forge','near Ironblood',78.2,33.3],['Big city','Grandia','',80.8,85.0],['Big city','The Arena','on the border',90.8,72.0],
-    ['Small city','Lumos','',18.5,73.3],['Small city','Necropolis','',25.8,58.0],['Small city','Sarua','',28.2,50.3],['Small city','Mill Island','off the coast near Forest Helm',51.0,81.3],['Small city','Dawn Land','on the north-west coast',28.8,20.0],
-    ['Dungeon','Dungeon of Fate','on the river, by Fate\'s Web',34.0,26.7],['Dungeon','Dungeon of Will','near Forest Helm',45.0,74.0],['Dungeon','Dungeon of Calm','beside Rome',59.0,72.0],['Dungeon','Dungeon of Thought','by Thoughtless',58.2,36.3],['Dungeon','Dungeon of Lies','between Forest Edge and Riverend',61.8,49.0]]}};
-function realmMapPhotoHTML(rn){const M=REALM_MAPS[rn];if(!M||!SITE)return '';const groups=['Capital','Big city','Small city','Dungeon'];
-  return `<section class="sec" id="map-${pid(rn)}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>Drawn by the campaign owner · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block">${M.places.filter(x=>x[3]!=null).map(([g,n,note,x,y])=>`<button class="rmap-pin" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%;--pc:${g==='Dungeon'?'var(--red)':g==='Capital'?'var(--gold2)':'var(--acc)'}"><span>${esc(n)}</span></button>`).join('')}</div>
-    <div class="chips" style="margin-top:8px">${M.legend.map(([sym,l,col])=>`<span class="chip" style="cursor:default"><b class="rcx" style="--rc:${col||'currentColor'}">${sym}</b> ${esc(l)}</span>`).join('')}</div>
-    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px">${groups.map(g=>{const L=M.places.filter(x=>x[0]===g);return L.length?`<div class="panel"><b>${({Capital:'Capitals',Dungeon:'Dungeons','Big city':'Big cities','Small city':'Small cities','The Jianghu':'The Jianghu, the murim continent (map to come)'})[g]}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`:''}).join('')}</div>
-    </section>`}
+    ['Capital','The Empire','',19.5,73.1],
+    ['Capital','Blossom Shire','a town of the new map, made the capital',13.6,27.9],
+    ['Capital','Riverend','ringed by a red border',38.7,66.4],
+    ['Capital','Ironblood','ringed by a red border',44.0,40.3],
+    ['Capital','The Mound','a town of the new map, made the capital',45.2,66.1],
+    ['Town','Maldis','',19.2,58.5],
+    ['Port city','Cathedral City','',13.5,52.8],
+    ['Port city','Forest Keep','',13.0,40.2],
+    ['Town','Forest Edge','',31.6,45.1],
+    ['Town','Forest Helm','',28.9,75.3],
+    ['Town','Fate\'s Web','beside the Dungeon of Fate',24.3,16.1],
+    ['Town','Thoughtless','beside the Dungeon of Thought',32.8,32.8],
+    ['Town','Greece','',25.9,66.6],
+    ['Town','Rome','',38.9,62.1],
+    ['Town','River Grove','on the river',39.1,51.7],
+    ['Town','Iron Forge','near Ironblood',46.7,22.7],
+    ['Port city','Grandia','',43.0,70.3],
+    ['Port city','The Arena','on the border',47.7,61.2],
+    ['Port city','Lumos','',11.6,76.5],
+    ['Port city','Necropolis','',8.4,57.3],
+    ['Port city','Sarua','',6.9,43.7],
+    ['Port city','Mill Island','off the coast near Forest Helm',27.8,81.9],
+    ['Town','Dawn Land','on the north-west coast',12.3,17.8],
+    ['Dungeon','Dungeon of Fate','on the river, by Fate\'s Web',21.8,16.6],
+    ['Dungeon','Dungeon of Will','near Forest Helm',26.5,72.5],
+    ['Dungeon','Dungeon of Calm','beside Rome',42.9,59.8],
+    ['Dungeon','Dungeon of Thought','by Thoughtless',42.6,34.2],
+    ['Dungeon','Dungeon of Lies','between Forest Edge and Riverend',30.9,43.2],
+    ['Capital','Hwaseong','the Jianghu: the Central Plains: the Hall of Accord and its Records',82.5,26.8],
+    ['Capital','Frostgate','the Jianghu: the northern pass: House Seol and its Beast Ledgers',77.4,16.3],
+    ['Capital','The Red Gate','the Jianghu: the Ten Thousand Mountains: the Scripture Vault of the Crimson Heaven Cult',71.3,75.7],
+    ['Port city','Saltstair','Dragonfall Island: its port, where mortals trade with the clans',45.9,83.9],
+    ['Town','Windrest','Dragonfall Island: a cliff town',45.8,85.1]]}};
+// a realm's map (the Human Realm: the owner's world sheet), in the same system as the Jianghu's and Dragonfall's (jianghu.js)
+function realmMapPhotoHTML(rn){const M=REALM_MAPS[rn];if(!M||!SITE||typeof mapSecHTML!=='function')return '';
+  return mapSecHTML('map-'+pid(rn),M,`Drawn by the campaign owner${M.old?` · <a href="${M.old}" target="_blank" rel="noopener">the first map</a>`:''}`)}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-pinfind]');const p=e.target.closest('.rmap-pin');if(!f&&!p)return;e.preventDefault();const n=f?f.dataset.pinfind:p.dataset.pin;const root=(f||p).closest('section')||document;root.querySelectorAll('.rmap-pin').forEach(x=>x.classList.toggle('on',x.dataset.pin===n));if(f){const pin=[...root.querySelectorAll('.rmap-pin')].find(x=>x.dataset.pin===n);if(pin)pin.scrollIntoView({block:'center',behavior:'smooth'})}});
 function renderRealms(){
   $('content').innerHTML=`<div class="page">
     <div style="margin-bottom:16px">${cosmologyHTML()}</div>
     <div id="rm-wrap">${realmMapHTML()}</div>
-    ${realmMapPhotoHTML('Human')}${typeof jhMapHTML==='function'?jhMapHTML():''}${(()=>{const f=store.get('placefocus',null);if(f){store.set('placefocus',null);setTimeout(()=>{const pin=[...document.querySelectorAll('.rmap-pin')].find(x=>x.dataset.pin===f);if(pin){pin.classList.add('on');pin.scrollIntoView({block:'center'})}},300)}return ''})()}
+    ${realmMapPhotoHTML('Human')}${typeof jhMapHTML==='function'?jhMapHTML():''}${typeof dfMapHTML==='function'?dfMapHTML():''}${(()=>{const f=store.get('placefocus',null);if(f){store.set('placefocus',null);setTimeout(()=>{const pin=[...document.querySelectorAll('.rmap-pin')].find(x=>x.dataset.pin===f);if(pin){pin.classList.add('on');pin.scrollIntoView({block:'center'})}},300)}return ''})()}
     <div class="sec-h pg-h" style="margin-top:4px"><h3 style="font-size:1.5rem">Realms</h3><p>Ordered by tier. Higher tiers mean stronger materials, higher prices, and more Pressure on travelers.</p></div>
     <div class="ladder" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${REALMS.map(r=>{
       const mats=MATS.filter(m=>m.realm===r.n),mons=MONSTERS.filter(m=>m.realm===r.n),gods=GODS.filter(g=>g.home===r.n);
@@ -3036,6 +3065,7 @@ function schoolWhy(c,n){const a=schoolsAllowed(c),cl=typeof c==='string'?c:c.cls
 const classSchoolText=k=>ANY_ONE_SCHOOL.has(k)?'any one school, chosen at the start, and never a second':(CLASS_SCHOOLS[k]||[]).join(', ');
 // Website changes (newest first): what changed on the site, shown on Home ("Latest changes") and in full on About.
 const SITE_CHANGES=[
+  ['2026-12-01','The world map, Dragonfall Island and a more detailed Jianghu','The Realms page now opens on the campaign owner\'s world sheet: Pangea, the great continent of the Human Realm, as drawn, with every place of the first map moved to the nearest marker of its kind on the new drawing (Blossom Shire and The Mound had no capital circle nearby, so the nearest town became their capital); Dragonfall Island off its south-east; and the Jianghu to the east, filled in. The Jianghu\'s own map is drawn in the owner\'s style (brown for mountains, greens for forest by density, pencil roads) with the owner\'s key: capitals, towns, villages, port cities, major mines, dungeons and towers, and the sect seats, thirty-two places in all. Dragonfall Island has its own map, cleaned from the owner\'s drawing: north fire, east earth, south water, west wind, a true-blooded dragon clan in each quarter, the crater lake where the first dragon fell, and how dragonborn are born (a drop of a true-blooded dragon\'s blood merged into a bloodline). Its book is on the Realms and places shelf of the Archives.'],
   ['2026-12-01','The map of the Jianghu','The two murim continents from the campaign owner\'s map are drawn on the Realms page, north up, under the Human Realm\'s map: the northern continent with the Northern Steppe, Bell Mountain, the Central Plains and the River Ports, the Dragon Strait between, and the southern continent with the Eastern Coast and the Pirate Isles, the Western Waste, the Ten Thousand Mountains and the Southern Jungles. Pins mark the six library cities and the sect seats; each region\'s description, holders and rumour sit below the map. The map is also the first page of The Rivers and Lakes, in the Archives.'],
   ['2026-12-01','Murim at the table','Martial Cultivation comes into play. In the combat tracker, each cultivator\'s row shows their mana and a button for every technique and art, and a pending heavenly tribulation can join the turn order as a hazard whose lightning strikes on its turn. Spirit herbs and manuals turn up in treasure (wherever the party cultivates, and always on the Murim continent), alchemists sell herbs, and the Human Realm\'s curio shops sell manuals. Enemy cultivators have an epithet, a sect and sometimes a lineage; the DM\'s spirit beasts take a stat block from the beasts of the Jianghu and go straight to the tracker. An Elder can found the party\'s own sect: the Party page keeps its treasury, disciples (recruit them, train them up), standing with the ten sects, and sect wars fought battle by battle. In the technique builder, describe a technique in your own words and FAND picks the parts, or ask the AI. On phones, Ask FAND steps aside while you read a book of the Archives, and the sheet\'s two-column block stacks.','classes'],
   ['2026-12-01','The Jianghu','The Murim continent has a name its people use: the Jianghu, the rivers and lakes. One ladder of ranks now measures every fighter and every beast by level, from Third-rate (levels 1–3) to Natural (81–100); a cultivator\'s rank on the sheet follows it too, and so do duels. Every monster in the Bestiary shows its rank and the mana core it carries: cut it out, sell it at a crystal market, set it in gear, or absorb it for mana on the character sheet (mind the impurity, and the qi deviation a core too strong for your realm can bring). Twenty-five beasts and fighters of the Jianghu join the Bestiary (filter by rank or by land). The sects gain company: the Orthodox Alliance, three martial families, the Black Road with the Green Forest\'s bandit kings, and the Hall of Silent Knives. Seventeen named masters can join the DM\'s NPC roster, there is a new kind of hook, A tale of the Jianghu, and the Archives have a Jianghu shelf. No library in the world holds everything: six city libraries each keep a part, and are listed among the Human Realm\'s places until the new map comes. The rules are on the Classes page, under Ranks and mana cores.'],
@@ -6875,19 +6905,42 @@ function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>
 function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
   return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
 
-// ── the map of the Jianghu (data/maps/jianghu.jpg, drawn from the owner's coastlines): region names on the land, pins for
-// the library cities and the sect seats, and below it each region's description from Martial Cultivation's regions ──
-function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M||!SITE)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
-  const col=g=>g==='City'?'var(--gold2)':'var(--red)';
-  return `<section class="sec" id="map-jianghu"><div class="sec-h"><h3>${esc(M.title)}</h3><p>The murim continent, east of the old kingdoms, drawn from the campaign owner's coastlines · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap jh-map" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}: two continents, the northern with the Northern Steppe, Bell Mountain, the Central Plains and the River Ports; the southern with the Eastern Coast, the Western Waste, the Ten Thousand Mountains and the Southern Jungles" loading="lazy">
-      ${M.regions.map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${M.labels.map(([n,x,y])=>`<span class="jh-rl jh-sea" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
-      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%;--pc:${col(g)}"><span>${esc(n)}</span></button>`).join('')}</div>
-    <div class="chips" style="margin-top:8px"><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--gold2)">●</b> City (with a library)</span><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--red)">●</b> Sect seat</span><span class="chip" style="cursor:default">Dashed lines: region borders</span></div>
-    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px">
-      <div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n);return `<li><b>${esc(n)}</b>${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>
-      ${['City','Sect seat'].map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${g==='City'?'Cities and their libraries':'Sect seats'}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
+// ── maps drawn from the owner's sheet (the Jianghu, Dragonfall Island): one system for both, with the markers of the owner's
+// own key: a hollow circle for a capital, a dot for a town, a small dot for a village, the mine sign, a star for a dungeon or
+// tower, an X for a port city; and the site's own: a red diamond for a sect seat, an element-coloured diamond for a clan seat ──
+const MAP_MK={
+  'Capital':['Capital','<circle cx="12" cy="12" r="7" fill="#fff" stroke="#2a1d12" stroke-width="3"/>'],
+  'Town':['Town / city','<circle cx="12" cy="12" r="5.5" fill="#2a1d12" stroke="#fff" stroke-width="1.5"/>'],
+  'Village':['Village','<circle cx="12" cy="12" r="3.5" fill="#5b4a3a" stroke="#fff" stroke-width="1.2"/>'],
+  'Port city':['Port city','<path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M6 6l12 12M18 6L6 18" stroke="#1f4a6e" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Major mine':['Major mine','<path d="M4 7h16M8 7v12M16 7v12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 7h16M8 7v12M16 7v12" stroke="#5a3a1c" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Dungeon':['Dungeon / tower','<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="#c0392b" stroke="#fff" stroke-width="1.4"/>'],
+  'Sect seat':['Sect seat','<path d="M12 3l8 9-8 9-8-9z" fill="#8e2b2b" stroke="#fff" stroke-width="1.6"/>'],
+  'Clan seat':['Clan seat','<path d="M12 3l8 9-8 9-8-9z" fill="var(--mkc,#8e2b2b)" stroke="#fff" stroke-width="1.6"/>'],
+  'Heart':['The Fallen Heart','<circle cx="12" cy="12" r="7.5" fill="#3a8fc4" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>']};
+const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
+const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
+const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
+  return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
+      ${(M.regions||[]).map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>`<span class="jh-rl ${k==='big'?'jh-big':'jh-sea'}" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    ${extra||''}
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
+      ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
     </div></section>`}
+function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
+  return mapSecHTML('map-jianghu',M,'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
+    `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n);return `<li><b>${esc(n)}</b>${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
+// ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
+const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
+function dfMapHTML(){const D=DFD();if(!D)return '';const seat=n=>D.quarters.find(q=>q[5]===n);
+  const extra=`<div class="df-lore"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p></div>
+    <div class="df-qs">${D.quarters.map(q=>`<div class="panel df-q" style="--el:${DF_EL[q[1]]||'var(--acc)'}"><div class="df-qh"><span class="b df-el">${esc(q[0])} · ${esc(q[1])}</span><b>${esc(q[2])}</b></div>
+      <p>${esc(q[6])}</p><p><b>${esc(q[3])}</b>, led by ${esc(q[4])}, from ${esc(q[5])}. ${esc(q[7])}</p><p class="note" style="margin:0"><b>A dragonborn of this line:</b> ${esc(q[8])}</p></div>`).join('')}</div>`;
+  return mapSecHTML('map-dragonfall',D.map,'The mountain island off the south-east of Pangea, cleaned from the campaign owner\'s drawing: north fire, east earth, south water, west wind','',extra,n=>{const q=seat(n);return q&&DF_EL[q[1]]})}
 // ── Encounters ────────────────────────────────────────────────
 const XP_TH=[null,[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 const DIFFS=['Easy','Medium','Hard','Deadly'];

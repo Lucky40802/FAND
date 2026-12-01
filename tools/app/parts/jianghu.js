@@ -63,16 +63,39 @@ function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>
 function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
   return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
 
-// ── the map of the Jianghu (data/maps/jianghu.jpg, drawn from the owner's coastlines): region names on the land, pins for
-// the library cities and the sect seats, and below it each region's description from Martial Cultivation's regions ──
-function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M||!SITE)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
-  const col=g=>g==='City'?'var(--gold2)':'var(--red)';
-  return `<section class="sec" id="map-jianghu"><div class="sec-h"><h3>${esc(M.title)}</h3><p>The murim continent, east of the old kingdoms, drawn from the campaign owner's coastlines · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap jh-map" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}: two continents, the northern with the Northern Steppe, Bell Mountain, the Central Plains and the River Ports; the southern with the Eastern Coast, the Western Waste, the Ten Thousand Mountains and the Southern Jungles" loading="lazy">
-      ${M.regions.map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${M.labels.map(([n,x,y])=>`<span class="jh-rl jh-sea" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
-      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%;--pc:${col(g)}"><span>${esc(n)}</span></button>`).join('')}</div>
-    <div class="chips" style="margin-top:8px"><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--gold2)">●</b> City (with a library)</span><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--red)">●</b> Sect seat</span><span class="chip" style="cursor:default">Dashed lines: region borders</span></div>
-    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px">
-      <div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n);return `<li><b>${esc(n)}</b>${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>
-      ${['City','Sect seat'].map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${g==='City'?'Cities and their libraries':'Sect seats'}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
+// ── maps drawn from the owner's sheet (the Jianghu, Dragonfall Island): one system for both, with the markers of the owner's
+// own key: a hollow circle for a capital, a dot for a town, a small dot for a village, the mine sign, a star for a dungeon or
+// tower, an X for a port city; and the site's own: a red diamond for a sect seat, an element-coloured diamond for a clan seat ──
+const MAP_MK={
+  'Capital':['Capital','<circle cx="12" cy="12" r="7" fill="#fff" stroke="#2a1d12" stroke-width="3"/>'],
+  'Town':['Town / city','<circle cx="12" cy="12" r="5.5" fill="#2a1d12" stroke="#fff" stroke-width="1.5"/>'],
+  'Village':['Village','<circle cx="12" cy="12" r="3.5" fill="#5b4a3a" stroke="#fff" stroke-width="1.2"/>'],
+  'Port city':['Port city','<path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M6 6l12 12M18 6L6 18" stroke="#1f4a6e" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Major mine':['Major mine','<path d="M4 7h16M8 7v12M16 7v12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 7h16M8 7v12M16 7v12" stroke="#5a3a1c" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Dungeon':['Dungeon / tower','<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="#c0392b" stroke="#fff" stroke-width="1.4"/>'],
+  'Sect seat':['Sect seat','<path d="M12 3l8 9-8 9-8-9z" fill="#8e2b2b" stroke="#fff" stroke-width="1.6"/>'],
+  'Clan seat':['Clan seat','<path d="M12 3l8 9-8 9-8-9z" fill="var(--mkc,#8e2b2b)" stroke="#fff" stroke-width="1.6"/>'],
+  'Heart':['The Fallen Heart','<circle cx="12" cy="12" r="7.5" fill="#3a8fc4" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>']};
+const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
+const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
+const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
+  return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
+      ${(M.regions||[]).map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>`<span class="jh-rl ${k==='big'?'jh-big':'jh-sea'}" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    ${extra||''}
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
+      ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
     </div></section>`}
+function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
+  return mapSecHTML('map-jianghu',M,'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
+    `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n);return `<li><b>${esc(n)}</b>${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
+// ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
+const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
+function dfMapHTML(){const D=DFD();if(!D)return '';const seat=n=>D.quarters.find(q=>q[5]===n);
+  const extra=`<div class="df-lore"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p></div>
+    <div class="df-qs">${D.quarters.map(q=>`<div class="panel df-q" style="--el:${DF_EL[q[1]]||'var(--acc)'}"><div class="df-qh"><span class="b df-el">${esc(q[0])} · ${esc(q[1])}</span><b>${esc(q[2])}</b></div>
+      <p>${esc(q[6])}</p><p><b>${esc(q[3])}</b>, led by ${esc(q[4])}, from ${esc(q[5])}. ${esc(q[7])}</p><p class="note" style="margin:0"><b>A dragonborn of this line:</b> ${esc(q[8])}</p></div>`).join('')}</div>`;
+  return mapSecHTML('map-dragonfall',D.map,'The mountain island off the south-east of Pangea, cleaned from the campaign owner\'s drawing: north fire, east earth, south water, west wind','',extra,n=>{const q=seat(n);return q&&DF_EL[q[1]]})}
