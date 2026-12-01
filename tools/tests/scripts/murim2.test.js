@@ -59,7 +59,7 @@ console.log('       spirit beast stat block: '+(d.beastMon||'none found')+' · p
 // the Central Archives books
 await p.goto('file://'+path.resolve(process.argv[2],'library.html'));await p.waitForTimeout(2500);
 const lb=await p.evaluate(()=>{const W=libShelves().find(s=>s.k==='central');return W.books.map(b=>b.n+':'+libBookEntries(b).length)});
-ok(lb.length===14&&lb.every(x=>!/:0$/.test(x)),'the Central Archives hold 14 books: '+lb.join(', '));
+ok(lb.length===15&&lb.every(x=>!/:0$/.test(x)),'the Central Archives hold 15 books: '+lb.join(', '));
 // the balance check: a full-power technique (as many Power effects as the realm allows) adds to a melee character's round
 // in the Party check, counted only as often as the mana pays for it over three rounds, against each realm's median monster
 // armour (as the class-balance dashboard). Measured 2026-12-01: +10% to +35% on average by level (top +42%), highest at Open

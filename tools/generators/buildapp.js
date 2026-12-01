@@ -169,7 +169,8 @@ log.push('deep-realm monsters: +' + deepAdded);
 // ---- monsters of the Jianghu, the murim continent of the Human Realm (data/jianghu.js), rebuilt on every run. Marked deep
 // too, so their new corpse parts stay out of the older generators like the deep realms' do.
 var jhAdded = 0;
-require(path.join(__dirname, '..', 'data', 'jianghu.js')).monsters.trim().split('\n').forEach(function (l) {
+// (with the Murim continent's beasts from data/cultivation.js, in the same form)
+require(path.join(__dirname, '..', 'data', 'jianghu.js')).monsters.trim().split('\n').concat((require(path.join(__dirname, '..', 'data', 'cultivation.js')).bestiary || '').trim().split('\n')).forEach(function (l) {
   l = l.trim(); if (!l || l.charAt(0) === '/') return;
   var p = l.split('|'); if (p.length < 5 || haveMon[p[0].toLowerCase()]) return;
   var c = CODE.Human, cr = p[1], crn = cr.indexOf('/') > 0 ? +cr.split('/')[0] / +cr.split('/')[1] : +cr;
@@ -240,6 +241,29 @@ log.push('harvest parts: +' + genAdded + ' materials (now ' + D.MATS.length + ')
   });
   D.MATS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
   log.push('gathered materials (ores, herbs, fauna): +' + added);
+})();
+
+// ---- spirit herbs of the Murim continent (data/cultivation.js herbs, 2026-12-01): each herb in four ages, as a material of
+// the Human Realm found only on the continent. "Frostvein Lotus (1,000-year)": grade by age, and it refines a cultivation
+// pill whose bonus is the age's (the sheet reads it). Kept out of the older generated Blueprints like a dimension's materials.
+(function () {
+  var C = require(path.join(__dirname, '..', 'data', 'cultivation.js')), c = CODE.Human; if (!C.herbs || !c) return;
+  var have = {}; D.MATS.forEach(function (m) { have[m.n.toLowerCase()] = 1; });
+  var GR = { '10-year': 2, '100-year': 4, '1,000-year': 7, '10,000-year': 10 }, added = 0;
+  C.herbs.forEach(function (h) {
+    C.herbAges.forEach(function (a) {
+      var name = h[0] + ' (' + a[0] + ')', g = GR[a[0]] || 2; if (have[name.toLowerCase()]) return;
+      var pr = PR.prop(name, 'W', c, g);
+      var ex = { n: name, realm: 'Human', gr: 'Human ' + g, prop: pr.k === 'supply' ? '' : pr.name + ' (Potency ' + pr.P + '): ' + pr.text, tc: 'W',
+        tier: R.tier(c), g: g, rank: R.rank(c, g), il: R.level(c, g), rar: rarity(c, g), price: price(c, g, 'W'), ty: R.TYPES.W,
+        ds: 'A ' + a[0] + ' spirit herb of the Murim continent. ' + h[2] + ' Refined, it makes a +' + a[1] + ' cultivation pill.',
+        where: 'The Murim continent: ' + h[1], by: 'Harvesting (Foraging)', gath: 'herb', site: 1, dim: 'The Jianghu', land: 'The Jianghu', herb: { n: h[0], age: a[0], b: a[1] } };
+      if (pr.k !== 'supply') { ex.pot = pr.P; ex.pn = pr.name; }
+      D.MATS.push(ex); have[name.toLowerCase()] = 1; added++;
+    });
+  });
+  D.MATS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
+  log.push('spirit herbs of the Murim continent: +' + added);
 })();
 
 // ---- alloys, the base ores they need, and more herbs (data/alloys.js): an alloy keeps its recipe for the Smelter

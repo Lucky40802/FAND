@@ -193,7 +193,40 @@ module.exports = {
     ['Silent Bell Orchid', 'temple gardens and hidden valleys', 'Calming Pills; it clears the mind before a duel.'],
     ['Thunderstruck Pine Resin', 'lone pines struck by lightning', 'Breakthrough Pills; it eases a tribulation (+1 on its saves when taken before).'],
     ['Black Marrow Fungus', 'caves of the southern jungles', 'Restoring Pills; poisonous unless refined.'],
-    ['White Jade Bamboo Heart', 'bamboo seas of the east', 'Body tempering: a 1,000-year heart counts as a Breakthrough Pill for body and mind.']
+    ['White Jade Bamboo Heart', 'bamboo seas of the east', 'Body tempering: a 1,000-year heart counts as a Breakthrough Pill for body and mind.'],
+    // more spirit herbs (2026-12-01): every one comes in four ages as a material of the vault (10-, 100-, 1,000- and 10,000-year)
+    ['Seven-Star Moss', 'north faces of old stone stelae', 'Calming Pills; chewed raw, it steadies a shaking hand.'],
+    ['Cinnabar Pearl Fruit', 'red cliffs above hot springs', 'Restoring Pills; talisman ink is ground from its seeds.'],
+    ['Phoenix Tail Fern', 'burnt forests a year after the fire', 'Breakthrough Pills; flame arts.'],
+    ['Cloud-Drinking Orchid', 'the highest ledges of sect mountains', 'Breakthrough Pills; qinggong arts (its scent makes the body light).'],
+    ['Iron Bone Root', 'under battlefields, where blood soaked the ground', 'Body tempering: Bronze and Iron Body.'],
+    ['Dew of the Morning Lotus', 'temple ponds at dawn', 'Calming Pills; it washes impurity out of the meridians.'],
+    ['Black Tortoise Lichen', 'the shells of old river turtles', 'Restoring Pills; it slows bleeding.'],
+    ['Purple Thunder Mushroom', 'lightning-struck stumps', 'Breakthrough Pills; thunder arts.'],
+    ['Snow Silkworm Cocoon', 'ice caves of the north', 'Calming Pills; frost arts.'],
+    ['Golden Bell Flower', 'around temple bells, rung for a hundred years', 'Calming Pills; it keeps the heart still in a duel.'],
+    ['Wolfsbane of the Steppe', 'grass seas of the north', 'Poison for the hunt; refined, a Calming Pill.'],
+    ['Ghost Lantern Gourd', 'graveyards on moonless nights', 'Restoring Pills; void arts. Talisman masters prize its ash.'],
+    ['Heaven-Spring Water Reed', 'springs that never freeze', 'Restoring Pills; it soothes a deviated meridian.'],
+    ['Mountain-Splitting Ginseng', 'cracks in granite cliffs', 'Breakthrough Pills; iron arts.'],
+    ['Crimson Moon Cactus', 'the Western Waste', 'Restoring Pills; blood arts.'],
+    ['Thousand-Eye Peony', 'gardens of rich sect elders', 'Calming Pills; a bribe that no elder refuses.'],
+    ['Willow Spirit Bark', 'riverbanks where a willow wept for a century', 'Breakthrough Pills; wind arts.'],
+    ['Nine-Turn Vine', 'jungle canopies of the south', 'Breakthrough Pills; it winds through the meridians and opens them.'],
+    ['Dragon Saliva Grass', 'pools where serpents bathe', 'Restoring Pills; it heals burns.'],
+    ['Star-Iron Fungus', 'meteor craters', 'Body tempering: Jade and Diamond Body.'],
+    ['Hollow Heart Bamboo', 'singing bamboo groves', 'Calming Pills; flutes cut from it carry qi.'],
+    ['Blood Coral Branch', 'reefs off the Pirate Isles', 'Restoring Pills; blood arts.'],
+    ['Pale Sun Chrysanthemum', 'mountain shrines in autumn', 'Breakthrough Pills; radiance arts.'],
+    ['Silent Night Jasmine', 'courtyards of assassins\' houses', 'Calming Pills; a sleeping draught.'],
+    ['Earth Dragon Tuber', 'deep loam of the Central Plains', 'Restoring Pills; farmers sell it for a fortune.'],
+    ['Veiled Mist Lily', 'the Misty Basin', 'Calming Pills; illusion talismans.'],
+    ['Seasalt Pearl Kelp', 'the Dragon Strait', 'Restoring Pills; it keeps a body warm in cold water.'],
+    ['Burning Heart Pepper', 'volcanic slopes', 'Breakthrough Pills; it forces a stuck meridian open (painfully).'],
+    ['Old Monk\'s Beard', 'pines on Bell Mountain', 'Calming Pills; it settles qi deviation in a night.'],
+    ['Five-Colour Spirit Grass', 'where five sects\' borders meet', 'Breakthrough Pills; any art.'],
+    ['Abyssal Ink Lotus', 'black pools of the Ten Thousand Mountains', 'Talisman ink of the highest grade; forbidden arts.'],
+    ['Heavenly Peach Blossom', 'one orchard, guarded by a sect that will not say which', 'Breakthrough Pills; the rarest herb of the continent.']
   ],
   // spirit beasts: [name, realm (1-6), where, what it does in a fight, its core]
   beasts: [
@@ -208,6 +241,60 @@ module.exports = {
     ['Frost Qilin', 5, 'glaciers', 'Its breath freezes rivers; it judges the worthy.', 'A qilin core: counts as a mana crystal for a breakthrough to Heaven\'s Gate.'],
     ['Abyss Serpent Dragon', 6, 'the deep sea off the eastern coast', 'A storm made flesh. Sects send armies, not disciples.', 'A dragon core: survive one tribulation wave without damage.']
   ],
+  // the Bestiary's beasts of the Murim continent (2026-12-01), added beside the Jianghu's own (data/jianghu.js) in the same
+  // form: name|CR|body plan|what it is|where. The build makes their stat blocks, ranks, cores and harvest parts.
+  bestiary: `
+Iron-Hide Boar|2|beast|A boar whose hide turns ordinary blades; it charges in a straight line and never stops|Hill forests of the Central Plains
+Mist Fox|1|beast|A fox that casts illusions of itself and leads travellers in circles until they drop|Bamboo groves
+Thunder Hawk|5|bird|A hawk that dives with lightning on its talons|Mountain peaks of the north
+Jade-Scale Python|5|reptile|A python whose gaze slows its prey before the coils close|River marshes
+Blood-Moon Wolf|9|beast|A wolf that hunts in packs under the red moon and howls fear into horses|The Northern Steppe
+Stone Tortoise|9|beast|A tortoise as big as a hut; an old manual is carved into its shell by someone who sheltered on it|River deltas
+Flame-Crest Peacock|14|bird|A peacock whose tail opens into a fan of fire|The Southern Jungles
+Silver Ape King|14|beast|An ape that copies any martial art it watches, and has taken over a cliff monastery|Cliff monasteries
+Frost Qilin|19|celestial|A qilin whose breath freezes rivers; it judges the worthy and tramples the rest|Glaciers beyond Frostgate
+Abyss Serpent Dragon|25|dragon|A storm made flesh off the eastern coast; sects send armies, not disciples|The deep sea off the Eastern Coast
+Paper Crane Swarm|1|construct|Talisman cranes left behind by a dead master, still guarding a door no one remembers|Ruined talisman halls
+Cinnabar Monkey|1|beast|A red monkey that steals herbs from gardens and pills from pockets|Temple gardens
+Ink-Shadow Cat|2|beast|A black cat that walks through brush-ink paintings and out of others|Scholars' houses and libraries
+Bamboo Viper|1|reptile|A green viper that hides on bamboo stalks at face height|Bamboo groves
+Golden Carp Spirit|3|aquatic|A carp that has swum up a waterfall a thousand times and is halfway to becoming a dragon|Waterfall pools
+Iron-Beak Rooster|1|bird|A fighting rooster bred by gamblers until its beak could split a helmet|Market towns
+Rock-Eating Pangolin|3|beast|A pangolin whose scales are stone it has eaten; miners follow it to veins|Mountain mines
+Sorrow Moth|2|insect|A moth whose wing-dust makes a cultivator remember every failure|Graveyards and battlefields
+Lantern Firefly Cloud|2|insect|A cloud of fireflies that burn like coals and herd travellers into marshes|The Red Marsh
+Twin-Headed Snake|4|reptile|A snake with a venomous head and a hypnotic one|The Southern Jungles
+Mountain-Carrying Bear|6|beast|A bear that can lift a boulder and throw it down a slope at intruders|Bell Mountain's forests
+Cloud-Leaping Deer|3|beast|A deer that runs on clouds; its antlers are a qinggong master's treasure|Mountain meadows
+Blade-Wing Swallow Flock|4|bird|Swallows whose wings are sharpened by the wind until they cut|The Central Plains in spring
+Venom-Tail Scorpion King|7|insect|A scorpion the size of a cart, worshipped by Five Venoms Valley|The Western Waste
+Poison Toad Matriarch|6|beast|The mother of every fire toad in the marsh, fat and ancient|The Red Marsh
+Ten-Thousand-Year Turtle|12|beast|A turtle older than the sects, carrying a garden of herbs on its back|The Long Lake
+Steppe Thunderbird|10|bird|A bird whose wings bring storms to the grass sea|The Northern Steppe
+Moon-Howl Hyena|5|beast|A laughing hyena that feeds on the qi of the dying|The Western Waste
+River Dragon Eel|8|aquatic|An eel that hunts boats and shocks the oarsmen|The great river
+Lotus Spirit|4|plant|A lotus that grew a face from drinking a cultivator's blood|Temple ponds
+Walking Pine Elder|8|plant|A pine that has meditated for a thousand years and walks when sects cut its forest|Mountain forests
+Crimson Spider Queen|9|insect|A spider whose web is woven from the hair of its victims|Abandoned shrines
+Sand Wyrm of the Waste|13|dragon|A wingless dragon that swims through dunes|The Western Waste
+Nine-Tailed Shadow Fox|16|fey|A fox of nine tails, each a stolen life; it wears the faces of the dead|Old capitals
+Bone-Plate Rhino|11|beast|A rhino armoured in plates of living bone|The northern grasslands
+Iron Crow Murder|3|bird|Crows with iron feathers that strip a corpse in minutes|Battlefields
+Spirit Mantis|6|insect|A mantis that fights with two blades and copies sword forms|Bamboo forests
+Pearl Clam Matriarch|5|aquatic|A clam as big as a boat whose pearl holds a sea's worth of qi|The Pirate Isles
+Thunder Python Emperor|17|reptile|A python whose scales crackle with lightning, coiled around a mountain|The storm country
+Golden-Winged Roc|20|bird|A roc whose wings blot out the sun over the Ten Thousand Mountains|The Ten Thousand Mountains
+Earth Spirit Mole|2|beast|A mole that tunnels through rock and steals buried treasure|Farmland
+Ghost Fire Wisp|3|undead|The flame of a dead cultivator's unfinished breakthrough|Burial hills
+Jiangshi Elder|10|undead|A hopping corpse a thousand years old, still in its official's robes|Sealed tombs
+Hungry Ghost|4|undead|A ghost that cannot eat and envies everyone who can|Ruined villages
+Bronze Temple Guardian|9|construct|A bronze statue animated by a temple's last abbot|Ruined temples
+Clay Soldier Squad|5|construct|Clay warriors from an emperor's tomb, still marching|An emperor's tomb in the Western Waste
+Mountain Giant Hermit|15|giant|A giant who became a monk and wants only silence|Remote peaks
+Demon-Possessed Swordsman|12|fiend|A swordsman whose blade holds a demon that has swallowed him|The Ten Thousand Mountains
+Heavenly Fox Maiden|11|fey|A fox spirit who lives as a sect elder and tests disciples' hearts|Sect mountains
+Mud Dragon of the Delta|18|dragon|A dragon that sleeps in silt and floods the delta when it turns over|River deltas
+`,
   // face: the standing the martial world gives you. [face score, name]; duels move it
   face: [[-3, 'Despised'], [-2, 'Scorned'], [-1, 'Mocked'], [0, 'Unknown'], [1, 'Noted'], [2, 'Respected'], [3, 'Renowned'], [4, 'Famed'], [5, 'Legendary']],
   duels: 'A formal duel is declared before witnesses, with terms: to first blood, until one yields, or to the death, and sometimes with stakes (a manual, a crystal, an apology). Win against a higher rank and you gain 2 face, an equal 1, a lower rank nothing (beating someone two ranks below you costs 1: bullying). Lose to a higher rank and you lose nothing, to an equal 1, to a lower rank 2. Refusing a challenge before witnesses costs 1 face. Face adds to Persuasion and Intimidation checks with martial folk, and at 3 or more you are recognised on sight.',

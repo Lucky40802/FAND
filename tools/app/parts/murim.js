@@ -6,9 +6,9 @@
 // ════════════════════════════════════════════════════════════════
 const murimLin=c=>{const k=c&&c.cult&&c.cult.lineage;return k?(CU().lineages||[]).find(l=>l.k===k)||null:null};
 const murimLinMana=c=>{const L=murimLin(c),r=cultRealm(c);return L&&L.mana&&r>=2?L.mana*r:0};   // the Ninefold Vessel fills once the meridians open
-const MURIM_AGE=/^Herb: (.+) \(([\d,]+-year)\)$/;
+const MURIM_AGE=/^(?:Herb: )?(.+) \(([\d,]+-year)\)$/;   // a herb of the vault ("Frostvein Lotus (1,000-year)"), or an older "Herb: …" note
 // herbs and beast cores in the pack: "Herb: Frostvein Lotus (1,000-year)", "Core: Thunder Hawk"
-function murimHerbsHeld(c){const A=CU().herbAges||[];return (c.inv||[]).map(([n])=>{const m=MURIM_AGE.exec(String(n)),a=m&&A.find(x=>x[0]===m[2]);return a?{n:String(n),name:m[1],age:a[0],b:a[1]}:null}).filter(Boolean)}
+function murimHerbsHeld(c){const A=CU().herbAges||[];return (c.inv||[]).map(([n])=>{const m=MURIM_AGE.exec(String(n)),a=m&&A.find(x=>x[0]===m[2]);return a&&(CU().herbs||[]).some(h=>h[0]===m[1])?{n:String(n),name:m[1],age:a[0],b:a[1]}:null}).filter(Boolean)}
 function murimCoresHeld(c){return (c.inv||[]).map(([n])=>/^Core: (.+)$/.exec(String(n))).filter(Boolean).map(m=>(CU().beasts||[]).find(b=>b[0]===m[1])).filter(Boolean)}
 function murimUse(c,n){const r=(c.inv||[]).find(z=>lc(z[0])===lc(n));if(!r)return false;r[1]=(+r[1]||0)-1;if(r[1]<=0)c.inv=c.inv.filter(z=>z!==r);return true}
 // ── sect life ──
@@ -16,7 +16,7 @@ const murimContrib=c=>Math.max(0,+((c.cult||{}).contrib)||0);
 function murimSectRank(c){const R=CU().sectRanks||[],v=murimContrib(c);let i=0;R.forEach((r,k)=>{if(v>=r[1])i=k});return i}
 const MURIM_MRANK=['Third-rate','Second-rate','First-rate','Peak','Transcendent','Divine'];
 function murimSectHTML(c){const C=CU(),K=c.cult;if(!K.sect)return '';const R=C.sectRanks,i=murimSectRank(c),nx=R[i+1],dm=dmUnlocked(),v=murimContrib(c);
-  return `<div class="note cu-sect"><b>Sect rank:</b> ${esc(R[i][0])} · ${fmt(v)} contribution${nx?` <small>(${esc(nx[0])} at ${fmt(nx[1])})</small>`:''}<br><small>${esc(R[i][2])}</small>
+  return `${murimBoardHTML(c)}<div class="note cu-sect"><b>Sect rank:</b> ${esc(R[i][0])} · ${fmt(v)} contribution${nx?` <small>(${esc(nx[0])} at ${fmt(nx[1])})</small>`:''}<br><small>${esc(R[i][2])}</small>
     ${!K.founded&&(i>=4||dm)?`<button class="btn sh-noprint" type="button" style="margin-top:4px" onclick="murimFoundOpen('${c.id}')">Found your own sect</button>`:''}
     ${dm?`<span class="sh-noprint" style="display:flex;gap:4px;margin-top:4px"><input class="sel" type="number" min="0" style="width:7em" aria-label="Contribution" value="${v}" onchange="cultSet('${c.id}','contrib',Math.max(0,+this.value||0))"><small>The DM awards contribution.</small></span>`:''}
     <span class="sh-noprint" style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><select class="sel" id="cu-pv-${c.id}" aria-label="The sect's pavilion">${C.pavilion.map((x,k)=>`<option value="${k}"${x[1]>v?' disabled':''}>${esc(x[0])} · ${x[1]}</option>`).join('')}</select><button class="btn" type="button" onclick="murimPavilion('${c.id}')">Exchange</button></span></div>`}
@@ -91,18 +91,19 @@ function murimRulesHTML(){const C=CU();if(!C||!C.lineages)return '';
     <h4>Sect life</h4><p>A sect pays in contribution: sect quests, duels won in its name, gifts to its treasury. Contribution raises your rank and buys from the sect's pavilion (the sheet's Exchange).</p>
     <div class="tablewrap"><table class="t"><thead><tr><th>Rank</th><th class="num">Contribution</th><th>What it opens</th></tr></thead><tbody>${C.sectRanks.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td class="num">${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">The pavilion: ${C.pavilion.map(x=>`${esc(x[0])} (${x[1]})`).join(', ')}. A pill from the pavilion has a bonus of 1 + your realm.</p>
-    <h4>Spirit herbs and beasts</h4><p>Herbs refine pills like an organ does, by their age: ${C.herbAges.map(a=>`${esc(a[0])} +${a[1]}`).join(', ')}. In the pack, write a herb as <i>Herb: Frostvein Lotus (1,000-year)</i> and a beast core as <i>Core: Thunder Hawk</i>.</p>
+    <h4>Spirit herbs and beasts</h4><p>Herbs refine pills like an organ does, by their age: ${C.herbAges.map(a=>`${esc(a[0])} +${a[1]}`).join(', ')}. Every herb is a material of the vault in four ages (<i>Frostvein Lotus (1,000-year)</i>), found on the Murim continent; its beasts are in the Bestiary, with their cores. A named beast core in the pack (<i>Core: Thunder Hawk</i>) is absorbed from the sheet.</p>
     <ul class="sh-ul">${C.herbs.map(h=>`<li><b>${esc(h[0])}</b> (${esc(h[1])}): ${esc(h[2])}</li>`).join('')}</ul>
     <div class="tablewrap"><table class="t"><thead><tr><th>Spirit beast</th><th>Realm</th><th>Where</th><th>In a fight</th><th>Its core</th></tr></thead><tbody>${C.beasts.map(b=>`<tr><td><b>${esc(b[0])}</b></td><td>${esc(C.realms[b[1]-1][0])}</td><td>${esc(b[2])}</td><td>${esc(b[3])}</td><td>${esc(b[4])}</td></tr>`).join('')}</tbody></table></div>
     <h4>Duels and face</h4><p>${esc(C.duels)}</p><p class="note">Face: ${C.face.map(f=>`${f[0]>0?'+':''}${f[0]} ${esc(f[1])}`).join(' · ')}.</p>
     <h4>Sworn siblings and dual cultivation</h4><ul class="sh-ul">${C.bonds.map(b=>`<li><b>${esc(b[1])}</b>. ${esc(b[2])}</li>`).join('')}</ul>
     <h4>Heavenly tribulations</h4><p>${esc(C.tribulation)}</p>
+    ${typeof SCHOOL_INFO!=='undefined'&&SCHOOL_INFO.Talisman?`<h4>The Talisman school</h4><p>${esc(SCHOOL_INFO.Talisman[0])} ${esc(SCHOOL_INFO.Talisman[1])}</p><p class="note">A talisman is inscribed in an hour with a spell slot of its level (a cantrip needs none) and ${gp(5)} of ink a level; a caster keeps up to twice their proficiency bonus inscribed at once. Whoever carries it tears it as an action, at the inscriber's save DC and spell attack. ${(typeof SP!=='undefined'?SP:[]).filter(x=>x.sc==='Talisman').length} talismans, cantrips to 9th level, are on the Spells page.</p>`:''}
     <h4>The Murim continent</h4><div class="tablewrap"><table class="t"><thead><tr><th>Region</th><th>The land</th><th>Who holds it</th><th>A rumour</th></tr></thead><tbody>${C.regions.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`}
 // ── DM tools, part two: an inheritance, a sect quest, a spirit beast, a rumour ──
 function murimPartyRealm(){const R=CU().realms,P=PARTY.filter(c=>c&&c.level);if(!P.length)return 1;const cs=P.filter(cultOn);if(cs.length)return Math.max(...cs.map(cultRealm));
   const L=Math.round(P.reduce((a,c)=>a+(+c.level||1),0)/P.length);let r=1;R.forEach((x,i)=>{if(L>=x[1])r=i+1});return r}
 const murimPick=a=>a[Math.floor(Math.random()*a.length)];
-function murimHerbRoll(r){const C=CU(),a=C.herbAges[Math.max(0,Math.min(C.herbAges.length-1,Math.floor((r-1)/1.5)))];return 'Herb: '+murimPick(C.herbs)[0]+' ('+a[0]+')'}
+function murimHerbRoll(r){const C=CU(),a=C.herbAges[Math.max(0,Math.min(C.herbAges.length-1,Math.floor((r-1)/1.5)))];return murimPick(C.herbs)[0]+' ('+a[0]+')'}
 function murimInherit(){const C=CU(),I=C.inheritance,r=murimPartyRealm(),pool=C.manuals.filter(m=>m[3]===Math.min(6,r+1)||m[3]===r);
   MURIM.inh={place:murimPick(I.places),trial:murimPick(I.trials),master:murimPick(I.masters),manual:(murimPick(pool)||C.manuals[0])[0],herb:murimHerbRoll(r+1),heir:Math.random()<1/3};murimSave2()}
 function murimQuest(){const C=CU(),r=murimPartyRealm(),i=Math.floor(Math.random()*C.quests.length);MURIM.quest={i,r,pts:C.quests[i][2]*r};murimSave2()}
@@ -124,7 +125,7 @@ function murimDM2HTML(){if(!dmUnlocked()||!CU()||!CU().lineages)return '';const 
     <div class="cu-grid">
       <div><button class="btn" type="button" onclick="murimInherit()">An inheritance</button>${I?`<div class="note" style="margin:6px 0 0">The legacy of ${esc(I.master)}, in ${esc(I.place)}. <b>Trial:</b> ${esc(I.trial)} <b>Inside:</b> the ${esc(I.manual)} manual, a ${esc(I.herb.replace(/^Herb: /,''))}${I.heir?', and the master\'s residual will (the Heir of a Fallen Master lineage, for whoever claims it)':''}.
         <span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${who('mi-who')}<button class="btn" type="button" onclick="murimGiveItem('mi-who','Manual: '+MURIM.inh.manual)">Give the manual</button><button class="btn" type="button" onclick="murimGiveItem('mi-who',MURIM.inh.herb)">Give the herb</button></span></div>`:''}</div>
-      <div><button class="btn" type="button" onclick="murimQuest()">A sect quest</button>${Q?`<div class="note" style="margin:6px 0 0"><b>${esc(C.quests[Q.i][0])}.</b> ${esc(C.quests[Q.i][1])} <b>The catch:</b> ${esc(C.quests[Q.i][3])} <b>Reward:</b> ${Q.pts} contribution. <button class="btn" type="button" onclick="murimQuestAward()">Award it to the party's sect members</button></div>`:''}</div>
+      <div><button class="btn" type="button" onclick="murimQuest()">A sect quest</button>${Q?`<div class="note" style="margin:6px 0 0"><b>${esc(C.quests[Q.i][0])}.</b> ${esc(C.quests[Q.i][1])} <b>The catch:</b> ${esc(C.quests[Q.i][3])} <b>Reward:</b> ${Q.pts} contribution. <button class="btn" type="button" onclick="murimQuestAward()">Award it to the party's sect members</button>${murimBoardSects().length?`<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><select class="sel" id="mq-sect" aria-label="Sect board">${murimBoardSects().map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="btn" type="button" onclick="murimBoardPost()">Post it on the sect's board</button></span>`:''}</div>`:''}</div>
       <div><button class="btn" type="button" onclick="murimBeast()">A spirit beast</button>${B&&Bd?`<div class="note" style="margin:6px 0 0"><b>${esc(Bd[0])}</b> (${esc(C.realms[Bd[1]-1][0])}), from ${esc(Bd[2])}. ${esc(Bd[3])} It guards a ${esc(B.herb.replace(/^Herb: /,''))}. ${bm?`Use the stat block of ${typeof refChip==='function'?refChip(bm,esc(bm.n)):esc(bm.n)}${bm.jh?' (a beast of the Jianghu)':''}, with its core's power. <button class="btn" type="button" onclick="murimBeastFight()">Add to the combat tracker</button>`:''} <b>Its core:</b> ${esc(Bd[4])}
         <span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${who('mb-who')}<button class="btn" type="button" onclick="murimGiveItem('mb-who','Core: '+MURIM.beast.n)">Give the core</button><button class="btn" type="button" onclick="murimGiveItem('mb-who',MURIM.beast.herb)">Give the herb</button></span></div>`:''}</div>
       <div><button class="btn" type="button" onclick="murimEvent()">A rumour of the martial world</button>${E?`<div class="note" style="margin:6px 0 0"><b>${esc(E.reg)}:</b> ${esc(E.e)}</div>`:''}</div>
@@ -150,12 +151,12 @@ function cbTribStrike(xid){const x=cbFind(xid);if(!x)return;const c=PARTY.find(p
 const murimAgeFor=lv=>lv<20?0:lv<45?1:lv<75?2:3;
 const murimRealmFor=lv=>{let r=1;(CU().realms||[]).forEach((x,i)=>{if(lv>=x[1])r=i+1});return r};
 function murimLoot(rn,lv,sz,R){const C=CU();if(!C||!C.herbs)return [];R=R||Math.random;if(rn!=='Human'&&!PARTY.some(c=>cultOn(c)))return [];const out=[],pk=a=>a[Math.floor(R()*a.length)];
-  if(R()<[.25,.5,1][sz]){const a=C.herbAges[Math.min(C.herbAges.length-1,murimAgeFor(lv)+(sz===2&&R()<.3?1:0))];out.push('Herb: '+pk(C.herbs)[0]+' ('+a[0]+')')}
+  if(R()<[.25,.5,1][sz]){const a=C.herbAges[Math.min(C.herbAges.length-1,murimAgeFor(lv)+(sz===2&&R()<.3?1:0))];out.push(pk(C.herbs)[0]+' ('+a[0]+')')}
   if(R()<[0,.15,.4][sz]){const r=murimRealmFor(lv),pool=C.manuals.filter(m=>m[3]===r),any=C.manuals.filter(m=>m[3]<=r),M=pk(pool.length?pool:any);if(M)out.push('Manual: '+M[0])}
   return out}
 const MURIM_HERB_GP=[20,150,1200,10000],MURIM_MAN_GP={'Third-rate':60,'Second-rate':300,'First-rate':1500,'Peak':8000};
 function murimShop(realm,kind,size,R){const C=CU();if(!C||!C.herbs)return [];const f=(typeof realmBase==='function'&&realmBase('Human'))?realmBase(realm)/realmBase('Human'):1,pk=a=>a.splice(Math.floor(R()*a.length),1)[0],out=[];
-  if(kind==='alch'){const ages=[0,0,1,1,2][size]||0,pool=C.herbs.slice();for(let i=0;i<Math.min(pool.length,[0,1,2,3,4][size]||0);i++){const h=pk(pool),a=i===0&&size>=4?ages:Math.max(0,ages-(i?1:0));out.push({n:'Herb: '+h[0]+' ('+C.herbAges[a][0]+')',sub:'Spirit herb · '+C.herbAges[a][0]+' · refines a +'+C.herbAges[a][1]+' pill',q:1+Math.floor(R()*(a?1:3)),price:Math.round(MURIM_HERB_GP[a]*f*SHOP_MARKUP*(0.85+R()*0.3))})}}
+  if(kind==='alch'){const ages=[0,0,1,1,2][size]||0,pool=C.herbs.slice();for(let i=0;i<Math.min(pool.length,[0,1,2,3,4][size]||0);i++){const h=pk(pool),a=i===0&&size>=4?ages:Math.max(0,ages-(i?1:0));out.push({n:h[0]+' ('+C.herbAges[a][0]+')',sub:'Spirit herb · '+C.herbAges[a][0]+' · refines a +'+C.herbAges[a][1]+' pill',q:1+Math.floor(R()*(a?1:3)),price:Math.round(MURIM_HERB_GP[a]*f*SHOP_MARKUP*(0.85+R()*0.3))})}}
   if(kind==='arcane'&&realm==='Human'){const ranks=['Third-rate','Second-rate','First-rate'].slice(0,[0,1,1,2,3][size]||1),pool=C.manuals.filter(m=>ranks.includes(m[1])&&!m[2]);for(let i=0;i<Math.min(pool.length,[0,1,1,2,2][size]||0);i++){const M=pk(pool);out.push({n:'Manual: '+M[0],sub:'Martial manual · '+M[1]+' · needs '+C.realms[M[3]-1][0],q:1,price:Math.round(MURIM_MAN_GP[M[1]]*SHOP_MARKUP*(0.85+R()*0.3))})}}
   return out}
 function murimBeastFight(){const B=MURIM.beast,m=B&&B.mon&&MON_IDX.get(lc(B.mon));if(!m)return;const C=store.get('combat',{round:1,turn:0,list:[]}),x=monCombatant(m,0);x.name=B.n+' ('+m.n+')';C.list.push(x);store.set('combat',C);if(typeof CB!=='undefined')CB=C;toast(B.n+' waits in the combat tracker')}
@@ -225,3 +226,46 @@ async function murimAskTech(c){const C=CU(),R=cultR(c),d=String(CUB&&CUB.desc||'
     const t={name:String(out.name||'').replace(/[<>]/g,'').trim().slice(0,60),form:ok(out.form,'forms')?out.form:'strike',aspect:ok(out.aspect,'aspects')?out.aspect:'iron',fx:(Array.isArray(out.fx)?out.fx:[]).filter(k=>ok(k,'effects'))};
     murimFit(c,t);if(!t.name)t.name=(MURIM_AN[t.aspect]||'')+' '+(MURIM_FN[t.form]||'Strike');CUB.t=t;cubRender();toast('The AI made '+t.name)}
   catch(e){toast(e.message||'The AI could not answer');if(b){b.disabled=false;b.textContent='Ask the AI'}}}
+// ── the Talisman school (2026-12-01, the campaign owner's request): magic of the Murim continent, learned only there. A caster
+// who has studied it (c.talisman, granted by the DM: the Vermilion Ink Hall in Hwaseong, or a talisman master of the
+// continent) can open the school; its spells are inscribed as talismans ahead of time with a spell slot, and anyone who
+// carries one tears it to release it at the inscriber's save DC. Held talismans: c.tal = [{n, lv, dc, atk, by}] ──
+const talSpells=c=>Object.values(c.spells||{}).flat().map(n=>typeof spByName==='function'&&spByName(n)).filter(x=>x&&x.sc==='Talisman');
+const talCast=c=>{const k=[c.cls,c.cls2].find(x=>x&&CAST_ABIL[x]);if(!k)return null;const a=CAST_ABIL[k],m=Math.floor(((+((c.abil||{})[a])||10)-10)/2),pb=profBonus(+c.level||1);return {a,dc:8+pb+m,atk:pb+m}};
+const talMax=c=>2*profBonus(+c.level||1);
+const talHasSchool=c=>(c.schools||[]).some(x=>x&&x.n==='Talisman');
+function talBoxHTML(c){if(SHEET_BLANK)return '';const K=talCast(c),H=c.tal||[],dm=dmUnlocked();if(!K&&!H.length)return '';
+  const known=talSpells(c),tot=K&&typeof slotTotals==='function'?slotTotals(c):{};
+  return `<div class="sh-box tal-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Talismans</b>${c.talisman?'<span class="b gold">Talisman school</span>':''}<small class="note" style="margin:0">${H.length} held${K?' · up to '+talMax(c)+' inscribed at once · DC '+K.dc:''}</small></div>
+    ${K&&!c.talisman?`<p class="note" style="margin:6px 0">The Talisman school is taught only on the Murim continent: at the Vermilion Ink Hall in Hwaseong, or by a talisman master of the continent. ${dm?`<button class="btn sh-noprint" type="button" onclick="talLearn('${c.id}')">${esc(c.name||'They')} studied it there</button>`:'The DM marks it once you have studied there.'}</p>`:''}
+    ${K&&c.talisman&&!talHasSchool(c)?`<p class="note" style="margin:6px 0">${esc(c.name||'They')} may open the Talisman school at the next level-up${dm?`, or <button class="btn sh-noprint" type="button" onclick="talOpen('${c.id}')">open it now</button>`:''}; its spells are then learned like any other school's.</p>`:''}
+    ${K&&known.length?`<div class="sh-noprint cu-row" style="margin-top:6px"><select class="sel" id="tal-pick-${c.id}" aria-label="Talisman to inscribe">${known.map(x=>`<option value="${esc(x.n)}">${esc(x.n)} · ${x.lv?ORDN(x.lv):'cantrip'}</option>`).join('')}</select><button class="btn" type="button" onclick="talInscribe('${c.id}')" title="Spends a spell slot of its level or higher (a cantrip none) and an hour of writing">Inscribe</button><small class="note" style="margin:0">Ink: ${gp(5)} a level.</small></div>`:''}
+    ${H.length?`<div class="tal-held">${H.map((t,i)=>{const sp=typeof spByName==='function'&&spByName(t.n);return `<span class="chip tal-chip" title="${esc(sp?sp.desc:'')}"><b>${esc(t.n)}</b> <small>${t.lv?ORDN(t.lv):'cantrip'} · DC ${t.dc}${t.by?' · by '+esc(t.by):''}</small><button type="button" class="btn sh-noprint" onclick="talTear('${c.id}',${i})">Tear</button>${PARTY.length>1?`<select class="sel sh-noprint" aria-label="Give ${esc(t.n)} to" onchange="talGive('${c.id}',${i},this.value)"><option value="">Give…</option>${PARTY.filter(x=>x.id!==c.id).map(x=>`<option value="${x.id}">${esc(x.name||'?')}</option>`).join('')}</select>`:''}</span>`}).join('')}</div>`:K&&c.talisman?'<small class="note">No talismans inscribed yet.</small>':''}
+  </div>`}
+function talSave(c){saveParty();if(TAB==='sheet')renderSheet()}
+function talLearn(id){const c=PARTY.find(x=>x.id===id);if(!c||!dmUnlocked())return;c.talisman=true;talSave(c);toast(`${c.name||'They'} studied talismancy on the Murim continent: the school can be opened`)}
+function talOpen(id){const c=PARTY.find(x=>x.id===id);if(!c||!dmUnlocked()||!c.talisman)return;c.schools=(c.schools||[]).concat({n:'Talisman',m:1});talSave(c);toast('The Talisman school is open: choose its spells like any other school\'s')}
+function talInscribe(id){const c=PARTY.find(x=>x.id===id);if(!c||!c.talisman)return;const K=talCast(c),n=(($('tal-pick-'+id)||{}).value||''),sp=spByName(n);if(!K||!sp||sp.sc!=='Talisman')return;
+  if((c.tal||[]).filter(t=>t.by===c.name).length>=talMax(c)){toast(`${c.name||'They'} can keep ${talMax(c)} talismans inscribed at once`);return}
+  let paid=0;if(sp.lv>0){const tot=slotTotals(c);c.slotUsed=c.slotUsed||{};for(const l of Object.keys(tot).map(Number).filter(l=>l>=sp.lv).sort((a,b)=>a-b)){const u=c.slotUsed[l]||{};for(let k=0;k<tot[l];k++)if(!u[k]){u[k]=true;c.slotUsed[l]=u;paid=l;break}if(paid)break}
+    if(!paid){toast('No free slot of level '+sp.lv+' or higher is left');return}}
+  c.tal=(c.tal||[]).concat({n:sp.n,lv:Math.max(sp.lv,paid),dc:K.dc,atk:K.atk,by:c.name||''});talSave(c);toast(`${sp.n} inscribed${paid?' with a level '+paid+' slot':''}: ${gp(5*Math.max(1,sp.lv))} of ink`)}
+function talTear(id,i){const c=PARTY.find(x=>x.id===id),t=c&&(c.tal||[])[i];if(!t)return;const sp=spByName(t.n),was=JSON.stringify(c.tal);c.tal.splice(i,1);talSave(c);
+  const d=sp&&sp.dmg&&/\dd\d/.test(sp.dmg)?String(sp.dmg).replace(/^([\dd+ ]+).*$/,'$1').trim():'',k=sp&&t.lv>sp.lv&&sp.lv>0?t.lv-sp.lv:0;
+  if(d)rollShow(k?d.replace(/(\d+)d(\d+)/,(m,a,b)=>(+a+k)+'d'+b):d,t.n);undoToast(`${c.name||'They'} tear${c.name?'s':''} the ${t.n}: save DC ${t.dc}, spell attack +${t.atk}${k?` (inscribed ${k} level${k>1?'s':''} higher: one more die)`:''}`,()=>{c.tal=JSON.parse(was);talSave(c)})}
+function talGive(id,i,to){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===to),t=c&&(c.tal||[])[i];if(!t||!p)return;c.tal.splice(i,1);p.tal=(p.tal||[]).concat(t);talSave(c);toast(`${t.n} to ${p.name||'them'}: anyone can tear it`)}
+
+// ── the sect's notice board (2026-12-01): the DM posts a sect quest to a sect's board; it is written on every party member of
+// that sect (characters are what a campaign shares), so the players see it on their sheets, take it, and the DM marks it
+// done, which pays its contribution to whoever took it. A quest: {id, t, x, pts, sect, st: 'open'|'taken', by: [names]} ──
+const murimBoardSects=()=>[...new Set(PARTY.filter(c=>cultOn(c)&&c.cult.sect).map(c=>c.cult.sect))];
+function murimBoardPost(){const Q=MURIM.quest,sect=(($('mq-sect')||{}).value||'');if(!Q||!sect)return;const C=CU(),q=C.quests[Q.i],who=PARTY.filter(c=>cultOn(c)&&c.cult.sect===sect);if(!who.length)return;
+  const post={id:uid(),t:q[0],x:q[1],pts:Q.pts,sect,st:'open',by:[]};who.forEach(c=>{c.cult.board=(c.cult.board||[]).concat(JSON.parse(JSON.stringify(post)))});saveParty();toast(`Posted on the ${sect}'s board: ${who.map(c=>c.name).join(', ')} can see it`)}
+// change one quest on every copy (each member of its sect holds one)
+function murimBoardSet(sect,qid,fn){PARTY.filter(c=>c.cult&&(c.cult.board||[]).some(q=>q.id===qid)).forEach(c=>{c.cult.board=c.cult.board.map(q=>q.id===qid?fn(q):q).filter(Boolean)});saveParty();if(TAB==='sheet')renderSheet()}
+function murimBoardTake(id,qid){const c=PARTY.find(x=>x.id===id);if(!c||!clCanEdit(c))return;murimBoardSet(c.cult.sect,qid,q=>Object.assign({},q,{st:'taken',by:[...new Set((q.by||[]).concat(c.name||'?'))]}));toast((c.name||'They')+' took the quest')}
+function murimBoardDone(id,qid){if(!dmUnlocked())return;const c=PARTY.find(x=>x.id===id),q=c&&(c.cult.board||[]).find(x=>x.id===qid);if(!q)return;const takers=PARTY.filter(x=>cultOn(x)&&x.cult.sect===q.sect&&(q.by||[]).includes(x.name));
+  takers.forEach(x=>{x.cult.contrib=murimContrib(x)+q.pts});murimBoardSet(q.sect,qid,()=>null);toast(takers.length?`${q.t}: ${q.pts} contribution to ${takers.map(x=>x.name).join(', ')}`:`${q.t} taken off the board`)}
+function murimBoardHTML(c){const B=((c.cult||{}).board||[]).filter(q=>q.sect===c.cult.sect);if(!B.length)return '';const dm=dmUnlocked();
+  return `<div class="note cu-board"><b>The sect's notice board</b>${B.map(q=>`<div class="cu-bq"><b>${esc(q.t)}</b> <span class="b">${q.pts} contribution</span>${q.st==='taken'?` <span class="b green">taken by ${esc((q.by||[]).join(', '))}</span>`:''}<br><small>${esc(q.x)}</small>
+    <span class="sh-noprint" style="display:flex;gap:4px;margin-top:4px">${!(q.by||[]).includes(c.name)?`<button class="btn" type="button" onclick="murimBoardTake('${c.id}','${q.id}')">Take it</button>`:''}${dm?`<button class="btn" type="button" onclick="murimBoardDone('${c.id}','${q.id}')">${q.st==='taken'?'Done: pay the contribution':'Take it down'}</button>`:''}</span></div>`).join('')}</div>`}
