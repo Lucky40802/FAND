@@ -122,16 +122,18 @@ function charRound(c,rn,tAC){const s=charStats(c),M=a=>Math.floor(((+(c.abil||{}
   const W=s.gear.filter(b=>gearKind(b)==='weapon').map(b=>({h:dmgAvg(fxDmg(b.design?b.design.dmg:`${b.dc} ${b.dm}`,gearFx(b)))+ab+((infDmgFor(c,b)||{}).avg||0),mel:!wpnRanged(b)}));if(MA)W.push({h:ms,mel:true,fist:true});
   // an Armorer's Arcane Armor weapon
   const AX=arcNow(c);if(AX)W.push({h:AX.avg+AX.int,mel:AX.M.mel,once:AX.once?AX.once.avg:0});
-  let wpn=0,hit=0,used=[];W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once=sneak+(w.once||0)+(typeof cultBest==='function'?cultBest(c):0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),h=MA&&w.mel?Math.max(w.h,ms):w.h;
-    const v=n*acTaken(h+per,tAC,tr)+(once?acTaken(h+per+once,tAC,tr)-acTaken(h+per,tAC,tr):0)+(MA?(L0>=27?3:2)*acTaken(ms+per,tAC,tr):0);if(v>wpn){wpn=v;hit=h;used=R.map(r=>r.n).concat(sneak?['Sneak Attack']:[],MA?['Flurry of Blows']:[])}});
+    // a Martial Cultivation technique rides once a turn too; tq is the part of the round it adds (an Action Surge doesn't repeat it)
+  const cb=typeof cultBest==='function'?cultBest(c):0;let wpn=0,hit=0,used=[],tq=0;W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once0=sneak+(w.once||0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),once=once0+cb,h=MA&&w.mel?Math.max(w.h,ms):w.h;
+    const oneHit=o=>o?acTaken(h+per+o,tAC,tr)-acTaken(h+per,tAC,tr):0,v=n*acTaken(h+per,tAC,tr)+oneHit(once)+(MA?(L0>=27?3:2)*acTaken(ms+per,tAC,tr):0);if(v>wpn){wpn=v;hit=h;tq=oneHit(once)-oneHit(once0);used=R.map(r=>r.n).concat(sneak?['Sneak Attack']:[],MA?['Flurry of Blows']:[])}});
   let sp=0,spn='';const hexSp=RD.filter(r=>r.spell).reduce((a,r)=>a+r.avg,0);
   if(CASTER[c.cls]&&typeof SP!=='undefined'){const FO=focusOf(c);Object.values(c.spells||{}).flat().forEach(nm=>{const x=SP.find(y=>lc(y.n)===lc(nm));if(!x||!spellScales(x)||/heal/i.test(spellDmg(x)))return;
     const v=acTaken(dmgAvg(spellAt(spellDmg(x),spellPow(c,rn,x)))+focusFor(FO,x).dmg+hexSp,tAC,tr);if(v>sp){sp=v;spn=x.n+(hexSp?' + Hex':'')}});const CA=s.castArm;if(CA&&sp){sp*=1-CA.fail/20;spn+=' (in armor: fails on '+CA.fail+' or lower)'}}
   // bonded summons add their hits, each against the target's AC
   const bd=c.bondOn?(c.bonds||[]).filter(s=>!s.dead).reduce((a,s)=>a+acTaken(bondNow(c,s).dmg,tAC,tr),0):0,nb=c.bondOn?(c.bonds||[]).filter(s=>!s.dead).length:0,AR=artRound(c,tAC,tr),ad=AR.v,plus=(bd?` + ${nb} summon${nb>1?'s':''}`:'')+(ad?' + '+AR.A.n+(AR.A.count>1?' ×2':''):'');
-  // Action Surge: once a fight (twice from level 17) the Fighter takes its whole round again
+  // Action Surge: once a fight (twice from level 17) the Fighter takes its whole round again, all but a technique (the
+  // campaign owner's choice, 2026-12-01: the surge's attacks carry no technique, so it isn't paid for twice)
   const su=surgeUses(c);
-  return sp>wpn?{v:sp+bd+ad,how:spn+plus,burst:su*sp,surge:su}:{v:wpn+bd+ad,how:(wpn?n+' × '+Math.round(hit)+(used.length?' + '+used.join(', '):''):'')+plus,burst:su*wpn,surge:su}}
+  return sp>wpn?{v:sp+bd+ad,how:spn+plus,burst:su*sp,surge:su}:{v:wpn+bd+ad,how:(wpn?n+' × '+Math.round(hit)+(used.length?' + '+used.join(', '):''):'')+plus,burst:su*Math.max(0,wpn-tq),surge:su}}
 // the AC-aware reading of a fight for the campaign's party: rounds to get through the monsters, rounds until the weakest
 // character drops if focused, and their ratio (pressure) read as a difficulty: under 0.25 Trivial, then Easy (0.5),
 // Medium (0.9), Hard (1.4), Deadly above
