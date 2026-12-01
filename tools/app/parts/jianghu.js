@@ -4,6 +4,10 @@
 const JHD=()=>typeof JIANGHU!=='undefined'?JIANGHU:null;
 const jhRank=lv=>{const J=JHD();if(!J)return null;lv=Math.max(1,+lv||1);return J.ranks.find(r=>lv>=r[2]&&lv<=r[3])||J.ranks[J.ranks.length-1]};
 const monRank=m=>jhRank(monLevel(m));
+// one ladder for everyone (the owner's choice, 2026-12-01): a character's rank comes from their level, like a monster's
+const martialRanks=()=>JHD()?JHD().ranks.map(r=>r[1]):[];
+const martialRankIdx=L=>{const r=jhRank(L);return r?r[0]-1:0};
+const jhRanksFor=(lo,hi)=>{const J=JHD();if(!J)return '';const L=J.ranks.filter(r=>r[3]>=lo&&r[2]<=hi).map(r=>r[1]);return L.length>1?L[0]+' to '+L[L.length-1]:L[0]||''};
 const jhRankN=n=>{const J=JHD();return J&&J.ranks[Math.max(1,Math.min(J.ranks.length,+n||1))-1]};
 // a monster's core: none for humanoids (their mana lives in the dantian) or constructs; tainted for the undead
 function monCore(m){const r=monRank(m);if(!r)return null;const k=m.body||m.plan||'';
@@ -50,8 +54,8 @@ function jhPurge(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c)||!jhImp(
 
 // ── NPCs: a named master of the Jianghu into the DM's roster ──
 function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>n.name)),L=J.npcs.filter(x=>!have.has(x[0])),x=(L.length?L:J.npcs)[Math.floor(Math.random()*(L.length||J.npcs.length))],r=jhRankN(x[3]);
-  const side=(J.factions.find(f=>f[0]===x[2])||[])[1]||'';
-  const n={id:uid(),name:x[0],role:'Other',home:x[2],title:x[1]+' · '+x[4],fac:'',realm:'Human',att:side==='cult'?-1:side==='orthodox'||side==='neutral'?1:0,looks:x[5],voice:'',wants:x[6],secret:x[7],
+  const sect=typeof CU==='function'&&CU()&&(CU().sects||[]).find(f=>f[0]===x[2]),side=(J.factions.find(f=>f[0]===x[2])||[])[1]||(sect?lc(sect[1]):'');
+  const n={id:uid(),name:x[0],role:'Other',home:x[2],title:x[1]+' · '+x[4],fac:'',realm:'Human',att:side==='cult'||side==='demonic'?-1:side==='orthodox'||side==='neutral'?1:0,looks:x[5],voice:'',wants:x[6],secret:x[7],
     notes:`${r?r[1]+' (rank '+r[0]+' of 8)':''} of ${x[2]}, in the Jianghu.`,d:new Date().toISOString().slice(0,10)};
   NPCS.unshift(n);npcSave2();NPC_EDIT=n.id;renderNpcs();toast(n.name+' added: change anything, then Save')}
 

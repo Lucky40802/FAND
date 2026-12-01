@@ -1177,8 +1177,15 @@ var LOADER = '(function(){var F=__FILES__,T=0,G=0,bar,txt;F.forEach(function(f){
   'function run(c){var s=document.createElement("script");s.text=c;document.body.appendChild(s)}' +
   'function ready(f){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f()}' +
   'function start(){var a=document.getElementById("fand-app");if(a){run(a.textContent);a.textContent=""}}' +
-  // script tags (all at once, kept in order) let the browser keep each file's compiled code between visits
-  'function tags(){var n=0,bad=0;F.forEach(function(f){var s=document.createElement("script");s.src=f[0];s.async=false;s.onload=function(){if(++n===F.length&&!bad)ready(start)};s.onerror=function(){if(!bad++)fail()};document.head.appendChild(s)})}' +
+  // script tags (all at once, kept in order) let the browser keep each file's compiled code between visits. The data
+  // files go first and the app only once they are all in, so a data file that fails never leaves the app running
+  // without it; a file that fails as a tag (a dropped connection, or a phone too full for the browser to keep it) is
+  // fetched once more, fresh, before the page says it couldn't load
+  'function tags(){var A=F.filter(function(f){return /^app\\.js/.test(f[0])}),D=F.filter(function(f){return A.indexOf(f)<0}),n=0,bad=0;' +
+  'function tag(u,ok,no){var s=document.createElement("script");s.src=u;s.async=false;s.onload=ok;s.onerror=no;document.head.appendChild(s)}' +
+  'function again(u,ok){fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){run(t);ok()},function(){if(!bad++)fail()})}' +
+  'function app(){if(!A.length)return ready(start);tag(A[0][0],function(){ready(start)},function(){again(A[0][0],function(){ready(start)})})}' +
+  'function one(){if(++n===D.length&&!bad)app()}if(!D.length)app();D.forEach(function(f){tag(f[0],one,function(){again(f[0],one)})})}' +
   'function fail(){ready(function(){var c=document.getElementById("content");if(c)c.innerHTML="<div class=\\"loading\\">FAND couldn’t load its data. Check your connection and <a href=\\"\\">try again</a>.</div>"})}' +
   // the first visit fetches with a progress bar; once the files are saved (the offline worker, or this browser loaded this
   // exact version before) the page uses plain script tags, which skips compiling ~13 MB of script again on every page

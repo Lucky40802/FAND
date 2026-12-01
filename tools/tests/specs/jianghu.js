@@ -56,6 +56,6 @@ module.exports = [
     t.ok(await p.evaluate(() => { const b = libShelves().find(s => s.k === 'jianghu').books.find(b => b.k === 'jh-masters'); return libBookEntries(b).every(e => !JIANGHU.npcs.some(x => e.s.includes(x[7]))); }), 'and the masters\' secrets stay out of it');
     p = await t.open('realms', p); await p.waitForTimeout(300);
     const r = await p.evaluate(() => document.getElementById('content').innerText);
-    t.ok(/Cloudpeak/.test(r) && /The Red Mountain/.test(r) && /Hwaseong/.test(r), 'the sect seats are among the Human Realm\'s places');
+    t.ok(/Hwaseong/.test(r) && /Blackwater/.test(r) && /Saltwell/.test(r), 'the city libraries are among the Human Realm\'s places');
   } },
 ];

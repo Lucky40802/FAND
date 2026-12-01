@@ -823,4 +823,9 @@ if(SITE&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});
+  // the site moves between pages without reloading, so an open tab asks for a new version itself: every 30 minutes, and
+  // when the tab comes back into view (at most every 5 minutes). A new version downloads in the background and the
+  // banner offers it.
+  let swAt=Date.now();const swCheck=force=>{if(!force&&Date.now()-swAt<5*60e3)return;swAt=Date.now();navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})};
+  setInterval(()=>swCheck(true),30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swCheck(false)});window.swCheck=swCheck;
 }
