@@ -7,9 +7,9 @@ module.exports = [
     const g = await p.innerText('#pres').catch(() => p.innerText('#pbg'));
     t.ok(/Traits/i.test(g) && /Darkvision/.test(g) && /trait of/.test(g), 'Darkvision shows under Traits, with who has it');
     await p.fill('#pq', 'diving strike'); await p.waitForTimeout(200);
-    t.ok(/material trait · 176 materials/.test(await p.innerText('#pbg')), 'a material trait says how many materials carry it');
+    t.ok(/material trait · \d+ materials/.test(await p.innerText('#pbg')), 'a material trait says how many materials carry it'); // the count grows with the Bestiary (196 on 2026-12-01)
     await p.click('#pbg .pal-i:has-text("Diving Strike")'); await p.waitForTimeout(900);
-    t.ok(/materials/.test(p.url()) && await p.evaluate(() => { const L = filtered(); return L.length === 176 && L.every(m => m.tr && m.tr.n === 'Diving Strike'); }), 'picking it lists those 176 materials');
+    t.ok(/materials/.test(p.url()) && await p.evaluate(() => { const L = filtered(); return L.length === MATS.filter(m => m.tr && m.tr.n === 'Diving Strike').length && L.length > 100 && L.every(m => m.tr && m.tr.n === 'Diving Strike'); }), 'picking it lists every material with that trait');
   } },
   { name: 'trait browser: search names and descriptions, filter peoples or materials, open a people', run: async t => {
     const p = await t.open('index');
