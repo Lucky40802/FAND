@@ -61,12 +61,14 @@ await p.goto('file://'+path.resolve(process.argv[2],'library.html'));await p.wai
 const lb=await p.evaluate(()=>{const W=libShelves().find(s=>s.k==='central');return W.books.map(b=>b.n+':'+libBookEntries(b).length)});
 ok(lb.length===14&&lb.every(x=>!/:0$/.test(x)),'the Central Archives hold 14 books: '+lb.join(', '));
 // the balance check: a full-power technique (as many Power effects as the realm allows) adds to a melee character's round
-// in the Party check, counted only as often as the mana pays for it over three rounds. Measured 2026-12-01: +17% to +38%
-// on average by level, highest at Open Meridians (levels 11-20) and Transcendence. Hold it between +8% and +55% on average,
+// in the Party check, counted only as often as the mana pays for it over three rounds, against each realm's median monster
+// armour (as the class-balance dashboard). Measured 2026-12-01: +10% to +35% on average by level (top +42%), highest at Open
+// Meridians (levels 11-20) and Transcendence. A Fighter's Action Surge repeats the technique, so a Fighter's whole fight is
+// shorter still (up to about +90% on the dashboard), which this per-round check leaves out. Hold it between +8% and +55% on average,
 // and no class above +75% at any level, the Ninefold Vessel lineage included. The Vessel fills only from Open Meridians: at level 5 its
 // extra mana bought a second technique in three rounds (+80%).
 await p.goto('file://'+path.resolve(process.argv[2],'encounter.html'));await p.waitForTimeout(2500);
-const bal=await p.evaluate(()=>{const rows=[];for(const L of [5,15,25,35,45,55,65,75,85,95]){const tier=Math.max(1,Math.min(10,Math.ceil(L/10))),rn=(REALMS.find(r=>r.tier===tier)||REALMS[0]).n,ac=10+Math.round(L/4);let sum=0,top=0;
+const bal=await p.evaluate(()=>{const rows=[];for(const L of [5,15,25,35,45,55,65,75,85,95]){const tier=Math.max(1,Math.min(10,Math.ceil(L/10))),rn=(REALMS.find(r=>r.tier===tier)||REALMS[0]).n,ACs=MONSTERS.filter(m=>m.sb&&(REALM[m.realm]||{}).tier===tier).map(m=>+m.sb.ac).sort((x,y)=>x-y),ac=ACs[Math.floor(ACs.length/2)]||10;let sum=0,top=0;
   for(const cls of ['Fighter','Rogue','Monk','Barbarian']){let off=0,on=0,lin=0;for(let i=0;i<3;i++){const c=genFill({cls,level:L}).c;c.cult={on:false};off+=charRound(c,rn,ac).v;const r=cultReach(c),R=CU().realms[r-1];
     const t={name:'T',form:'strike',aspect:'flame',fx:[]};c.cult={on:true,realm:r,used:0,tech:[t]};while(t.fx.length<R[4]&&cultCost({...t,fx:t.fx.concat('power')})<=cultCap(c))t.fx.push('power');on+=charRound(c,rn,ac).v;c.cult.lineage='vessel';lin+=charRound(c,rn,ac).v}
     const g=on/off-1;sum+=g;top=Math.max(top,g,lin/off-1)}rows.push([L,sum/4,top])}return rows});

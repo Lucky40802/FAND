@@ -5,6 +5,7 @@
 //   node tools/tests/run.js focus ui   run only the spec files or tests whose name contains one of the words
 //   node tools/tests/run.js --quick    skip the slow whole-site sweep
 //   node tools/tests/run.js scripts    only the stand-alone scripts in tools/tests/scripts/ (about 12 minutes)
+//   node tools/tests/run.js --jobs=1   one test at a time (the default runs several at once: --jobs=N, or FAND_JOBS=N)
 //
 // Build first (cd tools && node generators/buildapp.js go): the tests drive the built site/ folder in a real
 // Chromium through Playwright. Each test gets a fresh browser context, so nothing in localStorage carries over,
@@ -37,6 +38,8 @@ function serve() {
 class Fail extends Error {}
 (async () => {
   const args = process.argv.slice(2), quick = args.includes('--quick'), words = args.filter(a => !a.startsWith('--')).map(a => a.toLowerCase());
+  // tests run side by side, each in its own browser context (scripts in their own Chromium): one fewer than the cores, at most 4
+  const jarg = (args.find(a => /^--jobs=\d+$/.test(a)) || '').split('=')[1], JOBS = Math.max(1, +(jarg || process.env.FAND_JOBS || Math.min(4, Math.max(1, require('os').cpus().length - 1))));
   if (!fs.existsSync(path.join(SITE, 'app.js'))) { console.error('site/app.js is missing: build first (cd tools && node generators/buildapp.js go)'); process.exit(2); }
   const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await playwright.chromium.launch();
@@ -47,7 +50,10 @@ class Fail extends Error {}
   });
   const pick = all.filter(T => (!quick || !T.slow) && (!words.length || words.some(w => T.file.includes(w) || T.name.toLowerCase().includes(w))));
   let pass = 0, fail = 0; const failed = [], t0 = Date.now();
-  for (const T of pick) {
+  // the slowest first (scripts and screenshots), so the pool doesn't end waiting on one long test
+  const order = pick.slice().sort((a, b) => (b.file === 'scripts') - (a.file === 'scripts') || (b.file === 'screens') - (a.file === 'screens'));
+  let next = 0;
+  const one = async (T) => {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 } }, T.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {}, T.context || {}));
     const errs = [], notes = [];
     const t = {
@@ -71,8 +77,9 @@ class Fail extends Error {}
     const label = T.file + ' › ' + T.name, secs = ((Date.now() - s0) / 1000).toFixed(1) + 's';
     if (err) { fail++; failed.push(label); console.log('✗ ' + label + ' (' + secs + ')\n   ' + err); }
     else { pass++; console.log('✓ ' + label + ' (' + secs + ')' + (notes.length ? '\n   ' + notes.join('\n   ') : '')); }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(JOBS, order.length) }, async () => { while (next < order.length) await one(order[next++]); }));
   await browser.close(); srv.close();
-  console.log('\n' + pass + ' passed, ' + fail + ' failed, ' + Math.round((Date.now() - t0) / 1000) + 's' + (failed.length ? '\nFailed:\n  ' + failed.join('\n  ') : ''));
+  console.log('\n' + pass + ' passed, ' + fail + ' failed, ' + Math.round((Date.now() - t0) / 1000) + 's' + (JOBS > 1 ? ' (' + JOBS + ' at a time)' : '') + (failed.length ? '\nFailed:\n  ' + failed.join('\n  ') : ''));
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
