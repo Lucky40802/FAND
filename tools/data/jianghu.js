@@ -6,8 +6,8 @@
 // the factions, named masters, hooks, and the continent's monsters (added to the Bestiary as Human Realm monsters).
 module.exports = {
   name: 'The Jianghu',
-  intro: 'East of the old kingdoms lies the Murim continent, a land the crowns never tamed. Its people call it the Jianghu, the rivers and lakes: a land of mountain sects, martial families, bandit fortresses and river smugglers, where a sword settles what a magistrate cannot. Mana runs thick in its soil. Its beasts grow cores, its warriors learn to breathe the mana in, and every sect guards its manuals as a dragon guards gold. No library in the Jianghu holds all of its knowledge: each great city keeps a part, and guards it.',
-  where: 'A continent of the Human Realm, east of the old kingdoms: the Central Plains, the Northern Steppe, the Southern Jungles, the River Ports, the Ten Thousand Mountains, the Eastern Coast, Bell Mountain and the Western Waste. Its map comes with the new map.',
+  intro: 'East of Pangea, the great continent of the Human Realm, lies the Murim continent, a land the crowns never tamed. Its people call it the Jianghu, the rivers and lakes: a land of mountain sects, martial families, bandit fortresses and river smugglers, where a sword settles what a magistrate cannot. Mana runs thick in its soil. Its beasts grow cores, its warriors learn to breathe the mana in, and every sect guards its manuals as a dragon guards gold. No library in the Jianghu holds all of its knowledge: each great city keeps a part, and guards it.',
+  where: 'Two continents of the Human Realm, east of Pangea: the Central Plains, the Northern Steppe, the Southern Jungles, the River Ports, the Ten Thousand Mountains, the Eastern Coast, Bell Mountain and the Western Waste. Its map is on the Realms page.',
   // the city libraries: [city, region, the library, what it holds, what it does not]. None holds everything: the complete
   // record is the Central Archives, this site's own Archives (a page of FAND, not a place in the world).
   libraries: [
@@ -33,19 +33,41 @@ module.exports = {
       ['The Ten Thousand Mountains', 33.6, 82.0],
       ['The Southern Jungles', 59.6, 79.5]
     ],
-    labels: [['The Dragon Strait', 68.3, 48.3], ['The Pirate Isles', 91.3, 63.0], ['The Long Lake', 77.0, 22.5]],
+    labels: [['The Dragon Strait', 68.3, 48.3], ['The Long Lake', 77.0, 22.5]],
+    // [group, name, note, x, y]; groups follow the owner's key: Capital, Town, Village, Port city, Major mine, Dungeon (dungeon
+    // or tower), and Sect seat
     places: [
-      ['City', 'Hwaseong', 'the Central Plains: the Hall of Accord and its Records', 66.7, 27.8],
-      ['City', 'Bell Mountain', 'the Sutra Tower of Stone Bell Temple', 42.5, 23.1],
-      ['City', 'Blackwater', 'the River Ports: the Drowned Library', 81.7, 40.7],
-      ['City', 'Frostgate', 'the northern pass: House Seol and its Beast Ledgers', 53.2, 15.7],
-      ['City', 'The Red Gate', 'the Ten Thousand Mountains: the Scripture Vault of the Crimson Heaven Cult', 37.3, 83.8],
-      ['City', 'Saltwell', 'the Western Waste: the Caravan Archive', 36.5, 70.4],
+      ['Capital', 'Hwaseong', 'the Central Plains: the Hall of Accord and its Records', 66.7, 27.8],
+      ['Capital', 'Frostgate', 'the northern pass: House Seol and its Beast Ledgers', 53.2, 15.7],
+      ['Capital', 'The Red Gate', 'the Ten Thousand Mountains: the Scripture Vault of the Crimson Heaven Cult', 37.3, 83.5],
+      ['Town', 'Bell Mountain', 'the Sutra Tower of Stone Bell Temple', 42.7, 23.1],
+      ['Town', 'Saltwell', 'the Western Waste: the Caravan Archive', 36.5, 70.4],
+      ['Town', 'Lotus Crossing', 'a market town where the river meets the plains road', 60.3, 33.3],
+      ['Town', 'Vinehold', 'a trading post on the jungle\'s edge', 68.3, 77.8],
+      ['Village', 'Millstone', 'grain and gossip, a day from Hwaseong', 54.8, 27.8],
+      ['Village', 'Reedwater', 'fishers on the Long Lake', 74.6, 30.6],
+      ['Village', 'Pinehollow', 'woodcutters under the north-east woods', 80.2, 18.1],
+      ['Village', 'Willow Ferry', 'the last village before the strait', 61.9, 43.5],
+      ['Village', 'Dunewell', 'a well and a caravan rest in the Waste', 30.2, 75.9],
+      ['Village', 'Tide\'s End', 'pearl divers on the Eastern Coast', 90.6, 65.8],
+      ['Village', 'Stonewater', 'herders in the steppe\'s one valley', 60.3, 8.8],
+      ['Port city', 'Blackwater', 'the River Ports: the Drowned Library', 81.7, 40.6],
+      ['Port city', 'Seagate', 'the Eastern Coast\'s harbour', 88.9, 55.6],
+      ['Port city', 'Ferry Point', 'the ferry over the Dragon Strait', 47.6, 44.1],
+      ['Port city', 'Jade Harbour', 'the jungle\'s port on the southern sea', 59.0, 92.6],
+      ['Major mine', 'The Spirit Crystal Mines', 'mana crystals, under Bell Mountain', 45.2, 19.0],
+      ['Major mine', 'The Red Ore Pits', 'the Cult\'s iron, in the Ten Thousand Mountains', 44.4, 80.6],
+      ['Major mine', 'The Jade Seam', 'jade and spirit stone, in the Eastern Coast\'s spine', 74.3, 64.1],
+      ['Major mine', 'The Iron Teeth', 'iron of the north-east hills', 74.6, 8.9],
+      ['Dungeon', 'The Waterfall Cave', 'a sealed cave behind a waterfall: an inheritance waits', 42.4, 31.2],
+      ['Dungeon', 'The Dried Lake Tomb', 'a tomb at the bottom of a dried lake', 41.6, 61.2],
+      ['Dungeon', 'The Moonlit Cliff', 'a cliff face that only opens under a full moon', 80.2, 14.8],
+      ['Dungeon', 'The Ancient Tree', 'a fallen master\'s legacy inside an ancient tree', 63.5, 88.9],
       ['Sect seat', 'Plum Peak', 'Plum Peak Sect', 47.6, 38.9],
       ['Sect seat', 'Mount Qinglan', 'Soft Water Sect', 69.8, 18.5],
-      ['Sect seat', 'The Southern Summit', 'Southern Summit Sect', 52.4, 43.1],
+      ['Sect seat', 'The Southern Summit', 'Southern Summit Sect', 52.4, 42.4],
       ['Sect seat', 'The Misty Basin', 'Lin Needle Clan', 57.1, 74.1],
-      ['Sect seat', 'Five Venoms Valley', 'Five Venoms Valley', 66.7, 87.0],
+      ['Sect seat', 'Five Venoms Valley', 'Five Venoms Valley', 65.9, 87.0],
       ['Sect seat', 'The Wolf Banner camps', 'Northern Wolf Clan', 47.6, 6.5]
     ]
   },

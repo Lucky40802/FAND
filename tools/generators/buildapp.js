@@ -1016,6 +1016,8 @@ D.SUBSTAGES = {};
 D.CULTIVATION = require(path.join(__dirname, '..', 'data', 'cultivation.js'));
 // The Jianghu (tools/data/jianghu.js): the murim continent's rank ladder, mana cores, factions, masters and hooks (its monsters
 // joined the Bestiary above)
+// Dragonfall Island (tools/data/dragonfall.js): the four true-blooded dragon clans, and where dragonborn come from
+D.DRAGONFALL = require(path.join(__dirname, '..', 'data', 'dragonfall.js'));
 D.JIANGHU = (function () { var J = Object.assign({}, require(path.join(__dirname, '..', 'data', 'jianghu.js'))); delete J.monsters; return J; })();
 (function () { var f = path.join(__dirname, '..', 'data', 'class-prog.json'); D.CLASS_PROG = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; })();
 // ---- descriptions (website addition). Some vault materials have no description, only their property line repeated
@@ -1108,7 +1110,7 @@ D.ATLAS = { realms: ATLAS0.REALMS, dims: ATLAS0.DIMS.map(function (d) {
   o.mons = D.MONSTERS.filter(function (m) { return m.dim === d.n; }).map(function (m) { return m.n; });
   return o; }) };
 log.push('realm atlas: ' + Object.keys(D.ATLAS.realms).length + ' realms, ' + D.ATLAS.dims.length + ' dimensions, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mats.length; }, 0) + ' dimension materials, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.gear.length; }, 0) + ' dimension Blueprints, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mons.length; }, 0) + ' dimension monsters');
-var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS', 'CULTIVATION', 'JIANGHU'];
+var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS', 'CULTIVATION', 'JIANGHU', 'DRAGONFALL'];
 var metaLine = 'const META=' + JSON.stringify(META) + ';';
 // pictures for monsters, gods, demons, and patrons (game-icons.net, CC BY 3.0): see generators/art.js
 var ART = require('./art').buildArt(D), artLine = 'const ART=' + JSON.stringify(ART) + ';';
