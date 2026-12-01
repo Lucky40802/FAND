@@ -57,5 +57,10 @@ module.exports = [
     p = await t.open('realms', p); await p.waitForTimeout(300);
     const r = await p.evaluate(() => document.getElementById('content').innerText);
     t.ok(/Hwaseong/.test(r) && /Blackwater/.test(r) && /Saltwell/.test(r), 'the city libraries are among the Human Realm\'s places');
+    const m = await p.evaluate(() => { const s = document.getElementById('map-jianghu'); return s && { pins: s.querySelectorAll('.rmap-pin').length, regs: s.querySelectorAll('.jh-rl:not(.jh-sea)').length, img: s.querySelector('img').getAttribute('src'), txt: s.innerText }; });
+    t.ok(m && m.pins === 12 && m.regs === 8 && /jianghu\.jpg/.test(m.img), 'the Realms page has the map of the Jianghu: 8 regions, 12 cities and sect seats');
+    t.ok(/Rumour:/.test(m.txt) && /Held by:/.test(m.txt), 'with each region\'s description, holders and rumour');
+    await p.click('#map-jianghu [data-pinfind="Blackwater"]'); await p.waitForTimeout(300);
+    t.ok(await p.evaluate(() => document.querySelector('#map-jianghu .rmap-pin.on').dataset.pin) === 'Blackwater', 'a city in the list lights up its pin');
   } },
 ];
