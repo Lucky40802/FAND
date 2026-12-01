@@ -11,7 +11,7 @@ const cultRealm=c=>Math.max(1,Math.min(cultReach(c),+((c.cult||{}).realm)||1));
 const cultR=c=>CU().realms[cultRealm(c)-1];
 function cultMax(c){const L=+c.level||1,r=cultRealm(c);return Math.max(1,L+abMod(c,'con')*r+(L>=91?L:0))}
 const cultLeft=c=>Math.max(0,cultMax(c)-(+((c.cult||{}).used)||0));
-const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con');
+const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con')-(typeof jhPen==='function'?jhPen(c):0);
 const cultCap=c=>2*cultRealm(c)+2;
 const cultPart=(k,list)=>(CU()[list]||[]).find(x=>x[0]===k);
 // a technique's cost: form + aspect + each effect
@@ -46,6 +46,7 @@ function cultBoxHTML(c){if(!cultMelee(c)||SHEET_BLANK)return '';const C=CU();
   return `<div class="sh-box cu-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Martial Cultivation</b><span class="b gold">${esc(R[0])}</span><small class="note" style="margin:0">realm ${r} · power die ${esc(R[3])} · up to ${R[4]} effects · ${T.length} of ${R[5]} techniques · save DC ${cultDC(c)}</small></div>
     <div class="cu-mana"><span>Mana <b>${left}</b> / ${max}</span><div class="cu-bar" role="meter" aria-label="Mana" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${left}"><i style="width:${max?left/max*100:0}%"></i></div>
       <span class="sh-noprint"><button class="btn" type="button" aria-label="Spend 1 mana" onclick="cultSpend('${c.id}',1)">−1</button><button class="btn" type="button" aria-label="Regain 1 mana" onclick="cultSpend('${c.id}',-1)">+1</button><button class="btn" type="button" onclick="cultSpend('${c.id}',-999)" title="As after a long rest">Full</button></span></div>
+    ${typeof jhBoxHTML==='function'?jhBoxHTML(c):''}
     ${reach>r&&next?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (a mana crystal of the new realm's grade gives advantage). <button class="btn primary" type="button" onclick="cultBreak('${c.id}')">Attempt the breakthrough</button></div>`:''}
     <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCost(t),dice=cultDice(c,t);return `<div class="cu-t"><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div></div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
     <div class="sh-noprint" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${T.length<R[5]?`<button class="btn" type="button" onclick="cultBuild('${c.id}')">＋ New technique</button>`:`<span class="note" style="margin:0">${esc(R[0])} holds ${R[5]} techniques; swap one at the end of a long rest.</span>`}<button class="btn" type="button" onclick="cultStop('${c.id}')">Leave the path</button></div></div>`}
@@ -57,7 +58,8 @@ function cultUse(id,i){const c=PARTY.find(x=>x.id===id),t=c&&c.cult&&c.cult.tech
   const snap=JSON.stringify(c.cult);c.cult.used=(+c.cult.used||0)+cost;cultSave(c);const dice=cultDice(c,t),fx=t.fx||[],save=['sweep'].includes(t.form)||fx.some(k=>['prone','disarm','stun'].includes(k));
   if(dice)rollShow(dice,t.name);undoToast(`${t.name}: ${cost} mana spent, ${cultLeft(c)} left${save?` · save DC ${cultDC(c)}`:''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
 function cultBreak(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const r=cultRealm(c),next=CU().realms[r];if(!next||cultReach(c)<=r)return;
-  const bonus=(+((c.saveB||{}).con)||abMod(c,'con')),R=rollMulti('1d20'+(bonus>=0?'+':'')+bonus);if(!R)return;const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save',t:R.t,r:R.r,mod:R.mod});store.set('dicelog',log.slice(0,50));
+  const bonus=(+((c.saveB||{}).con)||abMod(c,'con')),dis=typeof jhOver==='function'&&jhOver(c)>0,R1=rollMulti('1d20'+(bonus>=0?'+':'')+bonus),R2=dis?rollMulti('1d20'+(bonus>=0?'+':'')+bonus):null,R=R2&&R2.t<R1.t?R2:R1;if(!R)return;
+  // too much impurity: the save is made with disadvantage (the lower of two rolls)const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save',t:R.t,r:R.r,mod:R.mod});store.set('dicelog',log.slice(0,50));
   if(R.t>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${R.t} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}. Power die ${next[3]}, ${next[4]} effects, ${next[5]} techniques.`);inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet')}
   else toast(`${R.t} against DC ${next[6]}: the breakthrough fails. Gain a level of exhaustion (mark it on the sheet) and try again after the next long rest. A mana crystal of the new realm's grade gives advantage.`)}
 // rests: half the pool back on a short rest, all of it on a long rest

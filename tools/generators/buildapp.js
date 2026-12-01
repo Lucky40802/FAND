@@ -166,6 +166,17 @@ require(path.join(__dirname, '..', 'data', 'bestiary-deep.js')).trim().split('\n
   D.MONSTERS.push(mo); haveMon[p[0].toLowerCase()] = 1; deepAdded++;
 });
 log.push('deep-realm monsters: +' + deepAdded);
+// ---- monsters of the Jianghu, the murim continent of the Human Realm (data/jianghu.js), rebuilt on every run. Marked deep
+// too, so their new corpse parts stay out of the older generators like the deep realms' do.
+var jhAdded = 0;
+require(path.join(__dirname, '..', 'data', 'jianghu.js')).monsters.trim().split('\n').forEach(function (l) {
+  l = l.trim(); if (!l || l.charAt(0) === '/') return;
+  var p = l.split('|'); if (p.length < 5 || haveMon[p[0].toLowerCase()]) return;
+  var c = CODE.Human, cr = p[1], crn = cr.indexOf('/') > 0 ? +cr.split('/')[0] / +cr.split('/')[1] : +cr;
+  D.MONSTERS.push({ n: p[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(crn), tier: R.tier(c), cr: cr, book: 'FAND', hb: 1, deep: 1, jh: 1, land: 'The Jianghu', plan: p[2], txt: p[3] + '.', hab: p[4], drops: [] });
+  haveMon[p[0].toLowerCase()] = 1; jhAdded++;
+});
+log.push('Jianghu monsters: +' + jhAdded);
 D.MONSTERS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
 log.push('mythological creatures: +' + mythAdded + ' (Bestiary now ' + D.MONSTERS.length + ')');
 
@@ -979,6 +990,9 @@ D.SUBSTAGES = {};
 // base class features by level 1-20 (data/class-prog.json): the level-up checklist and the sheet's class features
 // Martial Cultivation (tools/data/cultivation.js): the mana path for melee classes
 D.CULTIVATION = require(path.join(__dirname, '..', 'data', 'cultivation.js'));
+// The Jianghu (tools/data/jianghu.js): the murim continent's rank ladder, mana cores, factions, masters and hooks (its monsters
+// joined the Bestiary above)
+D.JIANGHU = (function () { var J = Object.assign({}, require(path.join(__dirname, '..', 'data', 'jianghu.js'))); delete J.monsters; return J; })();
 (function () { var f = path.join(__dirname, '..', 'data', 'class-prog.json'); D.CLASS_PROG = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; })();
 // ---- descriptions (website addition). Some vault materials have no description, only their property line repeated
 // ("Property: Piercing Edge."), so a thousand of them read the same. Write one from what is known about each: the
@@ -1070,7 +1084,7 @@ D.ATLAS = { realms: ATLAS0.REALMS, dims: ATLAS0.DIMS.map(function (d) {
   o.mons = D.MONSTERS.filter(function (m) { return m.dim === d.n; }).map(function (m) { return m.n; });
   return o; }) };
 log.push('realm atlas: ' + Object.keys(D.ATLAS.realms).length + ' realms, ' + D.ATLAS.dims.length + ' dimensions, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mats.length; }, 0) + ' dimension materials, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.gear.length; }, 0) + ' dimension Blueprints, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mons.length; }, 0) + ' dimension monsters');
-var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS', 'CULTIVATION'];
+var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS', 'CULTIVATION', 'JIANGHU'];
 var metaLine = 'const META=' + JSON.stringify(META) + ';';
 // pictures for monsters, gods, demons, and patrons (game-icons.net, CC BY 3.0): see generators/art.js
 var ART = require('./art').buildArt(D), artLine = 'const ART=' + JSON.stringify(ART) + ';';

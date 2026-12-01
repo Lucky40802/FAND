@@ -9,7 +9,7 @@ const libHue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360
 const libSub=x=>x._t==='mon'?`${x.realm||''}${x.cr!=null?' · CR '+x.cr:''}`:x._t==='mat'?`${x.gr||''}${x.pn?' · '+x.pn:''}`:x._t==='bp'?`Lv ${x.lv}${x.cat?' · '+x.cat:''}`:x._t==='spell'?`Level ${x.lv}${x.sc?' · '+x.sc:''}`:x._t==='god'?(x.grp||''):x._t==='rune'?'Rune':(x.f||x.realm||'');
 const byRealm=(arr)=>REALMS.map(r=>({k:r.n,n:r.n+' Realm',color:r.color,items:()=>arr().filter(x=>x.realm===r.n)})).filter(b=>b.items().length);
 // the shelves: each book is {k, n, color, items() -> site entries} or {k, n, color, pages() -> [[title, text], ...]}
-function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,spells=typeof SP!=='undefined'?SP:[];
+function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,J=typeof JIANGHU!=='undefined'?JIANGHU:null,spells=typeof SP!=='undefined'?SP:[];
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
     // the Central Archives: the martial arts (Martial Cultivation), a wing of their own
@@ -20,8 +20,18 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
       {k:'cult-aspects',n:'Aspects',color:'hsl(18 65% 32%)',pages:()=>C.aspects.map(a=>[a[1],`${a[2]} mana, ${a[3]} damage, drawn from the ${a[5]} Rune. ${a[4]}`])},
       {k:'cult-effects',n:'Effects',color:'hsl(280 30% 28%)',pages:()=>C.effects.map(e=>[e[1],`${e[2]} mana${e[4]>1?', up to '+e[4]+' times':''}. ${e[3]}`])},
       {k:'cult-teachings',n:'Teachings of the Path',color:'hsl(150 35% 24%)',pages:()=>C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]])},
+      ...(J?[{k:'cult-ranks',n:'Ranks of the Martial World',color:'hsl(210 30% 22%)',pages:()=>[['The ladder',J.rankText]].concat(J.ranks.map(r=>[`${r[0]}. ${r[1]}`,`Levels ${r[2]}–${r[3]}. ${r[8]} A beast of this rank carries a ${r[4]}, worth ${fmt(r[6])} gp when clear.`]))},
+        {k:'cult-cores',n:'Mana Cores',color:'hsl(160 40% 22%)',pages:()=>J.cores.map(([h,t])=>[h,t])}]:[]),
       {k:'cult-halls',n:'The Halls of the Archives',color:'hsl(30 30% 22%)',pages:()=>C.archives?[[C.archives.name,C.archives.where+' '+C.archives.text]].concat(C.archives.offers.map(o=>[o[0],o[1]])):[]}
     ].filter(b=>b.pages().length):[]},
+    // the Jianghu, the murim continent: what anyone may read of it (the masters' secrets stay in the DM's NPC roster)
+    {k:'jianghu',n:'The Jianghu',d:'The murim continent of the Human Realm: its land, its sects and factions, its masters, its rumours and its beasts.',books:J?[
+      {k:'jh-land',n:'The Rivers and Lakes',color:'hsl(195 45% 24%)',per:4,first:2,pages:()=>[[J.name,J.intro],['Where it lies',J.where]].concat(typeof REALM_MAPS!=='undefined'&&REALM_MAPS.Human?REALM_MAPS.Human.places.filter(p=>p[0]==='The Jianghu').map(p=>[p[1],p[2]]):[])},
+      {k:'jh-factions',n:'Sects and Factions',color:'hsl(0 45% 26%)',per:4,first:2,pages:()=>J.factions.map(x=>[x[0],`${({orthodox:'An orthodox sect',family:'A martial family',unorthodox:'Of the unorthodox Black Road',cult:'The demonic cult',neutral:'Neutral ground'})[x[1]]||''}. Seat: ${x[2]}. Teaches: ${x[3]}. ${x[4]}`])},
+      {k:'jh-masters',n:'Masters of the Jianghu',color:'hsl(40 45% 24%)',per:4,first:2,pages:()=>J.npcs.map(x=>{const r=J.ranks[x[3]-1];return [`${x[0]}, ${x[1]}`,`${r?r[1]+' master':'A master'} of ${x[2]} (${x[4]}). ${x[5]}. Wants ${x[6].charAt(0).toLowerCase()+x[6].slice(1)}.`]})},
+      {k:'jh-rumours',n:'Rumours of the Jianghu',color:'hsl(280 25% 24%)',per:4,first:2,pages:()=>J.hooks.map(h=>[h[0],h[1]])},
+      {k:'jh-beasts',n:'Beasts of the Jianghu',color:'hsl(120 25% 22%)',items:()=>MONSTERS.filter(m=>m.jh)}
+    ]:[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},

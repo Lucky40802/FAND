@@ -41,6 +41,6 @@ module.exports = [
     t.ok(/Central Archives/.test(await p.innerText('#pres')), 'search finds it under Places');
     p = await t.open('realms', p); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.getElementById('content').innerText);
-    t.ok(/On the new continent \(map to come\)/i.test(txt) && /The Central Archives/.test(txt), 'listed with the Human Realm\'s places, map to come');
+    t.ok(/The Jianghu, the murim continent \(map to come\)/i.test(txt) && /The Central Archives/.test(txt), 'listed with the Human Realm\'s places, map to come');
   } },
 ];
