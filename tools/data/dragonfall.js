@@ -15,11 +15,21 @@ module.exports = {
     ['South', 'Water', 'The Drowned South', 'Clan Thalassyr', 'Oceanth, the Deep Mother', 'The Mirror Tarn', 'River deltas, cold tarns and the snowfields of Cindermaw, the old volcano on the south-east cape.', 'The wisest and the oldest. The Thalassyr keep the island\'s memory, and give their blood to heal a line that is dying.', 'Breathing water, a swim speed equal to walking, and a breath of freezing water (cold).'],
     ['West', 'Wind', 'The Open West', 'Clan Aerivane', 'Aelvorin of the Hundred Winds', 'The Eyrie', 'Windswept ridges falling to the Singing Cliffs, where the island\'s two mortal towns cling above the strait.', 'Restless and free. The Aerivane give their blood on a wager, and the losers of their games pay with their own line.', 'Gliding 30 feet for every 10 feet fallen, and a breath of thunder.']
   ],
+  // no hard borders: where two quarters meet, the bloodlines mixed, and the coloured dragons of the world come from there.
+  // [the quarters, the elements, the colours, what grew there, x, y on the map (%)]
+  mixText: 'The clans\' lands have no hard borders. Where two quarters meet, their bloods have mixed for ages, and every coloured dragon in the world descends from those borderlands. A dragonborn line whose drop came from a borderland dragon carries the mixed colour, not the pure element.',
+  borders: [
+    ['North and East', 'Fire and Earth', 'Red and Brass', 'Where the Burning North runs into the Deep East, Ashkarr and Gravhorn blood mixed in hot stone. Its dragons are red, who lair in volcanoes and mountains and breathe fire, and brass, who love sun-baked sand, talk more than any dragon alive, and breathe fire too.', 67.7, 33.9],
+    ['East and South', 'Earth and Water', 'Black and Copper', 'Where the Deep East sinks into the Drowned South, Gravhorn and Thalassyr blood mixed in mud and rock. Its dragons are black, who haunt swamps and drowned ruins, and copper, pranksters of the rocky hills; both breathe acid.', 67.7, 74.6],
+    ['South and West', 'Water and Wind', 'White and Silver', 'Where the Drowned South meets the Open West, Thalassyr and Aerivane blood mixed in snow and sea wind. Its dragons are white, the most beast-like, on icy shores, and silver, the friendliest to mortals, on cloud-wrapped peaks; both breathe cold.', 28.7, 74.6],
+    ['West and North', 'Wind and Fire', 'Blue and Bronze', 'Where the Open West blows into the Burning North, Aerivane and Ashkarr blood mixed in the storms. Its dragons are blue, lords of deserts and thunder, and bronze, who love the coasts and the sea; both breathe lightning.', 28.7, 33.9]
+  ],
+  heartColours: ['Gold and Green', 'At the Fallen Heart all four bloods meet. Gold dragons, the rarest, carry all four in balance and breathe fire; green dragons were born where wind and earth, the two bloods that never touch anywhere else, met in the crater\'s forests, and they breathe poison.'],
   // the map, cleaned from the owner's close-up drawing (north up): data/maps/dragonfall.jpg. Positions are % of the picture.
   map: {
     img: 'img/maps/dragonfall.jpg',
     title: 'Map of Dragonfall Island',
-    labels: [['The Burning North', 50, 13], ['The Deep East', 80, 44], ['The Drowned South', 47, 94], ['The Open West', 17, 40], ['Pangea', 7, 8]],
+    labels: [['The Burning North', 50, 13], ['The Deep East', 80, 44], ['The Drowned South', 47, 94], ['The Open West', 17, 40], ['Pangea', 7, 8], ['Red · Brass', 67.7, 33.9, 'mix'], ['Black · Copper', 67.7, 74.6, 'mix'], ['White · Silver', 28.7, 74.6, 'mix'], ['Blue · Bronze', 28.7, 33.9, 'mix'], ['Gold · Green', 45.5, 61.5, 'mix']],
     // [group, name, note, x, y]; groups: Clan seat, Heart, Town, Port city, Major mine, Dungeon
     places: [
       ['Clan seat', 'The Ember Throne', 'seat of Clan Ashkarr (fire)', 44, 29],

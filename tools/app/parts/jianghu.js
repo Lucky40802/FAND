@@ -82,7 +82,7 @@ const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
     <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
-      ${(M.regions||[]).map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>`<span class="jh-rl ${k==='big'?'jh-big':'jh-sea'}" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
+      ${(M.regions||[]).map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>`<span class="jh-rl ${k==='big'?'jh-big':k==='mix'?'jh-mix':'jh-sea'}" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
     ${extra||''}
@@ -95,7 +95,8 @@ function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU
 // ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
 const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
 function dfMapHTML(){const D=DFD();if(!D)return '';const seat=n=>D.quarters.find(q=>q[5]===n);
-  const extra=`<div class="df-lore"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p></div>
+  const extra=`<div class="df-lore"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p>
+    ${D.borders?`<h4>Where the bloodlines mix</h4><p>${esc(D.mixText)}</p><div class="df-qs">${D.borders.map(b=>`<div class="panel df-q df-mixq"><div class="df-qh"><span class="b df-el">${esc(b[0])} · ${esc(b[1])}</span><b>${esc(b[2])} dragons</b></div><p>${esc(b[3])}</p></div>`).join('')}${D.heartColours?`<div class="panel df-q df-mixq"><div class="df-qh"><span class="b df-el">The Fallen Heart · all four</span><b>${esc(D.heartColours[0])} dragons</b></div><p>${esc(D.heartColours[1])}</p></div>`:''}</div>`:''}</div>
     <div class="df-qs">${D.quarters.map(q=>`<div class="panel df-q" style="--el:${DF_EL[q[1]]||'var(--acc)'}"><div class="df-qh"><span class="b df-el">${esc(q[0])} · ${esc(q[1])}</span><b>${esc(q[2])}</b></div>
       <p>${esc(q[6])}</p><p><b>${esc(q[3])}</b>, led by ${esc(q[4])}, from ${esc(q[5])}. ${esc(q[7])}</p><p class="note" style="margin:0"><b>A dragonborn of this line:</b> ${esc(q[8])}</p></div>`).join('')}</div>`;
   return mapSecHTML('map-dragonfall',D.map,'The mountain island off the south-east of Pangea, cleaned from the campaign owner\'s drawing: north fire, east earth, south water, west wind','',extra,n=>{const q=seat(n);return q&&DF_EL[q[1]]})}
