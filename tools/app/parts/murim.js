@@ -44,14 +44,14 @@ function murimCore(id,name){const c=PARTY.find(x=>x.id===id),C=CU(),i=C.beasts.f
 function murimDuelOpen(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const C=CU();
   openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">A duel</h3><p class="note" style="margin:0 0 8px">${esc(C.duels)}</p>
     <div class="cu-grid"><label class="note">Opponent<input class="sel" id="md-o" maxlength="60" placeholder="Their name"></label>
-    <label class="note">Their rank<select class="sel" id="md-r">${C.ranks.map((k,i)=>`<option value="${i}"${i===cultRealm(c)-1?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
+    <label class="note">Their rank<select class="sel" id="md-r">${martialRanks().map((k,i)=>`<option value="${i}"${i===martialRankIdx(+c.level||1)?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
     <label class="note">Terms<select class="sel" id="md-t">${['To first blood','Until one yields','To the death'].map(t=>`<option>${t}</option>`).join('')}</select></label>
     <label class="note">Result<select class="sel" id="md-x"><option value="won">Won</option><option value="lost">Lost</option><option value="refused">Refused the challenge</option></select></label></div>
     <div style="margin-top:10px"><button class="btn primary" type="button" onclick="murimDuel('${c.id}')">Record it</button></div>`)}
 // face from a duel: beat a higher rank +2, an equal +1, a lower rank 0 (two ranks below: -1); lose to a higher rank 0, an
 // equal -1, a lower rank -2; refusing a challenge -1
 function murimDuelFace(mine,theirs,res){const d=theirs-mine;if(res==='refused')return -1;if(res==='won')return d>=1?2:d===0?1:d<=-2?-1:0;return d>=1?0:d===0?-1:-2}
-function murimDuel(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const o=String(($('md-o')||{}).value||'').trim().slice(0,60),r=+(($('md-r')||{}).value)||0,res=($('md-x')||{}).value||'won',t=($('md-t')||{}).value||'',d=murimDuelFace(cultRealm(c)-1,r,res);
+function murimDuel(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const o=String(($('md-o')||{}).value||'').trim().slice(0,60),r=+(($('md-r')||{}).value)||0,res=($('md-x')||{}).value||'won',t=($('md-t')||{}).value||'',d=murimDuelFace(martialRankIdx(+c.level||1),r,res);
   const K=c.cult,was=murimFace(c);K.face=Math.max(-3,Math.min(5,was+d));K.duels=[{o,r,res,t,d}].concat(K.duels||[]).slice(0,10);openModal();cultSave(c);toast(`${res==='refused'?'Refused':res==='won'?'Won':'Lost'}${o?' against '+o:''}: face ${d>0?'+':''}${d} (${murimFaceName(murimFace(c))})`)}
 function murimBond(id){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===(($('cu-bp-'+id)||{}).value)),k=($('cu-bk-'+id)||{}).value||'sworn';if(!c||!p||!cultOn(c)||!cultOn(p))return;
   const has=x=>(x.cult.bonds||[]).filter(b=>b.k===k);if(k==='sworn'&&(has(c).length>=3||has(p).length>=3)){toast('Sworn siblings are four at most');return}
@@ -82,7 +82,7 @@ function murimTribWave(id){const c=PARTY.find(x=>x.id===id),T=c&&c.cult&&c.cult.
   T.log.push(`Wave ${T.wave}: save ${tot} (${ok?'halved':'failed'}), ${dmg} lightning damage${soak?` (${soak} on temporary hit points)`:''}; ${hp} hit points left.`);
   const log=store.get('dicelog',[]);log.unshift({e:'Tribulation wave '+T.wave+' · Con save',t:tot,r:[die],mod:save});store.set('dicelog',log.slice(0,50));
   if(hp<=0){const to=T.to;delete c.cult.trib;murimDev(c,1);openModal();cultSave(c);toast(`The lightning takes ${c.name||'them'} down: the breakthrough to ${CU().realms[to-1][0]} fails${c.cult.dev?' and the qi deviates':''}.`);return}
-  if(T.wave>=T.waves){const to=T.to;c.cult.realm=to;delete c.cult.trib;openModal();cultSave(c);toast(`The clouds part. ${c.name||'They'} reach${c.name?'es':''} ${CU().realms[to-1][0]}, a ${CU().ranks[to-1]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} survived the tribulation to ${CU().realms[to-1][0]}`,'sheet');return}
+  if(T.wave>=T.waves){const to=T.to;c.cult.realm=to;delete c.cult.trib;openModal();cultSave(c);toast(`The clouds part. ${c.name||'They'} reach${c.name?'es':''} ${CU().realms[to-1][0]}, a ${cultRank(c)} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} survived the tribulation to ${CU().realms[to-1][0]}`,'sheet');return}
   saveParty();murimTribOpen(id)}
 // ── the rules, on the Classes page (and in the Central Archives' books) ──
 function murimRulesHTML(){const C=CU();if(!C||!C.lineages)return '';

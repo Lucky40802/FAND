@@ -317,7 +317,7 @@ const CARD={
     const drops=(m.drops||[]).slice(0,3).map(d=>{const short=d[0].toLowerCase().startsWith(m.n.toLowerCase()+' ')?d[0].slice(m.n.length+1):d[0];return `<span class="chip" title="${esc(d[0])}"><span class="sw" style="background:${rcol(realmOf(d[1]))}"></span>${esc(short)}</span>`}).join('');
     return `<button class="card" style="--strip:${rcol(m.realm)}" data-ref="${ref(m)}">
       <div class="t">${artHTML(m)}<div class="nm">${esc(m.n)}</div>${isPinned(m)?'<span class="pin">★</span>':''}</div>
-      <div class="badges">${realmB(m.realm+' '+m.g)}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}" title="${esc(BOOKS[m.book]||m.book)}">${esc(m.myth?m.myth+' myth':m.book)}</span>`:`<span class="b">CR ${esc(m.sb?m.sb.cr:'?')}</span><span class="b gold">Homebrew</span>`}</div>
+      <div class="badges">${realmB(m.realm+' '+m.g)}${typeof monRankBadge==='function'?monRankBadge(m):''}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}" title="${esc(BOOKS[m.book]||m.book)}">${esc(m.myth?m.myth+' myth':m.book)}</span>`:`<span class="b">CR ${esc(m.sb?m.sb.cr:'?')}</span><span class="b gold">Homebrew</span>`}</div>
       ${m.sb?`<div class="ln">AC <b>${m.sb.ac}</b> · HP <b>${m.sb.hp}</b> · ${esc(m.sb.sz)} ${esc(m.sb.ty)}${m.sb.lg?' · <b style="color:var(--gold2)">Legendary</b>':''}</div>`:''}
       ${m.hab?`<div class="ln">⌖ ${esc(m.hab)}</div>`:''}
       <div class="ds">${esc(m.txt||m.ds)}</div>
@@ -440,6 +440,8 @@ const VIEWS={
       {id:'sz',label:'All sizes',opts:()=>opts(MONSTERS,m=>m.sb&&m.sb.sz,(a,b)=>SIZE_ORDER.indexOf(a)-SIZE_ORDER.indexOf(b)),test:(m,v)=>!!m.sb&&m.sb.sz===v},
       {id:'lvb',label:'All levels',opts:()=>LV_BANDS.map(([lo,hi,r])=>[lo+'-'+hi,`Level ${lo}–${hi} · ${r} (${fmt(MONSTERS.filter(m=>{const l=monLevel(m);return l>=lo&&l<=hi}).length)})`]),test:(m,v)=>{const [lo,hi]=v.split('-').map(Number),l=monLevel(m);return l>=lo&&l<=hi}},
       {id:'g',label:'All grades',opts:()=>Array.from({length:10},(_,i)=>[String(i+1),'Grade '+(i+1)+' ('+fmt(MONSTERS.filter(m=>m.g===i+1).length)+')']),test:(m,v)=>m.g===+v},
+      {id:'rank',label:'All ranks',opts:()=>typeof JIANGHU==='undefined'?[]:JIANGHU.ranks.map(r=>[String(r[0]),`${r[1]} (${fmt(MONSTERS.filter(m=>monRank(m)===r).length)})`]),test:(m,v)=>{const r=monRank(m);return !!r&&r[0]===+v}},
+      {id:'land',label:'Any land',opts:()=>opts(MONSTERS,m=>m.land),test:(m,v)=>m.land===v},
       {id:'myth',label:'Any mythology',opts:()=>opts(MONSTERS,m=>m.myth),test:(m,v)=>m.myth===v},
       {id:'dim',label:'Any dimension',opts:()=>opts(MONSTERS,m=>m.dim),test:(m,v)=>m.dim===v},
       {id:'gb',label:'All creatures',opts:()=>[['gb','God-beasts only'],['kin','God-beasts and their spawn']],test:(m,v)=>v==='gb'?!!m.gb:!!(m.gb||(m.rel||[]).some(n=>{const x=MON_IDX.get(lc(n));return x&&x.gb}))},

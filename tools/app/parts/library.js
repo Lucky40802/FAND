@@ -12,11 +12,20 @@ const libHue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360
 const libSub=x=>x._t==='mon'?`${x.realm||''}${x.cr!=null?' · CR '+x.cr:''}`:x._t==='mat'?`${x.gr||''}${x.pn?' · '+x.pn:''}`:x._t==='bp'?`Lv ${x.lv}${x.cat?' · '+x.cat:''}`:x._t==='spell'?`Level ${x.lv}${x.sc?' · '+x.sc:''}`:x._t==='god'?(x.grp||''):x._t==='rune'?'Rune':(x.f||x.realm||'');
 const byRealm=(arr)=>REALMS.map(r=>({k:r.n,n:r.n+' Realm',color:r.color,items:()=>arr().filter(x=>x.realm===r.n)})).filter(b=>b.items().length);
 // the shelves: each book is {k, n, color, items() -> site entries} or {k, n, color, pages() -> [[title, text], ...]}
-function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,spells=typeof SP!=='undefined'?SP:[];
+function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,J=typeof JIANGHU!=='undefined'?JIANGHU:null,spells=typeof SP!=='undefined'?SP:[];
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
     // the Central Archives: the site's archive of the martial arts (Martial Cultivation), a wing of its own
-    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C):[]},
+    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C).concat(J?[{k:'cult-ranks',n:'Ranks of the Martial World',color:'hsl(210 30% 22%)',pages:()=>[['The ladder',J.rankText]].concat(J.ranks.map(r=>[`${r[0]}. ${r[1]}`,`Levels ${r[2]}–${r[3]}. ${r[8]} A beast of this rank carries a ${r[4]}, worth ${fmt(r[6])} gp when clear.`]))},
+      {k:'cult-cores',n:'Mana Cores',color:'hsl(160 40% 22%)',pages:()=>J.cores.map(([h,t])=>[h,t])}]:[]):[]},
+    // the Jianghu, the murim continent: what anyone may read of it (the masters' secrets stay in the DM's NPC roster)
+    {k:'jianghu',n:'The Jianghu',d:'The murim continent of the Human Realm: its land, its sects and factions, its masters, its rumours and its beasts.',books:J?[
+      {k:'jh-land',n:'The Rivers and Lakes',color:'hsl(195 45% 24%)',per:4,first:2,pages:()=>[[J.name,J.intro],['Where it lies',J.where],['The libraries of the Jianghu',J.librariesText]].concat((J.libraries||[]).map(l=>[`${l[2]} (${l[0]}, ${l[1]})`,`Holds: ${l[3]} Lacks: ${l[4]}`]))},
+      {k:'jh-factions',n:'Alliances, Families and the Black Road',color:'hsl(0 45% 26%)',per:4,first:2,pages:()=>J.factions.map(x=>[x[0],`${({orthodox:'Orthodox',family:'A martial family',unorthodox:'Of the unorthodox Black Road',neutral:'Neutral ground'})[x[1]]||''}. Seat: ${x[2]}. Teaches: ${x[3]}. ${x[4]}`])},
+      {k:'jh-masters',n:'Masters of the Jianghu',color:'hsl(40 45% 24%)',per:4,first:2,pages:()=>J.npcs.map(x=>{const r=J.ranks[x[3]-1];return [`${x[0]}, ${x[1]}`,`${r?r[1]+' master':'A master'} of ${x[2]} (${x[4]}). ${x[5]}. Wants ${x[6].charAt(0).toLowerCase()+x[6].slice(1)}.`]})},
+      {k:'jh-rumours',n:'Rumours of the Jianghu',color:'hsl(280 25% 24%)',per:4,first:2,pages:()=>J.hooks.map(h=>[h[0],h[1]])},
+      {k:'jh-beasts',n:'Beasts of the Jianghu',color:'hsl(120 25% 22%)',items:()=>MONSTERS.filter(m=>m.jh)}
+    ]:[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
@@ -119,7 +128,7 @@ window.addEventListener('popstate',()=>{if(TAB==='library'&&$('lib-host')&&libFr
 // the Central Archives' books: Martial Cultivation
 function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h} 45% 30%)`,pages});
   return [B('murim-path','The Path',40,()=>[['Martial Cultivation',C.intro],['Mana',C.mana+' '+C.dc],['Building a technique',C.advice]].concat(C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]]))),
-    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
+    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${typeof jhRanksFor==='function'&&jhRanksFor(r[1],r[2])||C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
     B('murim-manuals','Manuals',200,()=>C.manuals.map(m=>{const f=C.forms.find(x=>x[0]===m[4]),a=C.aspects.find(x=>x[0]===m[5]);return [`${m[0]} · ${m[1]}`,`${m[2]?m[2]+'. ':''}Needs ${R[m[3]-1][0]}. ${f?f[1]:m[4]}, ${a?a[1]:m[5]}, ${m[6].join(', ')}. While known: ${m[7]}`]})),
     B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
     B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),

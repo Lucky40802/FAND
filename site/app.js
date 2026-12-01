@@ -724,7 +724,7 @@ const CARD={
     const drops=(m.drops||[]).slice(0,3).map(d=>{const short=d[0].toLowerCase().startsWith(m.n.toLowerCase()+' ')?d[0].slice(m.n.length+1):d[0];return `<span class="chip" title="${esc(d[0])}"><span class="sw" style="background:${rcol(realmOf(d[1]))}"></span>${esc(short)}</span>`}).join('');
     return `<button class="card" style="--strip:${rcol(m.realm)}" data-ref="${ref(m)}">
       <div class="t">${artHTML(m)}<div class="nm">${esc(m.n)}</div>${isPinned(m)?'<span class="pin">★</span>':''}</div>
-      <div class="badges">${realmB(m.realm+' '+m.g)}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}" title="${esc(BOOKS[m.book]||m.book)}">${esc(m.myth?m.myth+' myth':m.book)}</span>`:`<span class="b">CR ${esc(m.sb?m.sb.cr:'?')}</span><span class="b gold">Homebrew</span>`}</div>
+      <div class="badges">${realmB(m.realm+' '+m.g)}${typeof monRankBadge==='function'?monRankBadge(m):''}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}" title="${esc(BOOKS[m.book]||m.book)}">${esc(m.myth?m.myth+' myth':m.book)}</span>`:`<span class="b">CR ${esc(m.sb?m.sb.cr:'?')}</span><span class="b gold">Homebrew</span>`}</div>
       ${m.sb?`<div class="ln">AC <b>${m.sb.ac}</b> · HP <b>${m.sb.hp}</b> · ${esc(m.sb.sz)} ${esc(m.sb.ty)}${m.sb.lg?' · <b style="color:var(--gold2)">Legendary</b>':''}</div>`:''}
       ${m.hab?`<div class="ln">⌖ ${esc(m.hab)}</div>`:''}
       <div class="ds">${esc(m.txt||m.ds)}</div>
@@ -847,6 +847,8 @@ const VIEWS={
       {id:'sz',label:'All sizes',opts:()=>opts(MONSTERS,m=>m.sb&&m.sb.sz,(a,b)=>SIZE_ORDER.indexOf(a)-SIZE_ORDER.indexOf(b)),test:(m,v)=>!!m.sb&&m.sb.sz===v},
       {id:'lvb',label:'All levels',opts:()=>LV_BANDS.map(([lo,hi,r])=>[lo+'-'+hi,`Level ${lo}–${hi} · ${r} (${fmt(MONSTERS.filter(m=>{const l=monLevel(m);return l>=lo&&l<=hi}).length)})`]),test:(m,v)=>{const [lo,hi]=v.split('-').map(Number),l=monLevel(m);return l>=lo&&l<=hi}},
       {id:'g',label:'All grades',opts:()=>Array.from({length:10},(_,i)=>[String(i+1),'Grade '+(i+1)+' ('+fmt(MONSTERS.filter(m=>m.g===i+1).length)+')']),test:(m,v)=>m.g===+v},
+      {id:'rank',label:'All ranks',opts:()=>typeof JIANGHU==='undefined'?[]:JIANGHU.ranks.map(r=>[String(r[0]),`${r[1]} (${fmt(MONSTERS.filter(m=>monRank(m)===r).length)})`]),test:(m,v)=>{const r=monRank(m);return !!r&&r[0]===+v}},
+      {id:'land',label:'Any land',opts:()=>opts(MONSTERS,m=>m.land),test:(m,v)=>m.land===v},
       {id:'myth',label:'Any mythology',opts:()=>opts(MONSTERS,m=>m.myth),test:(m,v)=>m.myth===v},
       {id:'dim',label:'Any dimension',opts:()=>opts(MONSTERS,m=>m.dim),test:(m,v)=>m.dim===v},
       {id:'gb',label:'All creatures',opts:()=>[['gb','God-beasts only'],['kin','God-beasts and their spawn']],test:(m,v)=>v==='gb'?!!m.gb:!!(m.gb||(m.rel||[]).some(n=>{const x=MON_IDX.get(lc(n));return x&&x.gb}))},
@@ -2106,9 +2108,10 @@ const MODAL={
     if(m.drops&&m.drops.length)drops=`<div class="mlist">${m.drops.map(([n,gr,q])=>{const x=findMat(n);return x?`<button data-ref="${ref(x)}"><span class="sw" style="width:9px;height:9px;border-radius:50%;background:${rcol(x.realm)}"></span>${typeIdx(x)>=0?symSVG(typeIdx(x),'tsym'):''}${esc(n)} <b>×${q||1}</b> <span class="x">${esc(gr)}${x.tr?' · ◆ '+esc(x.tr.n):x.pn?' · '+esc(x.pn):''}</span><span class="r">${x.price?gp(x.price):'not sold'}</span></button>`:`<button disabled>${esc(n)} <span class="x">${esc(gr)}</span></button>`}).join('')}</div>`;
     const sugg=!drops?suggestDrops(m,4):[];
     return {title:esc(m.n),strip:rcol(m.realm),kind:(m.hb?'Homebrew monster':m.myth?m.myth+' mythology':'Official monster')+' · '+esc(m.realm)+' Bestiary',
-      badges:`${realmB(m.realm+' '+m.g)}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}">${esc(m.myth?m.myth+' mythology':BOOKS[m.book]||m.book)}</span>`:'<span class="b gold">Homebrew</span>'}`,
-      body:kv([['Realm',esc(m.realm)],['Grade',m.g],m.cr?['Challenge',esc(m.cr)]:null,m.hab?['Habitat',esc(m.hab)]:null,realm?['Realm pressure',realm.pressure]:null])
+      badges:`${realmB(m.realm+' '+m.g)}${typeof monRankBadge==='function'?monRankBadge(m):''}${m.gb?'<span class="b red" title="A god-level beast: CR 26 or more">God-beast</span>':''}${m.cr?`<span class="b">CR ${esc(m.cr)}</span><span class="b ${m.myth?'blue':'ghost'}">${esc(m.myth?m.myth+' mythology':BOOKS[m.book]||m.book)}</span>`:'<span class="b gold">Homebrew</span>'}`,
+      body:kv([['Realm',esc(m.realm)],m.land?['Land',esc(m.land)]:null,['Grade',m.g],m.cr?['Challenge',esc(m.cr)]:null,m.hab?['Habitat',esc(m.hab)]:null,realm?['Realm pressure',realm.pressure]:null])
         +`<div class="prose">${esc(m.txt||m.ds)}</div>`
+        +(typeof monCoreHTML==='function'?blk('Rank and mana core',monCoreHTML(m)):'')
         +(m.gb?`<div class="note"><b>God-beast.</b> A creature on the level of the gods (CR 26+). Its corpse counts as level ${corpseLv(m)} for raising the dead, so only a necromancer near that level has a real chance. Fighting one is a campaign event: expect a lair, legendary actions, and a god who wants it bound or freed.</div>`:'')
         +((m.rel||[]).length?blk('Related',`<div class="mlist">${m.rel.map(n=>{const x=MON_IDX.get(lc(n)),g=!x&&godByKey(n);return x?`<button data-ref="${ref(x)}"><span class="sw" style="width:9px;height:9px;border-radius:50%;background:${rcol(x.realm)}"></span>${esc(x.n)} <span class="x">CR ${esc(x.cr||'?')} · ${esc(x.realm)}</span><span class="r">${x.gb?'God-beast':/spawn|young|calf|fledgling|whelp|brood/i.test(x.n)?'Spawn':'Kin'}</span></button>`:g?`<button data-ref="${ref(g)}"><span class="sw" style="width:9px;height:9px;border-radius:50%;background:var(--gold2)"></span>${esc(g.n)} <span class="x">God</span><span class="r">Bound by myth</span></button>`:`<button disabled>${esc(n)}</button>`}).join('')}</div><div class="note">Parents, spawn, kin and the gods tied to this creature in its myths.</div>`,m.rel.length+' links'):'')
         +(m.sb?`<div class="champ-pick" id="mon-champ-box">${champPickerHTML(m)}</div>`:'')
@@ -2271,11 +2274,20 @@ const libHue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360
 const libSub=x=>x._t==='mon'?`${x.realm||''}${x.cr!=null?' · CR '+x.cr:''}`:x._t==='mat'?`${x.gr||''}${x.pn?' · '+x.pn:''}`:x._t==='bp'?`Lv ${x.lv}${x.cat?' · '+x.cat:''}`:x._t==='spell'?`Level ${x.lv}${x.sc?' · '+x.sc:''}`:x._t==='god'?(x.grp||''):x._t==='rune'?'Rune':(x.f||x.realm||'');
 const byRealm=(arr)=>REALMS.map(r=>({k:r.n,n:r.n+' Realm',color:r.color,items:()=>arr().filter(x=>x.realm===r.n)})).filter(b=>b.items().length);
 // the shelves: each book is {k, n, color, items() -> site entries} or {k, n, color, pages() -> [[title, text], ...]}
-function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,spells=typeof SP!=='undefined'?SP:[];
+function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,J=typeof JIANGHU!=='undefined'?JIANGHU:null,spells=typeof SP!=='undefined'?SP:[];
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
     // the Central Archives: the site's archive of the martial arts (Martial Cultivation), a wing of its own
-    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C):[]},
+    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C).concat(J?[{k:'cult-ranks',n:'Ranks of the Martial World',color:'hsl(210 30% 22%)',pages:()=>[['The ladder',J.rankText]].concat(J.ranks.map(r=>[`${r[0]}. ${r[1]}`,`Levels ${r[2]}–${r[3]}. ${r[8]} A beast of this rank carries a ${r[4]}, worth ${fmt(r[6])} gp when clear.`]))},
+      {k:'cult-cores',n:'Mana Cores',color:'hsl(160 40% 22%)',pages:()=>J.cores.map(([h,t])=>[h,t])}]:[]):[]},
+    // the Jianghu, the murim continent: what anyone may read of it (the masters' secrets stay in the DM's NPC roster)
+    {k:'jianghu',n:'The Jianghu',d:'The murim continent of the Human Realm: its land, its sects and factions, its masters, its rumours and its beasts.',books:J?[
+      {k:'jh-land',n:'The Rivers and Lakes',color:'hsl(195 45% 24%)',per:4,first:2,pages:()=>[[J.name,J.intro],['Where it lies',J.where],['The libraries of the Jianghu',J.librariesText]].concat((J.libraries||[]).map(l=>[`${l[2]} (${l[0]}, ${l[1]})`,`Holds: ${l[3]} Lacks: ${l[4]}`]))},
+      {k:'jh-factions',n:'Alliances, Families and the Black Road',color:'hsl(0 45% 26%)',per:4,first:2,pages:()=>J.factions.map(x=>[x[0],`${({orthodox:'Orthodox',family:'A martial family',unorthodox:'Of the unorthodox Black Road',neutral:'Neutral ground'})[x[1]]||''}. Seat: ${x[2]}. Teaches: ${x[3]}. ${x[4]}`])},
+      {k:'jh-masters',n:'Masters of the Jianghu',color:'hsl(40 45% 24%)',per:4,first:2,pages:()=>J.npcs.map(x=>{const r=J.ranks[x[3]-1];return [`${x[0]}, ${x[1]}`,`${r?r[1]+' master':'A master'} of ${x[2]} (${x[4]}). ${x[5]}. Wants ${x[6].charAt(0).toLowerCase()+x[6].slice(1)}.`]})},
+      {k:'jh-rumours',n:'Rumours of the Jianghu',color:'hsl(280 25% 24%)',per:4,first:2,pages:()=>J.hooks.map(h=>[h[0],h[1]])},
+      {k:'jh-beasts',n:'Beasts of the Jianghu',color:'hsl(120 25% 22%)',items:()=>MONSTERS.filter(m=>m.jh)}
+    ]:[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
@@ -2378,7 +2390,7 @@ window.addEventListener('popstate',()=>{if(TAB==='library'&&$('lib-host')&&libFr
 // the Central Archives' books: Martial Cultivation
 function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h} 45% 30%)`,pages});
   return [B('murim-path','The Path',40,()=>[['Martial Cultivation',C.intro],['Mana',C.mana+' '+C.dc],['Building a technique',C.advice]].concat(C.features.map(f=>[`Level ${f[0]}: ${f[1]}`,f[2]]))),
-    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
+    B('murim-realms','Realms and Ranks',10,()=>R.map((r,i)=>[`${r[0]} · ${typeof jhRanksFor==='function'&&jhRanksFor(r[1],r[2])||C.ranks[i]}`,`Levels ${r[1]}–${r[2]}. Power die ${r[3]}, rolled ${i+1} time${i?'s':''} for each Power effect; ${r[4]} effects, ${r[5]} techniques${r[6]?', breakthrough DC '+r[6]:''}. ${r[7]}`])),
     B('murim-manuals','Manuals',200,()=>C.manuals.map(m=>{const f=C.forms.find(x=>x[0]===m[4]),a=C.aspects.find(x=>x[0]===m[5]);return [`${m[0]} · ${m[1]}`,`${m[2]?m[2]+'. ':''}Needs ${R[m[3]-1][0]}. ${f?f[1]:m[4]}, ${a?a[1]:m[5]}, ${m[6].join(', ')}. While known: ${m[7]}`]})),
     B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
     B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),
@@ -2865,12 +2877,14 @@ const REALM_MAPS={Human:{img:'img/maps/human.jpg',title:'Map of the Human Realm'
     ['Capital','The Empire','',29.5,67.3],['Capital','Blossom Shire','',28.2,29.3],['Capital','Riverend','ringed by a red border',64.2,57.0],['Capital','Ironblood','ringed by a red border',70.5,36.5],['Capital','The Mound','',90.5,75.0],
     ['Big city','Maldis','',32.0,62.7],['Big city','Cathedral City','',33.0,53.3],['Big city','Forest Keep','',44.2,47.7],['Big city','Forest Edge','',51.2,48.7],['Big city','Forest Helm','',48.0,77.7],['Big city','Fate\'s Web','beside the Dungeon of Fate',39.2,23.0],['Big city','Thoughtless','beside the Dungeon of Thought',57.0,37.7],['Big city','Greece','',58.0,65.0],['Big city','Rome','',64.5,72.0],['Big city','River Grove','on the river',70.0,54.0],['Big city','Iron Forge','near Ironblood',78.2,33.3],['Big city','Grandia','',80.8,85.0],['Big city','The Arena','on the border',90.8,72.0],
     ['Small city','Lumos','',18.5,73.3],['Small city','Necropolis','',25.8,58.0],['Small city','Sarua','',28.2,50.3],['Small city','Mill Island','off the coast near Forest Helm',51.0,81.3],['Small city','Dawn Land','on the north-west coast',28.8,20.0],
-    ['Dungeon','Dungeon of Fate','on the river, by Fate\'s Web',34.0,26.7],['Dungeon','Dungeon of Will','near Forest Helm',45.0,74.0],['Dungeon','Dungeon of Calm','beside Rome',59.0,72.0],['Dungeon','Dungeon of Thought','by Thoughtless',58.2,36.3],['Dungeon','Dungeon of Lies','between Forest Edge and Riverend',61.8,49.0]]}};
-function realmMapPhotoHTML(rn){const M=REALM_MAPS[rn];if(!M||!SITE)return '';const groups=['Capital','Big city','Small city','Dungeon'];
+    ['Dungeon','Dungeon of Fate','on the river, by Fate\'s Web',34.0,26.7],['Dungeon','Dungeon of Will','near Forest Helm',45.0,74.0],['Dungeon','Dungeon of Calm','beside Rome',59.0,72.0],['Dungeon','Dungeon of Thought','by Thoughtless',58.2,36.3],['Dungeon','Dungeon of Lies','between Forest Edge and Riverend',61.8,49.0],
+    // the Jianghu, the murim continent east of the old kingdoms: its library cities (positions come with the owner's new map)
+    ...(typeof JIANGHU!=='undefined'?(JIANGHU.libraries||[]).map(l=>['The Jianghu',l[0],l[1]+': '+l[2],null,null]):[])]}};
+function realmMapPhotoHTML(rn){const M=REALM_MAPS[rn];if(!M||!SITE)return '';const groups=['Capital','Big city','Small city','Dungeon','The Jianghu'];
   return `<section class="sec" id="map-${pid(rn)}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>Drawn by the campaign owner · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
     <div class="rmap" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block">${M.places.filter(x=>x[3]!=null).map(([g,n,note,x,y])=>`<button class="rmap-pin" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%;--pc:${g==='Dungeon'?'var(--red)':g==='Capital'?'var(--gold2)':'var(--acc)'}"><span>${esc(n)}</span></button>`).join('')}</div>
     <div class="chips" style="margin-top:8px">${M.legend.map(([sym,l,col])=>`<span class="chip" style="cursor:default"><b class="rcx" style="--rc:${col||'currentColor'}">${sym}</b> ${esc(l)}</span>`).join('')}</div>
-    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px">${groups.map(g=>{const L=M.places.filter(x=>x[0]===g);return L.length?`<div class="panel"><b>${({Capital:'Capitals',Dungeon:'Dungeons','Big city':'Big cities','Small city':'Small cities','New continent':'On the new continent (map to come)'})[g]}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`:''}).join('')}</div>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px">${groups.map(g=>{const L=M.places.filter(x=>x[0]===g);return L.length?`<div class="panel"><b>${({Capital:'Capitals',Dungeon:'Dungeons','Big city':'Big cities','Small city':'Small cities','The Jianghu':'The Jianghu, the murim continent (map to come)'})[g]}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`:''}).join('')}</div>
     </section>`}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-pinfind]');const p=e.target.closest('.rmap-pin');if(!f&&!p)return;e.preventDefault();const n=f?f.dataset.pinfind:p.dataset.pin;const root=(f||p).closest('section')||document;root.querySelectorAll('.rmap-pin').forEach(x=>x.classList.toggle('on',x.dataset.pin===n));if(f){const pin=[...root.querySelectorAll('.rmap-pin')].find(x=>x.dataset.pin===n);if(pin)pin.scrollIntoView({block:'center',behavior:'smooth'})}});
 function renderRealms(){
@@ -3024,6 +3038,7 @@ function schoolWhy(c,n){const a=schoolsAllowed(c),cl=typeof c==='string'?c:c.cls
 const classSchoolText=k=>ANY_ONE_SCHOOL.has(k)?'any one school, chosen at the start, and never a second':(CLASS_SCHOOLS[k]||[]).join(', ');
 // Website changes (newest first): what changed on the site, shown on Home ("Latest changes") and in full on About.
 const SITE_CHANGES=[
+  ['2026-12-01','The Jianghu','The Murim continent has a name its people use: the Jianghu, the rivers and lakes. One ladder of ranks now measures every fighter and every beast by level, from Third-rate (levels 1–3) to Natural (81–100); a cultivator\'s rank on the sheet follows it too, and so do duels. Every monster in the Bestiary shows its rank and the mana core it carries: cut it out, sell it at a crystal market, set it in gear, or absorb it for mana on the character sheet (mind the impurity, and the qi deviation a core too strong for your realm can bring). Twenty-five beasts and fighters of the Jianghu join the Bestiary (filter by rank or by land). The sects gain company: the Orthodox Alliance, three martial families, the Black Road with the Green Forest\'s bandit kings, and the Hall of Silent Knives. Seventeen named masters can join the DM\'s NPC roster, there is a new kind of hook, A tale of the Jianghu, and the Archives have a Jianghu shelf. No library in the world holds everything: six city libraries each keep a part, and are listed among the Human Realm\'s places until the new map comes. The rules are on the Classes page, under Ranks and mana cores.'],
   ['2026-12-01','The martial world','Martial Cultivation gets a world to live in. Lineages: eight bloodlines and bonds the DM can grant (cheaper techniques of one aspect, more mana, armour, help at a breakthrough). Sects pay in contribution: it raises your sect rank (Outer disciple to Grand Elder) and buys manuals, pills and seclusion from the sect\'s pavilion, right on the sheet. Spirit herbs refine pills by their age (a 1,000-year herb makes a +5 pill), and beast cores are absorbed for mana, pills or a breakthrough\'s advantage. Record duels to gain or lose face, from Despised to Legendary. Bind party members as sworn siblings (pass mana across) or dual cultivation partners (extra mana after a long rest together, and qi lent at a breakthrough). From Flowing River on, a breakthrough calls down a heavenly tribulation: waves of lightning to survive, one click a wave. The DM can roll an inheritance cave, a sect quest (and award its contribution), a spirit beast with a Bestiary stat block, and a rumour from one of eight regions of the Murim continent. All of it is in the Central Archives, now twelve books. A balance check keeps a cultivator\'s technique at roughly a sixth to a third more damage a round than without it.','classes'],
   ['2026-11-30','The Murim path grows','Martial Cultivation keeps pace and has a world. Each Power effect now rolls the realm\'s die once for every realm reached (Core Formation, realm 3: 3d10), and the Party check counts a cultivator\'s best technique. Every cultivator has a martial rank (Third-rate to Divine) and can take an epithet (the sheet suggests one). Body tempering runs from Bronze Body at level 5 to Vajra Body at 81, and a focus (inner energy, outer body or balanced) trades mana for armour. Manuals teach named arts beside your own techniques: 18 of them, Third-rate to Divine, each costing 1 mana less with a gift while known, one for each realm. Ten sects (orthodox, unorthodox and the demonic Crimson Heaven Cult) have seats, signature arts, entry trials and rivals, and the DM sets your standing. Breakthroughs open a window: seclusion or a crystal for advantage, a master for 1d6, a refined pill for its bonus; fail by 5 or more and your qi deviates (mana halved until it settles, or a Calming Pill). New parts: Light Step (qinggong), Hidden Needle, Seal Point, Silence Point and Sword Aura. Enemy melee NPCs cultivate too. The DM gets a sect maker, a master maker and a tournament bracket on the Classes page. The Central Archives, the Archives\' wing of the martial arts, holds Martial Cultivation in eight books, and it is the site\'s archive, not a place on the continent.','classes'],
   ['2026-11-29','The Archives, refurbished','The library has a new look. The hall opens under a stone arch with a gilded title. Each bookcase is carved wood with a brass plaque and a shelf of little leather books. On a shelf, every book is a leather volume tinted from its own colour, with raised gilt bands, its title in gold foil on a label, an ornament and its count in a gold medallion. Books vary in size, stand on wooden planks between brass bookends, and slide out when you point at them. The path at the top is now a row of gilt buttons. It all works the same on a phone.','library'],
@@ -6398,7 +6413,7 @@ const cultRealm=c=>Math.max(1,Math.min(cultReach(c),+((c.cult||{}).realm)||1));
 const cultR=c=>CU().realms[cultRealm(c)-1];
 function cultMax(c){const L=+c.level||1,r=cultRealm(c),f=cultFocus(c),K=c.cult||{};let m=L+abMod(c,'con')*r+(L>=91?L:0);m=Math.floor(m*(f==='inner'?1.25:f==='balanced'?1.1:1))+((K.arts||[]).includes('Basic Breathing Method')?2:0)+murimLinMana(c);if(K.dev)m=Math.floor(m/2);return Math.max(1,m)}
 const cultLeft=c=>Math.max(0,cultMax(c)-(+((c.cult||{}).used)||0));
-const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con');
+const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con')-(typeof jhPen==='function'?jhPen(c):0);
 const cultCap=c=>2*cultRealm(c)+2;
 const cultPart=(k,list)=>(CU()[list]||[]).find(x=>x[0]===k);
 // a technique's cost: form + aspect + each effect
@@ -6425,7 +6440,7 @@ function cultRulesHTML(){const C=CU();if(!C)return '';const runeLink=n=>{const r
     <div class="cu-parts"><div><h5>Forms</h5><ul class="sh-ul">${C.forms.map(f=>`<li><b>${esc(f[1])}</b> (${f[2]} mana): ${esc(f[3])}</li>`).join('')}</ul></div>
       <div><h5>Aspects</h5><ul class="sh-ul">${C.aspects.map(a=>`<li><b>${esc(a[1])}</b> (${a[2]} mana, ${esc(a[3])}): ${esc(a[4])} <small>Rune: ${runeLink(a[5])}</small></li>`).join('')}</ul></div>
       <div><h5>Effects</h5><ul class="sh-ul">${C.effects.map(e=>`<li><b>${esc(e[1])}</b> (${e[2]} mana${e[4]>1?', up to '+e[4]+'×':''}): ${esc(e[3])}</li>`).join('')}</ul></div></div>
-    <h4>Martial ranks</h4><p>The Murim world ranks a cultivator by realm: ${C.ranks.map((k,i)=>`<b>${esc(k)}</b> (${esc(C.realms[i][0])})`).join(', ')}. Deeds earn an epithet, the name the world gives you.</p>
+    <h4>Martial ranks</h4><p>The martial world ranks every fighter by level, on the same ladder as its beasts: ${typeof JIANGHU!=='undefined'?JIANGHU.ranks.map(r=>`<b>${esc(r[1])}</b> (${r[2]}–${r[3]})`).join(', '):C.ranks.map((k,i)=>`<b>${esc(k)}</b> (${esc(C.realms[i][0])})`).join(', ')}. Deeds earn an epithet, the name the world gives you.</p>
     <h4>Body tempering and focus</h4><ul class="sh-ul">${C.body.map(b=>`<li><b>Level ${b[0]}: ${esc(b[1])}</b>. ${esc(b[2])}</li>`).join('')}</ul><ul class="sh-ul">${C.focus.map(f=>`<li><b>${esc(f[1])}</b>: ${esc(f[2])}</li>`).join('')}</ul>
     <h4>Qi deviation and pills</h4><p>${esc(C.deviation)}</p><ul class="sh-ul">${C.pills.map(p=>`<li><b>${esc(p[0])}</b>: ${esc(p[1])}</li>`).join('')}</ul><p class="note">Pills are refined from an organ or an essence on the sheet; the bonus is 1 + half the material's realm tier (rounded up).</p>
     <h4>Manuals</h4><p>A manual teaches a named art: a ready-made technique that costs 1 mana less, with a gift that lasts while you know it. A cultivator knows one art for each realm reached, beside the techniques they design.</p>
@@ -6444,6 +6459,7 @@ function cultBoxHTML(c){if(!cultMelee(c)||SHEET_BLANK)return '';const C=CU();
     <div class="cu-mana"><span>Mana <b>${left}</b> / ${max}${left>max?` <small>(+${left-max} from cultivating together)</small>`:''}</span><div class="cu-bar" role="meter" aria-label="Mana" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${left}"><i style="width:${max?Math.min(100,left/max*100):0}%"></i></div>
       <span class="sh-noprint"><button class="btn" type="button" aria-label="Spend 1 mana" onclick="cultSpend('${c.id}',1)">−1</button><button class="btn" type="button" aria-label="Regain 1 mana" onclick="cultSpend('${c.id}',-1)">+1</button><button class="btn" type="button" onclick="cultSpend('${c.id}',-999)" title="As after a long rest">Full</button></span></div>
     ${c.cult.dev?`<div class="cu-dev"><b>Qi deviation.</b> ${esc(CU().deviation)} <small>(${c.cult.dev} long rest${c.cult.dev>1?'s':''} to settle)</small></div>`:''}
+    ${typeof jhBoxHTML==='function'?jhBoxHTML(c):''}
     ${murimTribBoxHTML(c)}
     ${reach>r&&next&&!c.cult.trib?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (seclusion or a mana crystal of the new realm's grade gives advantage, a master adds 1d6, a pill its bonus; fail by 5 or more and your qi deviates). <button class="btn primary" type="button" onclick="cultBreakOpen('${c.id}')">Attempt the breakthrough</button></div>`:''}
     <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCostFor(c,t),dice=cultDice(c,t);return `<div class="cu-t"><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div></div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
@@ -6481,7 +6497,7 @@ function cubRender(){const el=$('cub');if(!el||!CUB)return;const c=PARTY.find(x=
 //  manuals (named arts that sit beside the techniques you design) and sects, cultivation pills and qi deviation,
 //  qinggong, hidden needles, pressure points and sword aura, DM tools (sects, masters, tournaments) and enemy cultivators
 // ════════════════════════════════════════════════════════════════
-const cultRank=c=>CU().ranks[cultRealm(c)-1]||'';
+const cultRank=c=>{const r=typeof jhRank==='function'&&jhRank(+c.level||1);return r?r[1]:CU().ranks[cultRealm(c)-1]||''};
 const cultFocus=c=>((c&&c.cult&&c.cult.focus)||'balanced');
 function cultBody(c){const L=+c.level||1,B=CU().body,up=((c.cult&&c.cult.arts)||[]).includes('Diamond Body Scripture')?1:0;let i=-1;B.forEach((b,k)=>{if(L>=b[0])i=k});if(i<0)return null;i=Math.min(B.length-1,i+up);return {i,b:B[i]}}
 // AC from the body: outer focus +1 at Iron Body, +2 at Diamond; balanced +1 at Diamond
@@ -6535,13 +6551,13 @@ function cultBreak(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return
   const d=()=>1+Math.floor(Math.random()*20),a=d(),b=d(),die=adv&&!dis?Math.max(a,b):dis&&!adv?Math.min(a,b):a,save=(+((c.saveB||{}).con)||abMod(c,'con')),m=mst?1+Math.floor(Math.random()*6):0,pb=usePill&&P?P.p.b:0,ex=murimBreakBonus(c),tot=die+save+m+pb+ex.b;delete c.cult.chamber;
   if(usePill&&P)c.cult.pills.splice(P.i,1);openModal();const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save'+(adv?' (advantage)':'')+(m?' + master '+m:'')+(pb?' + pill '+pb:'')+(ex.b?' + '+ex.why:''),t:tot,r:[die],mod:save+m+pb+ex.b});store.set('dicelog',log.slice(0,50));
   if(tot>=next[6]&&murimTribStart(c,r+1,next[6],tot))return;
-  if(tot>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${tot} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}, a ${CU().ranks[r]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet');return}
+  if(tot>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${tot} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}, a ${cultRank(c)} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet');return}
   if(next[6]-tot>=5&&murimDev(c,next[6]-tot>=10?2:1)){cultSave(c);toast(`${tot} against DC ${next[6]}: the qi deviates. Mana halved and disadvantage on Constitution saves until it settles (${c.cult.dev} long rest${c.cult.dev>1?'s':''}).`);return}
   cultSave(c);toast(`${tot} against DC ${next[6]}: the breakthrough fails. Gain a level of exhaustion and try again after the next long rest.`)}
 // an enemy cultivator's feature: rank, realm and two arts at its level (dice ×realm, like the characters')
 function murimFeat(L,R){const C=CU();if(!C||L<5)return null;let r=1;C.realms.forEach((x,i)=>{if(L>=x[1])r=i+1});R=R||Math.random;const pool=C.manuals.filter(m=>m[3]<=r);if(!pool.length)return null;const pick=[];while(pick.length<Math.min(2,pool.length)){const m=pool[Math.floor(R()*pool.length)];if(!pick.includes(m))pick.push(m)}
   const die=C.realms[r-1][3],dm=/^(\d*)d(\d+)$/.exec(die),arts=pick.map(M=>{const n=M[6].filter(k=>k==='power').length,k=(+dm[1]||1)*n*r,f=C.forms.find(x=>x[0]===M[4]),a=C.aspects.find(x=>x[0]===M[5]);return `${M[0]} (${f?f[1]:M[4]}, ${a?a[1]:M[5]}${k?`: +${k}d${dm[2]} ${a?a[3]:''}`:''})`});
-  return ['Martial Cultivation',`A ${C.ranks[r-1]} martial artist of ${C.realms[r-1][0]}, with about ${L+2*r} mana. Arts: ${arts.join('; ')}.`]}
+  return ['Martial Cultivation',`A ${typeof jhRank==='function'&&jhRank(L)?jhRank(L)[1]:C.ranks[r-1]} martial artist of ${C.realms[r-1][0]}, with about ${L+2*r} mana. Arts: ${arts.join('; ')}.`]}
 // ── DM tools: a sect, a master, a tournament ──
 function murimSect(){const C=CU(),p=a=>a[Math.floor(Math.random()*a.length)],E=C.epithet,side=p(['Orthodox','Orthodox','Unorthodox','Unorthodox','Demonic']);
   const name=p(['Azure','Crimson','Seven','Silent','Iron','Golden','Mist','Thousand','White','Black','Jade','Falling'])+' '+p(['Cloud','Lotus','Peak','River','Crane','Blade','Bell','Pine','Moon','Tiger','Valley','Gate'])+' '+p(side==='Demonic'?['Cult','Cult','Temple']:side==='Unorthodox'?['Clan','Union','Valley','Gang']:['Sect','Sect','Temple','School']);
@@ -6607,14 +6623,14 @@ function murimCore(id,name){const c=PARTY.find(x=>x.id===id),C=CU(),i=C.beasts.f
 function murimDuelOpen(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const C=CU();
   openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">A duel</h3><p class="note" style="margin:0 0 8px">${esc(C.duels)}</p>
     <div class="cu-grid"><label class="note">Opponent<input class="sel" id="md-o" maxlength="60" placeholder="Their name"></label>
-    <label class="note">Their rank<select class="sel" id="md-r">${C.ranks.map((k,i)=>`<option value="${i}"${i===cultRealm(c)-1?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
+    <label class="note">Their rank<select class="sel" id="md-r">${martialRanks().map((k,i)=>`<option value="${i}"${i===martialRankIdx(+c.level||1)?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
     <label class="note">Terms<select class="sel" id="md-t">${['To first blood','Until one yields','To the death'].map(t=>`<option>${t}</option>`).join('')}</select></label>
     <label class="note">Result<select class="sel" id="md-x"><option value="won">Won</option><option value="lost">Lost</option><option value="refused">Refused the challenge</option></select></label></div>
     <div style="margin-top:10px"><button class="btn primary" type="button" onclick="murimDuel('${c.id}')">Record it</button></div>`)}
 // face from a duel: beat a higher rank +2, an equal +1, a lower rank 0 (two ranks below: -1); lose to a higher rank 0, an
 // equal -1, a lower rank -2; refusing a challenge -1
 function murimDuelFace(mine,theirs,res){const d=theirs-mine;if(res==='refused')return -1;if(res==='won')return d>=1?2:d===0?1:d<=-2?-1:0;return d>=1?0:d===0?-1:-2}
-function murimDuel(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const o=String(($('md-o')||{}).value||'').trim().slice(0,60),r=+(($('md-r')||{}).value)||0,res=($('md-x')||{}).value||'won',t=($('md-t')||{}).value||'',d=murimDuelFace(cultRealm(c)-1,r,res);
+function murimDuel(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const o=String(($('md-o')||{}).value||'').trim().slice(0,60),r=+(($('md-r')||{}).value)||0,res=($('md-x')||{}).value||'won',t=($('md-t')||{}).value||'',d=murimDuelFace(martialRankIdx(+c.level||1),r,res);
   const K=c.cult,was=murimFace(c);K.face=Math.max(-3,Math.min(5,was+d));K.duels=[{o,r,res,t,d}].concat(K.duels||[]).slice(0,10);openModal();cultSave(c);toast(`${res==='refused'?'Refused':res==='won'?'Won':'Lost'}${o?' against '+o:''}: face ${d>0?'+':''}${d} (${murimFaceName(murimFace(c))})`)}
 function murimBond(id){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===(($('cu-bp-'+id)||{}).value)),k=($('cu-bk-'+id)||{}).value||'sworn';if(!c||!p||!cultOn(c)||!cultOn(p))return;
   const has=x=>(x.cult.bonds||[]).filter(b=>b.k===k);if(k==='sworn'&&(has(c).length>=3||has(p).length>=3)){toast('Sworn siblings are four at most');return}
@@ -6645,7 +6661,7 @@ function murimTribWave(id){const c=PARTY.find(x=>x.id===id),T=c&&c.cult&&c.cult.
   T.log.push(`Wave ${T.wave}: save ${tot} (${ok?'halved':'failed'}), ${dmg} lightning damage${soak?` (${soak} on temporary hit points)`:''}; ${hp} hit points left.`);
   const log=store.get('dicelog',[]);log.unshift({e:'Tribulation wave '+T.wave+' · Con save',t:tot,r:[die],mod:save});store.set('dicelog',log.slice(0,50));
   if(hp<=0){const to=T.to;delete c.cult.trib;murimDev(c,1);openModal();cultSave(c);toast(`The lightning takes ${c.name||'them'} down: the breakthrough to ${CU().realms[to-1][0]} fails${c.cult.dev?' and the qi deviates':''}.`);return}
-  if(T.wave>=T.waves){const to=T.to;c.cult.realm=to;delete c.cult.trib;openModal();cultSave(c);toast(`The clouds part. ${c.name||'They'} reach${c.name?'es':''} ${CU().realms[to-1][0]}, a ${CU().ranks[to-1]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} survived the tribulation to ${CU().realms[to-1][0]}`,'sheet');return}
+  if(T.wave>=T.waves){const to=T.to;c.cult.realm=to;delete c.cult.trib;openModal();cultSave(c);toast(`The clouds part. ${c.name||'They'} reach${c.name?'es':''} ${CU().realms[to-1][0]}, a ${cultRank(c)} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} survived the tribulation to ${CU().realms[to-1][0]}`,'sheet');return}
   saveParty();murimTribOpen(id)}
 // ── the rules, on the Classes page (and in the Central Archives' books) ──
 function murimRulesHTML(){const C=CU();if(!C||!C.lineages)return '';
@@ -6689,6 +6705,70 @@ function murimDM2HTML(){if(!dmUnlocked()||!CU()||!CU().lineages)return '';const 
         <span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${who('mb-who')}<button class="btn" type="button" onclick="murimGiveItem('mb-who','Core: '+MURIM.beast.n)">Give the core</button><button class="btn" type="button" onclick="murimGiveItem('mb-who',MURIM.beast.herb)">Give the herb</button></span></div>`:''}</div>
       <div><button class="btn" type="button" onclick="murimEvent()">A rumour of the martial world</button>${E?`<div class="note" style="margin:6px 0 0"><b>${esc(E.reg)}:</b> ${esc(E.e)}</div>`:''}</div>
     </div></div>`}
+// ── The Jianghu (tools/data/jianghu.js, read as JIANGHU): the murim continent of the Human Realm. One ladder of ranks for
+// every fighter and every monster (a monster's rank comes from its level), mana cores (cut from beasts, sold, absorbed by
+// cultivators, set in gear), and on the sheet: absorbing a core and the impurity it leaves. ──
+const JHD=()=>typeof JIANGHU!=='undefined'?JIANGHU:null;
+const jhRank=lv=>{const J=JHD();if(!J)return null;lv=Math.max(1,+lv||1);return J.ranks.find(r=>lv>=r[2]&&lv<=r[3])||J.ranks[J.ranks.length-1]};
+const monRank=m=>jhRank(monLevel(m));
+// one ladder for everyone (the owner's choice, 2026-12-01): a character's rank comes from their level, like a monster's
+const martialRanks=()=>JHD()?JHD().ranks.map(r=>r[1]):[];
+const martialRankIdx=L=>{const r=jhRank(L);return r?r[0]-1:0};
+const jhRanksFor=(lo,hi)=>{const J=JHD();if(!J)return '';const L=J.ranks.filter(r=>r[3]>=lo&&r[2]<=hi).map(r=>r[1]);return L.length>1?L[0]+' to '+L[L.length-1]:L[0]||''};
+const jhRankN=n=>{const J=JHD();return J&&J.ranks[Math.max(1,Math.min(J.ranks.length,+n||1))-1]};
+// a monster's core: none for humanoids (their mana lives in the dantian) or constructs; tainted for the undead
+function monCore(m){const r=monRank(m);if(!r)return null;const k=m.body||m.plan||'';
+  if(k==='humanoid')return {r,none:'Its mana lives in its dantian: a humanoid leaves no core behind.'};
+  if(k==='construct')return {r,none:'It runs on a crafted heart, not a core.'};
+  return {r,tainted:k==='undead',pearl:r[0]===1}}
+const JH_Q={clouded:.5,clear:1,flawless:2};
+const jhPrice=(r,q,tainted)=>Math.round(r[6]*(JH_Q[q]||1)*(tainted?.25:1));
+function monRankBadge(m){const r=monRank(m);return r?`<span class="b jh-rk" style="--rk:${r[5]}" title="Rank ${r[0]} of 8: ${esc(r[1])}, levels ${r[2]}–${r[3]}">${esc(r[1])}</span>`:''}
+function monCoreHTML(m){const C=monCore(m);if(!C)return '';const r=C.r,dc=8+2*r[0],cu=typeof CU==='function'&&CU(),realm=cu&&cu.realms[r[7]-1];
+  return `<div class="jh-core" style="--rk:${r[5]}"><span class="jh-gem" aria-hidden="true"></span><div class="jh-cb">
+    <div><b>Rank ${r[0]} of 8: ${esc(r[1])}</b> <small class="note" style="margin:0">levels ${r[2]}–${r[3]}${realm?' · matches a cultivator in '+esc(realm[0]):''}</small></div>
+    ${C.none?`<div>${esc(C.none)}</div>`:`<div>${C.pearl?`One in four carries a <b>${esc(r[4])}</b> (a 4 on a d4)`:`Carries a <b>${C.tainted?'tainted ':''}${esc(r[4])}</b>${C.tainted?', black at the centre':''}`}. To take it: 10 minutes and a DC ${dc} Wisdom (Survival or Medicine) check within an hour of the kill (fail by 5 and it cracks).</div>
+    <div>Worth <b>${gp(jhPrice(r,'clear',C.tainted))}</b> clear · ${gp(jhPrice(r,'clouded',C.tainted))} clouded · ${gp(jhPrice(r,'flawless',C.tainted))} flawless. A cultivator absorbs it for ${r[0]===1?'1 mana':r[0]+'d4 mana'} and ${C.tainted?2:1} impurity.</div>`}
+    </div></div>`}
+// the rules panel (Classes page, after Martial Cultivation)
+function jhRulesHTML(){const J=JHD();if(!J)return '';const cu=typeof CU==='function'&&CU();
+  return `<details class="panel fold" id="jianghu-ranks" style="margin-bottom:14px"><summary><b style="font-family:var(--serif)">Ranks and mana cores</b> <small style="color:var(--muted)">the martial world's ladder, for fighters and beasts alike, and the cores beasts carry</small></summary>
+    <p style="margin:8px 0">${esc(J.rankText)}</p>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Rank</th><th>Levels</th><th>Core</th><th class="num">Clear core</th><th>Cultivator realm</th><th>What it means</th></tr></thead><tbody>${J.ranks.map(r=>`<tr><td><span class="b jh-rk" style="--rk:${r[5]}">${r[0]}. ${esc(r[1])}</span></td><td>${r[2]}–${r[3]}</td><td>${esc(r[4])}</td><td class="num">${gp(r[6])}</td><td>${cu?esc(cu.realms[r[7]-1][0]):''}</td><td>${esc(r[8])}</td></tr>`).join('')}</tbody></table></div>
+    ${J.cores.map(([h,t])=>`<h4>${esc(h)}</h4><p>${esc(t)}</p>`).join('')}
+    <p class="note">Every monster's page in the Bestiary shows its rank and its core. On the sheet, a cultivator's Martial Cultivation box can absorb a core and tracks impurity.</p></details>`}
+
+// ── the sheet: absorbing cores and impurity (c.cult.imp) ──
+const jhHold=c=>cultRealm(c)+2;               // the highest core rank a realm can hold safely (Tempered Body: First-rate)
+const jhImp=c=>Math.max(0,+((c.cult||{}).imp)||0),jhSafe=c=>2*cultRealm(c),jhOver=c=>Math.max(0,jhImp(c)-jhSafe(c));
+const jhPen=c=>Math.floor(jhOver(c)/2);
+function jhBoxHTML(c){if(!JHD()||!cultOn(c))return '';const imp=jhImp(c),safe=jhSafe(c),over=jhOver(c),J=JHD(),hold=jhHold(c);
+  return `<div class="jh-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Mana cores</b><span class="b${over?' red':''}">Impurity ${imp} / ${safe}</span>${over?`<small class="note" style="margin:0;color:var(--red)">Over: disadvantage on breakthrough saves${jhPen(c)?`, technique DC −${jhPen(c)}`:''}</small>`:`<small class="note" style="margin:0">safe up to ${safe}; cores up to ${esc(jhRankN(hold)[1])} are safe to absorb</small>`}</div>
+    <div class="jh-abs sh-noprint"><label>Core<select class="sel" id="jh-ar-${c.id}">${J.ranks.map(r=>`<option value="${r[0]}"${r[0]===Math.min(hold,3)?' selected':''}>${esc(r[4])} (${esc(r[1])})${r[0]>hold?' · risky':''}</option>`).join('')}</select></label>
+      <label class="jh-tn"><input type="checkbox" id="jh-at-${c.id}"> Tainted (undead)</label>
+      <button class="btn primary" type="button" onclick="jhAbsorb('${c.id}')">Absorb (short rest)</button>${imp?`<button class="btn" type="button" onclick="jhPurge('${c.id}')" title="A long rest spent meditating: purge 1, or 2 with a DC 12 Constitution save">Purge impurity</button>`:''}</div></div>`}
+function jhLog(e,R){const log=store.get('dicelog',[]);log.unshift({e,t:R.t,r:R.r,mod:R.mod});store.set('dicelog',log.slice(0,50))}
+function jhAbsorb(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const rk=+(($('jh-ar-'+id)||{}).value||1),r=jhRankN(rk),tainted=!!($('jh-at-'+id)||{}).checked;if(!r)return;
+  const snap=JSON.stringify(c.cult),above=rk-jhHold(c),con=(+((c.saveB||{}).con)||abMod(c,'con'));
+  if(above>0){const dc=10+3*above,R=rollMulti('1d20'+(con>=0?'+':'')+con);if(!R)return;jhLog('Absorb a '+r[4]+' · Con save',R);
+    if(R.t<dc){c.cult.used=cultMax(c);cultSave(c);undoToast(`Qi deviation! ${R.t} against DC ${dc}: the ${r[4]} is wasted, all mana is lost, and ${c.name||'they'} gain${c.name?'s':''} a level of exhaustion (mark it on the sheet).`,()=>{c.cult=JSON.parse(snap);cultSave(c)});return}}
+  let gain=1;if(rk>1){const R=rollMulti(rk+'d4');if(!R)return;gain=R.t;jhLog('Absorb a '+r[4],R)}
+  const before=cultLeft(c);c.cult.used=Math.max(0,(+c.cult.used||0)-gain);c.cult.imp=jhImp(c)+(tainted?2:1);cultSave(c);
+  undoToast(`${r[4]} absorbed${above>0?' (the save held)':''}: +${cultLeft(c)-before} mana (rolled ${gain}), impurity ${jhImp(c)}${jhOver(c)?', over the safe limit':''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
+function jhPurge(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c)||!jhImp(c))return;const snap=JSON.stringify(c.cult),con=(+((c.saveB||{}).con)||abMod(c,'con')),R=rollMulti('1d20'+(con>=0?'+':'')+con);if(!R)return;
+  jhLog('Purge impurity · Con save',R);const n=R.t>=12?2:1;c.cult.imp=Math.max(0,jhImp(c)-n);cultSave(c);
+  undoToast(`A night of meditation: ${R.t} against DC 12, ${n} impurity purged (${jhImp(c)} left)`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
+
+// ── NPCs: a named master of the Jianghu into the DM's roster ──
+function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>n.name)),L=J.npcs.filter(x=>!have.has(x[0])),x=(L.length?L:J.npcs)[Math.floor(Math.random()*(L.length||J.npcs.length))],r=jhRankN(x[3]);
+  const sect=typeof CU==='function'&&CU()&&(CU().sects||[]).find(f=>f[0]===x[2]),side=(J.factions.find(f=>f[0]===x[2])||[])[1]||(sect?lc(sect[1]):'');
+  const n={id:uid(),name:x[0],role:'Other',home:x[2],title:x[1]+' · '+x[4],fac:'',realm:'Human',att:side==='cult'||side==='demonic'?-1:side==='orthodox'||side==='neutral'?1:0,looks:x[5],voice:'',wants:x[6],secret:x[7],
+    notes:`${r?r[1]+' (rank '+r[0]+' of 8)':''} of ${x[2]}, in the Jianghu.`,d:new Date().toISOString().slice(0,10)};
+  NPCS.unshift(n);npcSave2();NPC_EDIT=n.id;renderNpcs();toast(n.name+' added: change anything, then Save')}
+
+// ── hooks: a tale of the Jianghu, with a beast or a master of the continent ──
+function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
+  return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
 // ── Encounters ────────────────────────────────────────────────
 const XP_TH=[null,[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 const DIFFS=['Easy','Medium','Hard','Deadly'];
@@ -6929,7 +7009,7 @@ function rollTreasure(rn,lv,sz,R){R=R||Math.random;const pk=a=>a[Math.floor(R()*
   const items=[];for(const ch of [[.15,.5,1][sz],sz===2?.5:0]){if(R()<ch){const bp=BPS.filter(b=>!b.design&&b.lv<=BL+1&&b.lv>=Math.max(1,BL-3)&&RAR.indexOf(b.r)<=RAR.indexOf(rmax)&&!['Food','Crop','Fertilizer','Livestock','Structure','Fortification','Siege Engine','Vehicle'].includes(b.cat));if(bp.length)items.push(pk(bp))}}
   return {start,gold,favor,grade,mats,items,val:gold+mats.reduce((a,x)=>a+(x.m.price||0)*x.q,0)}}
 function rng32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane']];
+const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane'],['jianghu','A tale of the Jianghu']];
 function hookRealms(level,realm){const k=stageOf(level);const rs=REALMS.filter(r=>realm?r.n===realm:tierStage(r.tier)<=k&&r.tier<=Math.max(2,bandOf(level)+1));return rs.length?rs:REALMS.filter(r=>r.tier===1)}
 function makeHook(kind,R,level,realm){
   const pk=a=>a.length?a[Math.floor(R()*a.length)]:null;
@@ -6949,6 +7029,7 @@ function makeHook(kind,R,level,realm){
     return {g:null,text:`A ${pk(['master smith','guild alchemist','court enchanter','retired adventurer','temple artificer'])} has a commission for ${a(b)} and cannot finish it without ${m?a(m):'one rare material'}${m&&m.where?`, gathered at ${esc(m.where)}`:m&&m.from&&m.from.length?`, taken from a ${esc(m.from[0])}`:''}. They offer ${gp(reward)}, or the finished piece at cost.`}}
   if(kind==='pact'){const e=pk([...DEMONS,...PATRONS].filter(e=>e.ds));if(!e)return null;
     return {g:null,text:`A stranger who speaks for ${a(e)} makes the party an offer: ${pk(['power now, and a favor named later','a cure for a dying friend','the location of a progenitor\'s remains','a way past a god\'s contract'])}. <span class="note">${esc(e.ds)}</span>`}}
+  if(kind==='jianghu')return typeof jhHook==='function'?jhHook(R):null;
   if(kind==='inane'){const pl=pk(['a village','a stretch of forest','a castle','an old road','a monastery','a lake']);
     return {g:null,text:`In the ${esc(r.n)} Realm, ${pl} is wearing away: stone crumbles, wood rots, and the people there remember less every day, as if centuries are passing in a few weeks. Scholars of the Runes whisper that this is how the gods' old world ended. Is it ${a(RUNE_IDX.get('destruction')||RUNES[0])} working on its own, or has someone found a way to call on Inane?`}}
   return null;
@@ -7037,7 +7118,7 @@ function renderNpcs0(){if(!dmUnlocked())return npcLocked();const S=store.get('np
   const L=NPCS.filter(n=>(!S.fac||n.fac===S.fac)&&(!q||lc([n.name,n.role,n.title,n.realm,n.looks,n.voice,n.wants,n.notes,n.fac&&standInfo(n.fac).n].join(' ')).includes(q)));
   const facs=[...new Set(NPCS.map(n=>n.fac).filter(Boolean))].map(standInfo);
   $('content').innerHTML=`<div class="page"><div class="sec-h pg-h" style="margin-top:4px"><h3 style="font-size:1.5rem">NPCs</h3><p>Your roster of named NPCs: a face, a role, who they answer to, how they feel about the party, and what they hide. Kept on this device; share one with the players as a handout.</p>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()" title="A random NPC from the world of Vestige">🎲 Random NPC</button></span></div>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()" title="A random NPC from the world of Vestige">🎲 Random NPC</button>${typeof JIANGHU!=='undefined'?'<button class="btn" onclick="npcJianghu()" title="A named master of the Jianghu, the murim continent">⚔ Master of the Jianghu</button>':''}</span></div>
     ${ed?npcFormHTML(ed):''}
     ${NPCS.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="sel" id="npc-q" type="search" placeholder="Search NPCs…" value="${esc(S.q||'')}" style="max-width:280px" aria-label="Search NPCs"><select class="sel" id="npc-ff" style="max-width:240px" aria-label="Filter by faction"><option value="">Every faction</option>${facs.map(f=>`<option value="${esc(f.id)}"${f.id===S.fac?' selected':''}>${esc(f.n)}</option>`).join('')}</select><span class="note" style="margin:auto 0">${fmt(L.length)} of ${fmt(NPCS.length)}</span></div>
       <div class="grid">${L.map(npcCardHTML).join('')||'<div class="empty"><b>Nothing matches</b>Try a different search.</div>'}</div>`:`<div class="empty"><b>No NPCs yet</b>Make one, roll a random one, or keep one from the Hooks page.<div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()">🎲 Random NPC</button></div></div>`}</div>`;
@@ -7737,7 +7818,7 @@ function renderClasses(){
       <p class="note" style="margin:6px 0">A god grants its Apostle class to one person at a time: the contractor it chooses to inherit it. The class carries the god's will and mission, ten features from Apostle level 1 to 20, and a burden: betray the god and it takes the class back.</p>
       <input class="sel" type="search" placeholder="Search Apostle classes by god, Rune, or name" style="max-width:none;width:100%;margin-bottom:8px" oninput="const q=this.value.toLowerCase();this.parentNode.querySelectorAll('.ap-item').forEach(x=>x.hidden=!!q&&!x.dataset.k.includes(q))">
       <div class="mlist">${GODS.map(g=>{const a=apostleOf(g);return `<button class="ap-item" data-ref="${ref(g)}" data-k="${esc((a.name+' '+a.title+' '+(g.runes||[]).join(' ')+' '+g.grp).toLowerCase())}"><b>${esc(a.name)}</b> <span class="x">${esc(a.title)}</span><span class="r">${esc(g.grp.replace(' Pantheon',''))}</span></button>`}).join('')}</div><div class="note">Open one to read its will, mission, features, and burden in the god's window.</div></details>
-    ${cultRulesHTML()}
+    ${cultRulesHTML()}${typeof jhRulesHTML==='function'?jhRulesHTML():''}
     ${classes.map(c=>{const ladder=S[c]||[],subs=SUBS.filter(x=>x.par===c);
       return `<section class="sec" id="cl-${pid(c)}"><div class="panel">
         <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h4 style="margin:0;font-size:1.35rem;font-family:var(--serif)">${esc(c)}</h4><span class="note" style="margin:0">Steady Growth <b>${esc(growthText(growthOf(c)))}</b> · Hit die d${CLASS_DIE[c]} · no saving throw bonus (FAND) · ${casterNote(c)}${CAST_ABIL[c]?' ('+CAST_ABIL[c].toUpperCase()+')':''}</span></div>

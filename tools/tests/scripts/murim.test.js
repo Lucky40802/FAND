@@ -18,14 +18,14 @@ const r=await p.evaluate(()=>{PARTY.length=0;const org=MATS.find(m=>m.realm==='H
   c.cult.title='';cultSet('m','title',cultEpithet());out.title=c.cult.title;
   const npc=sbMake({kind:'npc',cls:'Fighter',level:45,realm:'Abyss',seed:3}).m.sb,mf=npc.tr.find(t=>t[0]==='Martial Cultivation');out.npc=mf&&mf[1].slice(0,90);
   return out});
-ok(r.dice==='8d12'&&r.rank==='Peak Master','power dice ×realm: two Power effects at Flowing River (realm 4) roll '+r.dice+'; rank '+r.rank);
+ok(r.dice==='8d12'&&r.rank==='Profound','power dice ×realm: two Power effects at Flowing River (realm 4) roll '+r.dice+'; rank by level (41): '+r.rank);
 ok(r.inner&&r.acOuter===1&&r.acBal===0,'inner focus grows the mana pool; outer focus gives +1 AC at Jade Body, balanced none yet');
 ok(JSON.stringify(r.arts)==='["Light Body Art"]'&&r.artCost,'a manual in the pack is studied as an art that costs 1 mana less');
 ok(r.best>0&&r.round[0]>r.round[1],'the best technique counts in the Party check: '+r.round.join(' vs '));
 ok(r.aura,'Sword Aura needs a weapon form');
-ok(/Peak Master/.test(r.box)&&/Light Body Art/.test(r.box)&&/Sect/.test(r.box)&&/Epithet/.test(r.box)&&/Pills/.test(r.box),'the sheet box shows rank, arts, sect, epithet and pills');
+ok(/Profound/.test(r.box)&&/Light Body Art/.test(r.box)&&/Sect/.test(r.box)&&/Epithet/.test(r.box)&&/Pills/.test(r.box),'the sheet box shows rank, arts, sect, epithet and pills');
 ok(r.pills===1&&r.devHalves&&r.devLeft===1&&r.calmed,'pills are refined from an organ; qi deviation halves mana, eases on long rests, and a Calming Pill settles it');
-ok(r.title&&r.title.length>3,'a suggested epithet: '+r.title);ok(/Peak Master martial artist of Flowing River/.test(r.npc||''),'an enemy Fighter cultivates: '+r.npc);
+ok(r.title&&r.title.length>3,'a suggested epithet: '+r.title);ok(/Profound martial artist of Flowing River/.test(r.npc||''),'an enemy Fighter cultivates: '+r.npc);
 // the breakthrough window
 const br=await p.evaluate(()=>{const c=PARTY[0];c.level=61;c.cult.realm=4;c.cult.pills=[{t:'Breakthrough Pill',b:6}];cultBreakOpen('m');const has=!!document.getElementById('cbk-adv');document.getElementById('cbk-p').checked=true;cultBreak('m');return {has,realm:c.cult.realm,dev:c.cult.dev||0,pills:c.cult.pills.length}});
 ok(br.has&&br.pills===0&&(br.realm===5||br.dev>=0),'the breakthrough window takes a pill and rolls: realm '+br.realm+', deviation '+br.dev);
@@ -37,5 +37,5 @@ ok(cl.manuals&&cl.sects&&!cl.err,'the Classes page lists manuals and sects '+(cl
 // the Archives bookcase
 await p.goto('file://'+path.resolve(process.argv[2],'library.html'));await p.waitForTimeout(2500);
 const lb=await p.evaluate(()=>{const S=libShelves(),M=S.find(s=>s.k==='central');return {books:M&&M.books.map(b=>b.n),classes:S.find(s=>s.k==='classes').books.some(b=>b.k==='cultivation'),hall:document.querySelector('.lib-arch').textContent}});
-ok(lb.books&&lb.books.length===12&&lb.books.includes('Manuals')&&!lb.classes,'the Central Archives wing holds Martial Cultivation in 12 books: '+lb.books);ok(!/new continent/i.test(lb.hall),'the hall no longer gives the Archives a place in the world');
+ok(lb.books&&lb.books.length===14&&lb.books.includes('Manuals')&&lb.books.includes('Mana Cores')&&!lb.classes,'the Central Archives wing holds Martial Cultivation in 14 books (with the ranks and the mana cores): '+lb.books);ok(!/new continent/i.test(lb.hall),'the hall no longer gives the Archives a place in the world');
 ok(!errs.length,'no errors '+errs.join('|'));console.log(bad?bad+' FAILED':'ALL PASSED');await b.close()})();

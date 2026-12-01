@@ -1385,3 +1385,8 @@ body{font-size:calc(15px * var(--ts))}
 /* a written page in a book (a section of Lore, the Rules, ...): ink on parchment, whatever the site's theme */
 .lib-html{font-size:.9rem;line-height:1.55;color:#33281a;overflow-x:auto;margin-top:4px}.lib-html *{color:inherit!important;background-color:transparent!important;border-color:#cdb88d!important;box-shadow:none!important}
 .lib-html a,.lib-html b,.lib-html strong{color:#5b2410!important}.lib-html table{border-collapse:collapse;font-size:.82rem;margin:6px 0}.lib-html th,.lib-html td{border:1px solid #cdb88d;padding:3px 6px;text-align:left}.lib-html p{margin:0 0 8px}.lib-html ul,.lib-html ol{padding-left:20px;margin:0 0 8px}.lib-html summary{cursor:pointer;font-weight:700}
+/* the Jianghu: a rank badge in its core's colour, and the core on a monster's page */
+.jh-rk{background:color-mix(in srgb,var(--rk) 22%,var(--surf));border:1px solid color-mix(in srgb,var(--rk) 70%,var(--line));color:var(--text)}
+.jh-core{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--rk) 55%,var(--line));background:color-mix(in srgb,var(--rk) 10%,var(--surf))}.jh-cb{display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.jh-gem{flex:0 0 28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--rk) 40%,color-mix(in srgb,var(--rk) 50%,#000) 100%);box-shadow:0 0 10px color-mix(in srgb,var(--rk) 70%,transparent)}
+.jh-box{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.jh-abs{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px}.jh-abs label{display:flex;flex-direction:column;gap:2px;font-size:.82rem}.jh-abs .jh-tn{flex-direction:row;align-items:center;gap:6px}

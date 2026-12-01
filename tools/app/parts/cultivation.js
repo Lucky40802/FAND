@@ -11,7 +11,7 @@ const cultRealm=c=>Math.max(1,Math.min(cultReach(c),+((c.cult||{}).realm)||1));
 const cultR=c=>CU().realms[cultRealm(c)-1];
 function cultMax(c){const L=+c.level||1,r=cultRealm(c),f=cultFocus(c),K=c.cult||{};let m=L+abMod(c,'con')*r+(L>=91?L:0);m=Math.floor(m*(f==='inner'?1.25:f==='balanced'?1.1:1))+((K.arts||[]).includes('Basic Breathing Method')?2:0)+murimLinMana(c);if(K.dev)m=Math.floor(m/2);return Math.max(1,m)}
 const cultLeft=c=>Math.max(0,cultMax(c)-(+((c.cult||{}).used)||0));
-const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con');
+const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con')-(typeof jhPen==='function'?jhPen(c):0);
 const cultCap=c=>2*cultRealm(c)+2;
 const cultPart=(k,list)=>(CU()[list]||[]).find(x=>x[0]===k);
 // a technique's cost: form + aspect + each effect
@@ -38,7 +38,7 @@ function cultRulesHTML(){const C=CU();if(!C)return '';const runeLink=n=>{const r
     <div class="cu-parts"><div><h5>Forms</h5><ul class="sh-ul">${C.forms.map(f=>`<li><b>${esc(f[1])}</b> (${f[2]} mana): ${esc(f[3])}</li>`).join('')}</ul></div>
       <div><h5>Aspects</h5><ul class="sh-ul">${C.aspects.map(a=>`<li><b>${esc(a[1])}</b> (${a[2]} mana, ${esc(a[3])}): ${esc(a[4])} <small>Rune: ${runeLink(a[5])}</small></li>`).join('')}</ul></div>
       <div><h5>Effects</h5><ul class="sh-ul">${C.effects.map(e=>`<li><b>${esc(e[1])}</b> (${e[2]} mana${e[4]>1?', up to '+e[4]+'×':''}): ${esc(e[3])}</li>`).join('')}</ul></div></div>
-    <h4>Martial ranks</h4><p>The Murim world ranks a cultivator by realm: ${C.ranks.map((k,i)=>`<b>${esc(k)}</b> (${esc(C.realms[i][0])})`).join(', ')}. Deeds earn an epithet, the name the world gives you.</p>
+    <h4>Martial ranks</h4><p>The martial world ranks every fighter by level, on the same ladder as its beasts: ${typeof JIANGHU!=='undefined'?JIANGHU.ranks.map(r=>`<b>${esc(r[1])}</b> (${r[2]}–${r[3]})`).join(', '):C.ranks.map((k,i)=>`<b>${esc(k)}</b> (${esc(C.realms[i][0])})`).join(', ')}. Deeds earn an epithet, the name the world gives you.</p>
     <h4>Body tempering and focus</h4><ul class="sh-ul">${C.body.map(b=>`<li><b>Level ${b[0]}: ${esc(b[1])}</b>. ${esc(b[2])}</li>`).join('')}</ul><ul class="sh-ul">${C.focus.map(f=>`<li><b>${esc(f[1])}</b>: ${esc(f[2])}</li>`).join('')}</ul>
     <h4>Qi deviation and pills</h4><p>${esc(C.deviation)}</p><ul class="sh-ul">${C.pills.map(p=>`<li><b>${esc(p[0])}</b>: ${esc(p[1])}</li>`).join('')}</ul><p class="note">Pills are refined from an organ or an essence on the sheet; the bonus is 1 + half the material's realm tier (rounded up).</p>
     <h4>Manuals</h4><p>A manual teaches a named art: a ready-made technique that costs 1 mana less, with a gift that lasts while you know it. A cultivator knows one art for each realm reached, beside the techniques they design.</p>
@@ -57,6 +57,7 @@ function cultBoxHTML(c){if(!cultMelee(c)||SHEET_BLANK)return '';const C=CU();
     <div class="cu-mana"><span>Mana <b>${left}</b> / ${max}${left>max?` <small>(+${left-max} from cultivating together)</small>`:''}</span><div class="cu-bar" role="meter" aria-label="Mana" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${left}"><i style="width:${max?Math.min(100,left/max*100):0}%"></i></div>
       <span class="sh-noprint"><button class="btn" type="button" aria-label="Spend 1 mana" onclick="cultSpend('${c.id}',1)">−1</button><button class="btn" type="button" aria-label="Regain 1 mana" onclick="cultSpend('${c.id}',-1)">+1</button><button class="btn" type="button" onclick="cultSpend('${c.id}',-999)" title="As after a long rest">Full</button></span></div>
     ${c.cult.dev?`<div class="cu-dev"><b>Qi deviation.</b> ${esc(CU().deviation)} <small>(${c.cult.dev} long rest${c.cult.dev>1?'s':''} to settle)</small></div>`:''}
+    ${typeof jhBoxHTML==='function'?jhBoxHTML(c):''}
     ${murimTribBoxHTML(c)}
     ${reach>r&&next&&!c.cult.trib?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (seclusion or a mana crystal of the new realm's grade gives advantage, a master adds 1d6, a pill its bonus; fail by 5 or more and your qi deviates). <button class="btn primary" type="button" onclick="cultBreakOpen('${c.id}')">Attempt the breakthrough</button></div>`:''}
     <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCostFor(c,t),dice=cultDice(c,t);return `<div class="cu-t"><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div></div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
@@ -94,7 +95,7 @@ function cubRender(){const el=$('cub');if(!el||!CUB)return;const c=PARTY.find(x=
 //  manuals (named arts that sit beside the techniques you design) and sects, cultivation pills and qi deviation,
 //  qinggong, hidden needles, pressure points and sword aura, DM tools (sects, masters, tournaments) and enemy cultivators
 // ════════════════════════════════════════════════════════════════
-const cultRank=c=>CU().ranks[cultRealm(c)-1]||'';
+const cultRank=c=>{const r=typeof jhRank==='function'&&jhRank(+c.level||1);return r?r[1]:CU().ranks[cultRealm(c)-1]||''};
 const cultFocus=c=>((c&&c.cult&&c.cult.focus)||'balanced');
 function cultBody(c){const L=+c.level||1,B=CU().body,up=((c.cult&&c.cult.arts)||[]).includes('Diamond Body Scripture')?1:0;let i=-1;B.forEach((b,k)=>{if(L>=b[0])i=k});if(i<0)return null;i=Math.min(B.length-1,i+up);return {i,b:B[i]}}
 // AC from the body: outer focus +1 at Iron Body, +2 at Diamond; balanced +1 at Diamond
@@ -148,13 +149,13 @@ function cultBreak(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return
   const d=()=>1+Math.floor(Math.random()*20),a=d(),b=d(),die=adv&&!dis?Math.max(a,b):dis&&!adv?Math.min(a,b):a,save=(+((c.saveB||{}).con)||abMod(c,'con')),m=mst?1+Math.floor(Math.random()*6):0,pb=usePill&&P?P.p.b:0,ex=murimBreakBonus(c),tot=die+save+m+pb+ex.b;delete c.cult.chamber;
   if(usePill&&P)c.cult.pills.splice(P.i,1);openModal();const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save'+(adv?' (advantage)':'')+(m?' + master '+m:'')+(pb?' + pill '+pb:'')+(ex.b?' + '+ex.why:''),t:tot,r:[die],mod:save+m+pb+ex.b});store.set('dicelog',log.slice(0,50));
   if(tot>=next[6]&&murimTribStart(c,r+1,next[6],tot))return;
-  if(tot>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${tot} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}, a ${CU().ranks[r]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet');return}
+  if(tot>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${tot} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}, a ${cultRank(c)} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet');return}
   if(next[6]-tot>=5&&murimDev(c,next[6]-tot>=10?2:1)){cultSave(c);toast(`${tot} against DC ${next[6]}: the qi deviates. Mana halved and disadvantage on Constitution saves until it settles (${c.cult.dev} long rest${c.cult.dev>1?'s':''}).`);return}
   cultSave(c);toast(`${tot} against DC ${next[6]}: the breakthrough fails. Gain a level of exhaustion and try again after the next long rest.`)}
 // an enemy cultivator's feature: rank, realm and two arts at its level (dice ×realm, like the characters')
 function murimFeat(L,R){const C=CU();if(!C||L<5)return null;let r=1;C.realms.forEach((x,i)=>{if(L>=x[1])r=i+1});R=R||Math.random;const pool=C.manuals.filter(m=>m[3]<=r);if(!pool.length)return null;const pick=[];while(pick.length<Math.min(2,pool.length)){const m=pool[Math.floor(R()*pool.length)];if(!pick.includes(m))pick.push(m)}
   const die=C.realms[r-1][3],dm=/^(\d*)d(\d+)$/.exec(die),arts=pick.map(M=>{const n=M[6].filter(k=>k==='power').length,k=(+dm[1]||1)*n*r,f=C.forms.find(x=>x[0]===M[4]),a=C.aspects.find(x=>x[0]===M[5]);return `${M[0]} (${f?f[1]:M[4]}, ${a?a[1]:M[5]}${k?`: +${k}d${dm[2]} ${a?a[3]:''}`:''})`});
-  return ['Martial Cultivation',`A ${C.ranks[r-1]} martial artist of ${C.realms[r-1][0]}, with about ${L+2*r} mana. Arts: ${arts.join('; ')}.`]}
+  return ['Martial Cultivation',`A ${typeof jhRank==='function'&&jhRank(L)?jhRank(L)[1]:C.ranks[r-1]} martial artist of ${C.realms[r-1][0]}, with about ${L+2*r} mana. Arts: ${arts.join('; ')}.`]}
 // ── DM tools: a sect, a master, a tournament ──
 function murimSect(){const C=CU(),p=a=>a[Math.floor(Math.random()*a.length)],E=C.epithet,side=p(['Orthodox','Orthodox','Unorthodox','Unorthodox','Demonic']);
   const name=p(['Azure','Crimson','Seven','Silent','Iron','Golden','Mist','Thousand','White','Black','Jade','Falling'])+' '+p(['Cloud','Lotus','Peak','River','Crane','Blade','Bell','Pine','Moon','Tiger','Valley','Gate'])+' '+p(side==='Demonic'?['Cult','Cult','Temple']:side==='Unorthodox'?['Clan','Union','Valley','Gang']:['Sect','Sect','Temple','School']);
