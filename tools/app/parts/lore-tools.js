@@ -73,9 +73,10 @@ function rollShop(realm,kind,size,seed,reach){
   const nIm=[0,1,2,3,4][size]||0,open=new Set(REALMS.filter(x=>x.n!==realm&&x.base&&tierStage(x.tier)<=(reach||1)).map(x=>x.n)),imG=Math.max(1,maxG-2);
   const imports=nIm&&open.size?pick(MATS.filter(m=>open.has(m.realm)&&m.price&&m.g<=imG&&K.cats.includes(matCode(m))&&(K.harvest||(!m.gen&&m.org!=='Creature'))&&!(m.tier>=8)),nIm)
     .sort((a,b)=>(REALM[a.realm].tier-REALM[b.realm].tier)||a.g-b.g||byName(a,b)).map(m=>({m,q:1+Math.floor(R()*2),price:Math.round(m.price*IMPORT_MARKUP*(0.9+R()*0.2))})):[];
+  const murim=typeof murimShop==='function'?murimShop(realm,kind,size,R):[];
   // ammunition is used up: a bundle costs a quarter of what an item of its level and materials would (everyday bundles keep their list price)
   bps.forEach(x=>{if(x.b.ammo&&x.b.gp==null)x.price=Math.max(1,Math.round(x.price/4))});
-  return {mats,bps,imports};
+  return {mats,bps,imports,murim};
 }
 // Stages (campaign owner's rules): every 20 levels is a stage, up to level 100. Levels 1-20 are a character's original
 // class; at 21 it turns into the class II (Ranger II), at 41 III, at 61 IV, and at 81 V. Each stage opens the next band of
@@ -786,8 +787,8 @@ function renderTools(){
   $('e-go').onclick=roll;roll();
   // Treasure: gold follows the realm's prices and rises 15% a level above the realm's own band; materials are the realm's own,
   // their grade climbing one a level inside the realm's band, as Tower rewards do; items come from Blueprints at or near the level.
-  const loot=()=>{const rn=$('l-realm').value,lv=Math.max(1,Math.min(MAX_LEVEL,+$('l-lv').value||1)),sz=+$('l-size').value,{start,gold,favor,grade,mats,items,val}=rollTreasure(rn,lv,sz);
-    $('l-out').innerHTML=`<div class="mlist"><div class="enc-row" style="padding:8px 12px">${favor?`<b>${fav(favor)}</b> <span class="note" style="margin:0">(the ${esc(rn)} trades in Favor, not coin)</span>`:`<b>${gp(gold)}</b>${localPrice(gold,rn)?` <span class="note" style="margin:0">(${localPrice(gold,rn)})</span>`:''}`}</div>${mats.map(x=>`<div class="enc-row" style="padding:8px 12px">${x.q>1?x.q+' × ':''}${refChip(x.m,esc(x.m.n),'G'+x.m.g)}</div>`).join('')}${items.map(b=>`<div class="enc-row" style="padding:8px 12px">${refChip(b,esc(b.n),b.r)}</div>`).join('')}</div>
+  const loot=()=>{const rn=$('l-realm').value,lv=Math.max(1,Math.min(MAX_LEVEL,+$('l-lv').value||1)),sz=+$('l-size').value,{start,gold,favor,grade,mats,items,murim,val}=rollTreasure(rn,lv,sz);
+    $('l-out').innerHTML=`<div class="mlist"><div class="enc-row" style="padding:8px 12px">${favor?`<b>${fav(favor)}</b> <span class="note" style="margin:0">(the ${esc(rn)} trades in Favor, not coin)</span>`:`<b>${gp(gold)}</b>${localPrice(gold,rn)?` <span class="note" style="margin:0">(${localPrice(gold,rn)})</span>`:''}`}</div>${mats.map(x=>`<div class="enc-row" style="padding:8px 12px">${x.q>1?x.q+' × ':''}${refChip(x.m,esc(x.m.n),'G'+x.m.g)}</div>`).join('')}${items.map(b=>`<div class="enc-row" style="padding:8px 12px">${refChip(b,esc(b.n),b.r)}</div>`).join('')}${(murim||[]).map(n=>`<div class="enc-row" style="padding:8px 12px">${esc(n)}</div>`).join('')}</div>
       <div class="note">${favor?`Plus materials worth ${gp(val)} at list price.`:`About ${gp(val)} in all (materials at list price).`} Grade ${grade} fits level ${lv} in the ${esc(rn)} Realm${lv<start?`, which is above the party (its band starts at level ${start})`:''}.</div>`};
   $('l-go').onclick=loot;['l-realm','l-lv','l-size'].forEach(i=>$(i).addEventListener('change',loot));loot();
   // currency
