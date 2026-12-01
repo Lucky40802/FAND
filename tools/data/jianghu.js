@@ -18,6 +18,37 @@ module.exports = {
     ['The Red Gate', 'the Ten Thousand Mountains', 'The Scripture Vault of the Crimson Heaven Cult', 'The demonic arts, the cult\'s histories and the Crimson Sovereign\'s own commentaries.', 'Mercy. And it is open only to the cult.'],
     ['Saltwell', 'the Western Waste', 'The Caravan Archive', 'Maps, trade ledgers and the roads to the realms beyond the Waste.', 'Martial arts of any kind.']
   ],
+  // the map, drawn by the site from the owner's hand-drawn coastlines (two continents, north up): data/maps/jianghu.jpg.
+  // Positions are % of the picture. regions: [name (as in cultivation.js regions), x, y]; places: [group, name, note, x, y]
+  map: {
+    img: 'img/maps/jianghu.jpg',
+    title: 'Map of the Jianghu',
+    regions: [
+      ['The Northern Steppe', 59.1, 8.5],
+      ['Bell Mountain', 43.6, 17.6],
+      ['The Central Plains', 59.4, 35.2],
+      ['The River Ports', 83.0, 31.1],
+      ['The Eastern Coast', 76.2, 59.5],
+      ['The Western Waste', 43.0, 64.5],
+      ['The Ten Thousand Mountains', 33.6, 82.0],
+      ['The Southern Jungles', 59.6, 79.5]
+    ],
+    labels: [['The Dragon Strait', 68.3, 48.3], ['The Pirate Isles', 91.3, 63.0], ['The Long Lake', 77.0, 22.5]],
+    places: [
+      ['City', 'Hwaseong', 'the Central Plains: the Hall of Accord and its Records', 66.7, 27.8],
+      ['City', 'Bell Mountain', 'the Sutra Tower of Stone Bell Temple', 42.5, 23.1],
+      ['City', 'Blackwater', 'the River Ports: the Drowned Library', 81.7, 40.7],
+      ['City', 'Frostgate', 'the northern pass: House Seol and its Beast Ledgers', 53.2, 15.7],
+      ['City', 'The Red Gate', 'the Ten Thousand Mountains: the Scripture Vault of the Crimson Heaven Cult', 37.3, 83.8],
+      ['City', 'Saltwell', 'the Western Waste: the Caravan Archive', 36.5, 70.4],
+      ['Sect seat', 'Plum Peak', 'Plum Peak Sect', 47.6, 38.9],
+      ['Sect seat', 'Mount Qinglan', 'Soft Water Sect', 69.8, 18.5],
+      ['Sect seat', 'The Southern Summit', 'Southern Summit Sect', 52.4, 43.1],
+      ['Sect seat', 'The Misty Basin', 'Lin Needle Clan', 57.1, 74.1],
+      ['Sect seat', 'Five Venoms Valley', 'Five Venoms Valley', 66.7, 87.0],
+      ['Sect seat', 'The Wolf Banner camps', 'Northern Wolf Clan', 47.6, 6.5]
+    ]
+  },
   librariesText: 'No library in the Jianghu holds everything. Each great city keeps the part of the martial world\'s knowledge it cares about, and guards it. The complete record, every rank, core, sect, manual and master, is the Central Archives: the Archives of this site.',
   // the rank ladder: martial artists and monsters alike. [rank, name, first level, last level, core, core colour, core price in gp, cultivation realm it matches (1-6), what it means]
   ranks: [

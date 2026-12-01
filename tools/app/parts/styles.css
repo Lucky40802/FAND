@@ -1390,3 +1390,8 @@ body{font-size:calc(15px * var(--ts))}
 .jh-core{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--rk) 55%,var(--line));background:color-mix(in srgb,var(--rk) 10%,var(--surf))}.jh-cb{display:flex;flex-direction:column;gap:4px;font-size:.92rem}
 .jh-gem{flex:0 0 28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--rk) 40%,color-mix(in srgb,var(--rk) 50%,#000) 100%);box-shadow:0 0 10px color-mix(in srgb,var(--rk) 70%,transparent)}
 .jh-box{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.jh-abs{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px}.jh-abs label{display:flex;flex-direction:column;gap:2px;font-size:.82rem}.jh-abs .jh-tn{flex-direction:row;align-items:center;gap:6px}
+/* the map of the Jianghu: region names printed on the land, sea names in italics */
+.jh-map img{width:100%;max-width:640px;height:auto;margin:0 auto;border-radius:10px;border:1px solid var(--line);display:block}.jh-map{max-width:640px;margin:0 auto}
+.jh-rl{position:absolute;transform:translate(-50%,-50%);font-family:var(--serif);font-weight:700;font-size:clamp(.62rem,1.9vw,.86rem);letter-spacing:.08em;text-transform:uppercase;color:#3b2612;background:rgba(246,236,210,.82);padding:0 4px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.jh-rl.jh-sea{font-style:italic;text-transform:none;font-weight:400;color:#1f4a5e;letter-spacing:.04em}
+.jh-regs{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.4}

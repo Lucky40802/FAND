@@ -62,3 +62,17 @@ function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>
 // ── hooks: a tale of the Jianghu, with a beast or a master of the continent ──
 function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
   return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
+
+// ── the map of the Jianghu (data/maps/jianghu.jpg, drawn from the owner's coastlines): region names on the land, pins for
+// the library cities and the sect seats, and below it each region's description from Martial Cultivation's regions ──
+function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M||!SITE)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
+  const col=g=>g==='City'?'var(--gold2)':'var(--red)';
+  return `<section class="sec" id="map-jianghu"><div class="sec-h"><h3>${esc(M.title)}</h3><p>The murim continent, east of the old kingdoms, drawn from the campaign owner's coastlines · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
+    <div class="rmap jh-map" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}: two continents, the northern with the Northern Steppe, Bell Mountain, the Central Plains and the River Ports; the southern with the Eastern Coast, the Western Waste, the Ten Thousand Mountains and the Southern Jungles" loading="lazy">
+      ${M.regions.map(([n,x,y])=>`<span class="jh-rl" style="left:${x}%;top:${y}%">${esc(n.replace(/^The /,''))}</span>`).join('')}${M.labels.map(([n,x,y])=>`<span class="jh-rl jh-sea" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join('')}
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%;--pc:${col(g)}"><span>${esc(n)}</span></button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px"><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--gold2)">●</b> City (with a library)</span><span class="chip" style="cursor:default"><b class="rcx" style="--rc:var(--red)">●</b> Sect seat</span><span class="chip" style="cursor:default">Dashed lines: region borders</span></div>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px">
+      <div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n);return `<li><b>${esc(n)}</b>${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>
+      ${['City','Sect seat'].map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${g==='City'?'Cities and their libraries':'Sect seats'}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
+    </div></section>`}
