@@ -3812,7 +3812,7 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
   const groupBooks=(arr,key,label)=>[...new Set(arr().map(key).filter(Boolean))].sort().map(g=>({k:g,n:label?label(g):g,color:libHue(g),items:()=>arr().filter(x=>key(x)===g)}));
   const S=[
     // the Central Archives: the site's archive of the martial arts (Martial Cultivation), a wing of its own
-    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals, sects, body tempering, breakthroughs and pills.',books:C?libMurimBooks(C):[]},
+    {k:'central',n:'The Central Archives',wing:1,d:'The archive of the Murim path: realms and ranks, manuals and sects, lineages, sect life, spirit herbs and beasts, duels and bonds, breakthroughs and tribulations, and the continent itself.',books:C?libMurimBooks(C):[]},
     {k:'lore',n:'Lore and history',d:'The story of Vestige: Infinatas and Inane, the gods, the god wars, the Runes, the Towers.',books:[
       {k:'lore-book',n:'The Lore of Vestige',color:'hsl(260 35% 28%)',per:2,first:1,pages:libWrite('lore',typeof renderLore==='function'&&renderLore,'rule')},
       ...(typeof TOWERS!=='undefined'&&TOWERS.length?[{k:'towers',n:'The Towers',color:'hsl(220 25% 26%)',per:6,first:3,pages:()=>TOWERS.map(w=>[w.name,`${w.realm} Realm · ${w.floors} floors${(w.runes||[]).length?' · Runes: '+w.runes.map(r=>r.n).join(', '):''}. ${w.look||''}`])}]:[])]},
