@@ -2383,8 +2383,12 @@ function libMurimBooks(C){const R=C.realms,B=(k,n,h,pages)=>({k,n,color:`hsl(${h
     B('murim-sects','Sects',0,()=>C.sects.map(x=>[`${x[0]} · ${x[1]}`,`${x[6]} Seat: ${x[2]}. Signature art: ${x[3]}. Entry trial: ${x[4]} Rival: ${x[5]}.`])),
     B('murim-body','Body and Breath',120,()=>C.body.map(b=>[`${b[1]} (level ${b[0]})`,b[2]]).concat(C.focus.map(f=>['Focus: '+f[1],f[2]]))),
     B('murim-tech','Forms, Aspects and Effects',260,()=>C.forms.map(f=>['Form: '+f[1],`${f[2]} mana. ${f[3]}`]).concat(C.aspects.map(a=>['Aspect: '+a[1],`${a[2]} mana, ${a[3]} damage. ${a[4]}`]),C.effects.map(e=>['Effect: '+e[1],`${e[2]} mana. ${e[3]}`]))),
-    B('murim-break','Breakthroughs and Pills',330,()=>[['Breakthroughs',C.breakthrough],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]]))),
-    B('murim-world','The Murim Continent',160,()=>(C.world||[]).map(o=>[o[0],o[1]]))]}
+    B('murim-break','Breakthroughs and Tribulations',330,()=>[['Breakthroughs',C.breakthrough],['Heavenly tribulations',C.tribulation||''],['Qi deviation',C.deviation]].concat(C.pills.map(p=>[p[0],p[1]])).filter(x=>x[1])),
+    B('murim-lineage','Lineages and Inheritances',290,()=>(C.lineages||[]).map(l=>[l.n,l.how+' '+l.text]).concat(C.inheritance?[['Inheritances','A fallen master\'s legacy waits in places like '+C.inheritance.places.slice(0,4).join(', ')+'. A trial guards it: '+C.inheritance.trials.slice(0,3).join(' ')]]:[])),
+    B('murim-sect','Sect Life',20,()=>(C.sectRanks||[]).map(r=>[r[0]+' · '+r[1]+' contribution',r[2]]).concat((C.pavilion||[]).length?[['The pavilion',C.pavilion.map(x=>x[0]+' ('+x[1]+')').join(', ')+'.']]:[],(C.quests||[]).map(q=>['Quest: '+q[0],q[1]+' The catch: '+q[3]]))),
+    B('murim-herbs','Spirit Herbs and Beasts',100,()=>(C.herbs||[]).map(h=>[h[0],h[1]+'. '+h[2]]).concat((C.beasts||[]).map(b=>[b[0]+' · '+R[b[1]-1][0],b[2]+'. '+b[3]+' '+b[4]]))),
+    B('murim-duels','Duels, Face and Bonds',350,()=>(C.duels?[['Duels and face',C.duels],['The ladder of face',(C.face||[]).map(f=>(f[0]>0?'+':'')+f[0]+' '+f[1]).join(', ')+'.']]:[]).concat((C.bonds||[]).map(b=>[b[1],b[2]]))),
+    B('murim-world','The Murim Continent',160,()=>(C.regions||[]).map(r=>[r[0],r[1]+' Held by: '+r[2]+'. Rumour: '+r[3]]).concat((C.world||[]).map(o=>[o[0],o[1]]),(C.events||[]).length?[['What the martial world talks about',C.events.join(' ')]]:[]))]}
 // ── traits, searchable: every material's unique trait and every people's traits, by name or by what they do ──
 let TRAIT_IDX=null;
 function traitIdx(){if(TRAIT_IDX)return TRAIT_IDX;const M=new Map();
@@ -6391,7 +6395,7 @@ const abMod=(c,k)=>Math.floor(((+((c.abil||{})[k])||10)-10)/2);
 const cultReach=c=>{const L=+c.level||1;let r=1;CU().realms.forEach((x,i)=>{if(L>=x[1])r=i+1});return r};
 const cultRealm=c=>Math.max(1,Math.min(cultReach(c),+((c.cult||{}).realm)||1));
 const cultR=c=>CU().realms[cultRealm(c)-1];
-function cultMax(c){const L=+c.level||1,r=cultRealm(c),f=cultFocus(c),K=c.cult||{};let m=L+abMod(c,'con')*r+(L>=91?L:0);m=Math.floor(m*(f==='inner'?1.25:f==='balanced'?1.1:1))+((K.arts||[]).includes('Basic Breathing Method')?2:0);if(K.dev)m=Math.floor(m/2);return Math.max(1,m)}
+function cultMax(c){const L=+c.level||1,r=cultRealm(c),f=cultFocus(c),K=c.cult||{};let m=L+abMod(c,'con')*r+(L>=91?L:0);m=Math.floor(m*(f==='inner'?1.25:f==='balanced'?1.1:1))+((K.arts||[]).includes('Basic Breathing Method')?2:0)+murimLinMana(c);if(K.dev)m=Math.floor(m/2);return Math.max(1,m)}
 const cultLeft=c=>Math.max(0,cultMax(c)-(+((c.cult||{}).used)||0));
 const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con');
 const cultCap=c=>2*cultRealm(c)+2;
@@ -6426,31 +6430,33 @@ function cultRulesHTML(){const C=CU();if(!C)return '';const runeLink=n=>{const r
     <h4>Manuals</h4><p>A manual teaches a named art: a ready-made technique that costs 1 mana less, with a gift that lasts while you know it. A cultivator knows one art for each realm reached, beside the techniques they design.</p>
     <div class="tablewrap"><table class="t"><thead><tr><th>Manual</th><th>Rank</th><th>Sect</th><th>Needs</th><th>While known</th></tr></thead><tbody>${C.manuals.map(m=>`<tr><td><b>${esc(m[0])}</b></td><td>${esc(m[1])}</td><td>${esc(m[2]||'—')}</td><td>${esc(C.realms[m[3]-1][0])}</td><td>${esc(m[7])}</td></tr>`).join('')}</tbody></table></div>
     <h4>Sects</h4><div class="tablewrap"><table class="t"><thead><tr><th>Sect</th><th>Side</th><th>Seat</th><th>Signature art</th><th>Entry trial</th><th>Rival</th></tr></thead><tbody>${C.sects.map(x=>`<tr><td><b>${esc(x[0])}</b><br><small>${esc(x[6])}</small></td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td></tr>`).join('')}</tbody></table></div>
+    ${murimRulesHTML()}
     ${C.world?`<h4>What the Murim continent offers</h4><ul class="sh-ul">${C.world.map(o=>`<li><b>${esc(o[0])}</b>. ${esc(o[1])}</li>`).join('')}</ul>`:''}
     ${C.archives?`<p class="note">${esc(C.archives.text)} <a href="${pageUrl('library')}" data-go="library">Open the Central Archives</a>.</p>`:''}
     <h4>Features of the path</h4><ul class="sh-ul">${C.features.map(f=>`<li><b>Level ${f[0]}: ${esc(f[1])}</b>. ${esc(f[2])}</li>`).join('')}</ul>
-    <p class="note">On a character sheet of one of these classes, the FAND page has a Martial Cultivation box: turn the path on there, build techniques, learn manuals, join a sect, refine pills and spend mana in play.</p>${murimDMHTML()}</details>`}
+    <p class="note">On a character sheet of one of these classes, the FAND page has a Martial Cultivation box: turn the path on there, build techniques, learn manuals, join a sect, refine pills and spend mana in play.</p>${murimDMHTML()}${murimDM2HTML()}</details>`}
 // ── the box on the sheet ──
 function cultBoxHTML(c){if(!cultMelee(c)||SHEET_BLANK)return '';const C=CU();
   if(!cultOn(c))return `<div class="sh-box cu-box sh-noprint"><div class="sh-row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>Martial Cultivation</b><span class="note" style="margin:0;flex:1">Gather mana in the body and spend it on techniques you design. Open to ${esc(C.classes.join(', '))}. Its books are in ${esc(C.archives?C.archives.name:'the Archives')}.</span><button class="btn" type="button" onclick="cultStart('${c.id}')">Walk the path</button><a class="btn" href="${pageUrl('classes')}#cultivation" onclick="store.set('clsfocus','cultivation')">Rules</a></div></div>`;
   const R=cultR(c),r=cultRealm(c),reach=cultReach(c),max=cultMax(c),left=cultLeft(c),T=(c.cult.tech||[]),next=C.realms[r];
   return `<div class="sh-box cu-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Martial Cultivation</b><span class="b gold">${esc(R[0])}</span><span class="b">${esc(cultRank(c))}</span>${c.cult.title?`<i class="cu-ep">“${esc(c.cult.title)}”</i>`:''}<small class="note" style="margin:0">realm ${r} · power die ${esc(R[3])} × ${r} · up to ${R[4]} effects · ${T.length} of ${R[5]} techniques · save DC ${cultDC(c)}</small></div>
-    <div class="cu-mana"><span>Mana <b>${left}</b> / ${max}</span><div class="cu-bar" role="meter" aria-label="Mana" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${left}"><i style="width:${max?left/max*100:0}%"></i></div>
+    <div class="cu-mana"><span>Mana <b>${left}</b> / ${max}${left>max?` <small>(+${left-max} from cultivating together)</small>`:''}</span><div class="cu-bar" role="meter" aria-label="Mana" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${left}"><i style="width:${max?Math.min(100,left/max*100):0}%"></i></div>
       <span class="sh-noprint"><button class="btn" type="button" aria-label="Spend 1 mana" onclick="cultSpend('${c.id}',1)">−1</button><button class="btn" type="button" aria-label="Regain 1 mana" onclick="cultSpend('${c.id}',-1)">+1</button><button class="btn" type="button" onclick="cultSpend('${c.id}',-999)" title="As after a long rest">Full</button></span></div>
     ${c.cult.dev?`<div class="cu-dev"><b>Qi deviation.</b> ${esc(CU().deviation)} <small>(${c.cult.dev} long rest${c.cult.dev>1?'s':''} to settle)</small></div>`:''}
-    ${reach>r&&next?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (seclusion or a mana crystal of the new realm's grade gives advantage, a master adds 1d6, a pill its bonus; fail by 5 or more and your qi deviates). <button class="btn primary" type="button" onclick="cultBreakOpen('${c.id}')">Attempt the breakthrough</button></div>`:''}
+    ${murimTribBoxHTML(c)}
+    ${reach>r&&next&&!c.cult.trib?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (seclusion or a mana crystal of the new realm's grade gives advantage, a master adds 1d6, a pill its bonus; fail by 5 or more and your qi deviates). <button class="btn primary" type="button" onclick="cultBreakOpen('${c.id}')">Attempt the breakthrough</button></div>`:''}
     <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCostFor(c,t),dice=cultDice(c,t);return `<div class="cu-t"><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div></div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
     ${cultMoreHTML(c)}
     <div class="sh-noprint" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${T.length<R[5]?`<button class="btn" type="button" onclick="cultBuild('${c.id}')">＋ New technique</button>`:`<span class="note" style="margin:0">${esc(R[0])} holds ${R[5]} techniques; swap one at the end of a long rest.</span>`}<button class="btn" type="button" onclick="cultStop('${c.id}')">Leave the path</button></div></div>`}
 function cultSave(c){saveParty();if(TAB==='sheet')renderSheet()}
 function cultStart(id){const c=PARTY.find(x=>x.id===id);if(!c||!clCanEdit(c))return;c.cult=Object.assign({realm:1,used:0,tech:[]},c.cult||{},{on:true});cultSave(c);toast(`${c.name||'They'} walk${c.name?'s':''} the path: ${cultMax(c)} mana. Design a first technique.`)}
 function cultStop(id){const c=PARTY.find(x=>x.id===id);if(!c||!confirm(`Leave the path? ${c.name||'Their'} techniques are kept, in case they return.`))return;const was=JSON.stringify(c.cult);c.cult.on=false;cultSave(c);undoToast('Left the path',()=>{c.cult=JSON.parse(was);cultSave(c)})}
-function cultSpend(id,n){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;c.cult.used=Math.max(0,Math.min(cultMax(c),(+c.cult.used||0)+n));cultSave(c)}
+function cultSpend(id,n){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const u=+c.cult.used||0;c.cult.used=Math.max(Math.min(0,u),Math.min(cultMax(c),u+n));cultSave(c)}
 function cultUse(id,i,art){const c=PARTY.find(x=>x.id===id),t=c&&c.cult&&(art?cultArtTech((c.cult.arts||[])[i]):c.cult.tech[i]);if(!t)return;const cost=cultCostFor(c,t);if(cultLeft(c)<cost){toast(`Not enough mana: ${t.name} costs ${cost}, ${cultLeft(c)} left`);return}
   const snap=JSON.stringify(c.cult);c.cult.used=(+c.cult.used||0)+cost;cultSave(c);const dice=cultDice(c,t),fx=t.fx||[],save=['sweep'].includes(t.form)||fx.some(k=>['prone','disarm','stun'].includes(k));
   if(dice)rollShow(dice,t.name);undoToast(`${t.name}: ${cost} mana spent, ${cultLeft(c)} left${save?` · save DC ${cultDC(c)}`:''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
 // rests: half the pool back on a short rest, all of it on a long rest
-function cultRest(c,kind){if(!cultOn(c))return;if(kind==='long'&&c.cult.dev){c.cult.dev--;if(c.cult.dev<=0)delete c.cult.dev}const max=cultMax(c);c.cult.used=kind==='long'?0:Math.max(0,(+c.cult.used||0)-Math.ceil(max/2))}
+function cultRest(c,kind){if(!cultOn(c))return;if(kind==='long'&&c.cult.dev){c.cult.dev--;if(c.cult.dev<=0)delete c.cult.dev}const max=cultMax(c);c.cult.used=kind==='long'?-murimDualExtra(c):Math.max(Math.min(0,+c.cult.used||0),(+c.cult.used||0)-Math.ceil(max/2))}
 // ── the technique builder ──
 var CUB=null;
 function cultBuild(id,i){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const t=i!=null?c.cult.tech[i]:null;CUB={id,i:i!=null?i:null,t:JSON.parse(JSON.stringify(t||{name:'',form:'strike',aspect:'flame',fx:['power']}))};openModal('<div id="cub"></div>');cubRender()}
@@ -6478,11 +6484,11 @@ const cultRank=c=>CU().ranks[cultRealm(c)-1]||'';
 const cultFocus=c=>((c&&c.cult&&c.cult.focus)||'balanced');
 function cultBody(c){const L=+c.level||1,B=CU().body,up=((c.cult&&c.cult.arts)||[]).includes('Diamond Body Scripture')?1:0;let i=-1;B.forEach((b,k)=>{if(L>=b[0])i=k});if(i<0)return null;i=Math.min(B.length-1,i+up);return {i,b:B[i]}}
 // AC from the body: outer focus +1 at Iron Body, +2 at Diamond; balanced +1 at Diamond
-function cultAC(c){if(!cultOn(c))return 0;const B=cultBody(c),f=cultFocus(c);if(!B)return 0;return f==='outer'?(B.i>=3?2:B.i>=1?1:0):f==='balanced'?(B.i>=3?1:0):0}
+function cultAC(c){if(!cultOn(c))return 0;const B=cultBody(c),f=cultFocus(c),L=murimLin(c),la=L&&L.ac||0;if(!B)return la;return la+(f==='outer'?(B.i>=3?2:B.i>=1?1:0):f==='balanced'?(B.i>=3?1:0):0)}
 const cultManual=n=>(CU().manuals||[]).find(m=>m[0]===n);
 const cultArtTech=n=>{const M=cultManual(n);return M?{name:M[0],form:M[4],aspect:M[5],fx:M[6].slice(),art:true}:null};
 // a technique's mana: an art learnt from a manual costs 1 less, and so does everything for an inner focus from Jade Body
-function cultCostFor(c,t){const B=cultBody(c);return Math.max(1,cultCost(t)-(t.art?1:0)-(cultFocus(c)==='inner'&&B&&B.i>=2?1:0))}
+function cultCostFor(c,t){const B=cultBody(c),L=murimLin(c);return Math.max(1,cultCost(t)-(t.art?1:0)-(cultFocus(c)==='inner'&&B&&B.i>=2?1:0)-(L&&(L.aspect===t.aspect||L.aspect2===t.aspect)?1:0))}
 const cultArtsMax=c=>cultRealm(c);
 // the strongest round a technique adds (the Party check counts one a turn while there is mana)
 function cultBest(c){if(!cultOn(c)||cultLeft(c)<1)return 0;const T=(c.cult.tech||[]).concat((c.cult.arts||[]).map(cultArtTech).filter(Boolean));let best=0;
@@ -6500,17 +6506,18 @@ function cultMoreHTML(c){const C=CU(),K=c.cult,B=cultBody(c),dm=dmUnlocked(),art
       <label class="note">Focus<select class="sel" onchange="cultSet('${c.id}','focus',this.value)">${C.focus.map(f=>opt(f[0],cultFocus(c),f[1])).join('')}</select><small>${esc((C.focus.find(f=>f[0]===cultFocus(c))||[])[2]||'')}</small></label>
       <div class="note"><b>Body:</b> ${B?`${esc(B.b[1])}. ${esc(B.b[2])}`:'Tempering begins at level 5 (Bronze Body).'}${cultAC(c)?` <b>+${cultAC(c)} AC</b> (counted on the sheet).`:''}</div>
       <label class="note">Sect<select class="sel" onchange="cultSet('${c.id}','sect',this.value)"><option value="">No sect (a wandering cultivator)</option>${C.sects.map(x=>opt(x[0],K.sect,x[0]+' · '+x[1])).join('')}</select>${sect?`<small>${esc(sect[6])} Signature art: ${esc(sect[3])}. Rival: ${esc(sect[5])}.</small>`:''}</label>
-      ${sect?`<label class="note">Standing<select class="sel" onchange="cultSet('${c.id}','standing',+this.value)"${dm?'':' disabled'}>${[-3,-2,-1,0,1,2,3].map(v=>`<option value="${v}"${(+K.standing||0)===v?' selected':''}>${['Enemy','Disgraced','Doubted','Outer disciple','Inner disciple','Core disciple','Elder'][v+3]}</option>`).join('')}</select><small>${dm?'The DM sets it.':'Set by the DM.'}</small></label>`:''}
+      ${murimSectHTML(c)}
       <label class="note">Epithet<span style="display:flex;gap:4px"><input class="sel" maxlength="60" value="${esc(K.title||'')}" placeholder="What the world calls you" onchange="cultSet('${c.id}','title',this.value)"><button class="btn" type="button" onclick="cultSet('${c.id}','title',cultEpithet())" title="Suggest one">Suggest</button></span></label>
     </div>
     <div class="cu-row"><b>Pills</b> ${(K.pills||[]).map((x,i)=>`<button type="button" class="chip" onclick="cultPill('${c.id}',${i})" title="${esc((C.pills.find(p=>p[0]===x.t)||[])[1]||'')}">💊 ${esc(x.t)} +${x.b}</button>`).join('')||'<small class="note" style="margin:0">none</small>'}
-      <span class="sh-noprint" style="display:inline-flex;gap:4px;flex-wrap:wrap"><select class="sel" aria-label="Pill" id="cu-pt-${c.id}">${C.pills.map(p=>opt(p[0],'',p[0])).join('')}</select><select class="sel" aria-label="Refine from" id="cu-pm-${c.id}"><option value="">Refine from an organ or essence…</option>${(c.inv||[]).map(([n,q])=>({m:findMat(n),q})).filter(x=>x.m&&['L','E'].includes(matCode(x.m))).map(x=>`<option value="${esc(x.m.n)}">${esc(x.m.n)} · ${esc(x.m.realm)} (+${cultPillB(x.m)})</option>`).join('')}</select><button class="btn" type="button" onclick="cultRefine('${c.id}')">Refine</button></span></div>
+      <span class="sh-noprint" style="display:inline-flex;gap:4px;flex-wrap:wrap"><select class="sel" aria-label="Pill" id="cu-pt-${c.id}">${C.pills.map(p=>opt(p[0],'',p[0])).join('')}</select><select class="sel" aria-label="Refine from" id="cu-pm-${c.id}"><option value="">Refine from an organ, essence or herb…</option>${murimHerbsHeld(c).map(h=>`<option value="${esc(h.n)}">${esc(h.n)} (+${h.b})</option>`).join('')}${(c.inv||[]).map(([n,q])=>({m:findMat(n),q})).filter(x=>x.m&&['L','E'].includes(matCode(x.m))).map(x=>`<option value="${esc(x.m.n)}">${esc(x.m.n)} · ${esc(x.m.realm)} (+${cultPillB(x.m)})</option>`).join('')}</select><button class="btn" type="button" onclick="cultRefine('${c.id}')">Refine</button></span></div>
+    ${murimMoreHTML(c)}
   </div>`}
 const cultPillB=m=>1+Math.ceil(((REALM[m.realm]||{tier:1}).tier)/2);
 function cultSet(id,k,v){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;if(k==='standing'&&!dmUnlocked())return;if(v===''||v==null)delete c.cult[k];else c.cult[k]=k==='title'?String(v).slice(0,60):v;cultSave(c)}
 function cultStudy(id,n){const c=PARTY.find(x=>x.id===id),M=cultManual(n);if(!c||!M||!cultOn(c))return;if(M[3]>cultRealm(c)){toast(n+' needs '+CU().realms[M[3]-1][0]);return}
   if(!cultManualsHeld(c).includes(n)&&!dmUnlocked()){toast('The manual must be in your pack');return}c.cult.arts=(c.cult.arts||[]).filter(x=>x!==n).concat(n);cultSave(c);toast(`${c.name||'They'} learn${c.name?'s':''} the ${n} (${M[1]})`)}
-function cultRefine(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const t=($('cu-pt-'+id)||{}).value,n=($('cu-pm-'+id)||{}).value,m=n&&findMat(n);if(!m){toast('Choose an organ or essence to refine');return}
+function cultRefine(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const t=($('cu-pt-'+id)||{}).value,n=($('cu-pm-'+id)||{}).value,h=n&&murimHerbsHeld(c).find(x=>x.n===n);if(h){murimUse(c,n);c.cult.pills=(c.cult.pills||[]).concat({t,b:h.b});cultSave(c);toast(`${t} +${h.b} refined from the ${h.name}`);return}const m=n&&findMat(n);if(!m){toast('Choose an organ or essence to refine');return}
   const r=(c.inv||[]).find(z=>lc(z[0])===lc(n));if(r){r[1]=(+r[1]||0)-1;if(r[1]<=0)c.inv=c.inv.filter(z=>z!==r)}c.cult.pills=(c.cult.pills||[]).concat({t,b:cultPillB(m)});cultSave(c);toast(`${t} +${cultPillB(m)} refined from the ${n}`)}
 function cultPill(id,i){const c=PARTY.find(x=>x.id===id),p=c&&(c.cult.pills||[])[i];if(!p)return;if(p.t==='Breakthrough Pill'){toast('A Breakthrough Pill is taken in the breakthrough window');return}
   if(p.t==='Calming Pill'){if(!c.cult.dev){toast('No qi deviation to settle');return}delete c.cult.dev}else if(p.t==='Restoring Pill'){c.cult.used=Math.max(0,(+c.cult.used||0)-p.b*cultRealm(c))}
@@ -6518,16 +6525,17 @@ function cultPill(id,i){const c=PARTY.find(x=>x.id===id),p=c&&(c.cult.pills||[])
 // the breakthrough: seclusion or a crystal (advantage), a master (+1d6), a pill; failing by 5 or more deviates the qi
 function cultBreakOpen(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const r=cultRealm(c),next=CU().realms[r];if(!next||cultReach(c)<=r)return;const P=(c.cult.pills||[]).map((p,i)=>({p,i})).filter(x=>x.p.t==='Breakthrough Pill').sort((a,b)=>b.p.b-a.p.b);
   openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">Breakthrough to ${esc(next[0])}</h3><p class="note" style="margin:0 0 8px">A Constitution save against DC ${next[6]}${c.cult.dev?', with disadvantage (qi deviation)':''}. Fail by 5 or more and the qi deviates.</p>
-    <label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-adv"> Closed-door seclusion, or a mana crystal of the new realm's grade (advantage)</label>
+    <label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-adv"${c.cult.chamber?' checked':''}> Closed-door seclusion, or a mana crystal of the new realm's grade (advantage)</label>
     <label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-m"> A master guides it (+1d6)</label>
-    <label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-p"${P.length?'':' disabled'}> Take a Breakthrough Pill${P.length?` (+${P[0].p.b})`:' (none)'}</label>
+    <label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-p"${P.length?'':' disabled'}> Take a Breakthrough Pill${P.length?` (+${P[0].p.b})`:' (none)'}</label>${murimBreakExtraHTML(c)}
     <div style="margin-top:10px"><button class="btn primary" type="button" onclick="cultBreak('${c.id}')">Meditate and break through</button></div>`)}
 function cultBreak(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const r=cultRealm(c),next=CU().realms[r];if(!next||cultReach(c)<=r)return;
   const adv=!!($('cbk-adv')||{}).checked,mst=!!($('cbk-m')||{}).checked,usePill=!!($('cbk-p')||{}).checked,dis=!!c.cult.dev,P=(c.cult.pills||[]).map((p,i)=>({p,i})).filter(x=>x.p.t==='Breakthrough Pill').sort((a,b)=>b.p.b-a.p.b)[0];
-  const d=()=>1+Math.floor(Math.random()*20),a=d(),b=d(),die=adv&&!dis?Math.max(a,b):dis&&!adv?Math.min(a,b):a,save=(+((c.saveB||{}).con)||abMod(c,'con')),m=mst?1+Math.floor(Math.random()*6):0,pb=usePill&&P?P.p.b:0,tot=die+save+m+pb;
-  if(usePill&&P)c.cult.pills.splice(P.i,1);openModal();const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save'+(adv?' (advantage)':'')+(m?' + master '+m:'')+(pb?' + pill '+pb:''),t:tot,r:[die],mod:save+m+pb});store.set('dicelog',log.slice(0,50));
+  const d=()=>1+Math.floor(Math.random()*20),a=d(),b=d(),die=adv&&!dis?Math.max(a,b):dis&&!adv?Math.min(a,b):a,save=(+((c.saveB||{}).con)||abMod(c,'con')),m=mst?1+Math.floor(Math.random()*6):0,pb=usePill&&P?P.p.b:0,ex=murimBreakBonus(c),tot=die+save+m+pb+ex.b;delete c.cult.chamber;
+  if(usePill&&P)c.cult.pills.splice(P.i,1);openModal();const log=store.get('dicelog',[]);log.unshift({e:'Breakthrough to '+next[0]+' · Con save'+(adv?' (advantage)':'')+(m?' + master '+m:'')+(pb?' + pill '+pb:'')+(ex.b?' + '+ex.why:''),t:tot,r:[die],mod:save+m+pb+ex.b});store.set('dicelog',log.slice(0,50));
+  if(tot>=next[6]&&murimTribStart(c,r+1,next[6],tot))return;
   if(tot>=next[6]){c.cult.realm=r+1;cultSave(c);toast(`Breakthrough! ${tot} against DC ${next[6]}: ${c.name||'They'} reach${c.name?'es':''} ${next[0]}, a ${CU().ranks[r]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} broke through to ${next[0]}`,'sheet');return}
-  if(next[6]-tot>=5){c.cult.dev=next[6]-tot>=10?2:1;cultSave(c);toast(`${tot} against DC ${next[6]}: the qi deviates. Mana halved and disadvantage on Constitution saves until it settles (${c.cult.dev} long rest${c.cult.dev>1?'s':''}).`);return}
+  if(next[6]-tot>=5&&murimDev(c,next[6]-tot>=10?2:1)){cultSave(c);toast(`${tot} against DC ${next[6]}: the qi deviates. Mana halved and disadvantage on Constitution saves until it settles (${c.cult.dev} long rest${c.cult.dev>1?'s':''}).`);return}
   cultSave(c);toast(`${tot} against DC ${next[6]}: the breakthrough fails. Gain a level of exhaustion and try again after the next long rest.`)}
 // an enemy cultivator's feature: rank, realm and two arts at its level (dice ×realm, like the characters')
 function murimFeat(L,R){const C=CU();if(!C||L<5)return null;let r=1;C.realms.forEach((x,i)=>{if(L>=x[1])r=i+1});R=R||Math.random;const pool=C.manuals.filter(m=>m[3]<=r);if(!pool.length)return null;const pick=[];while(pick.length<Math.min(2,pool.length)){const m=pool[Math.floor(R()*pool.length)];if(!pick.includes(m))pick.push(m)}
@@ -6552,6 +6560,134 @@ function murimTour(){const names=String(($('mt-names')||{}).value||'').split('\n
   MURIM.tour={names,rounds:[R0]};murimAdvance();murimSave()}
 function murimAdvance(){const T=MURIM.tour,R=T.rounds[T.rounds.length-1];if(!R.every(m=>m.w))return;if(R.length===1){T.champion=R[0].w;return}const W=R.map(m=>m.w),N=[];for(let i=0;i<W.length;i+=2)N.push({a:W[i],b:W[i+1]||null,w:W[i+1]?null:W[i]});T.rounds.push(N);murimAdvance()}
 function murimWin(ri,mi,n){const T=MURIM.tour;if(!T)return;T.rounds=T.rounds.slice(0,ri+1);delete T.champion;T.rounds[ri][mi].w=n;murimAdvance();murimSave()}
+// ════════════════════════════════════════════════════════════════
+//  Murim, part two (campaign owner's request, 2026-12-01): lineages and inheritances, sect life (contribution, ranks, the
+//  pavilion, sect quests), spirit herbs and beasts (herbs refine pills, beast cores are absorbed), duels and face, sworn
+//  siblings and dual cultivation, heavenly tribulations, and the regions and rumours of the Murim continent. Stored on
+//  c.cult: lineage, contrib, face, duels[], bonds[{id,k}], trib{to,dc,wave,waves,log}, chamber, ward, lentR.
+// ════════════════════════════════════════════════════════════════
+const murimLin=c=>{const k=c&&c.cult&&c.cult.lineage;return k?(CU().lineages||[]).find(l=>l.k===k)||null:null};
+const murimLinMana=c=>{const L=murimLin(c),r=cultRealm(c);return L&&L.mana&&r>=2?L.mana*r:0};   // the Ninefold Vessel fills once the meridians open
+const MURIM_AGE=/^Herb: (.+) \(([\d,]+-year)\)$/;
+// herbs and beast cores in the pack: "Herb: Frostvein Lotus (1,000-year)", "Core: Thunder Hawk"
+function murimHerbsHeld(c){const A=CU().herbAges||[];return (c.inv||[]).map(([n])=>{const m=MURIM_AGE.exec(String(n)),a=m&&A.find(x=>x[0]===m[2]);return a?{n:String(n),name:m[1],age:a[0],b:a[1]}:null}).filter(Boolean)}
+function murimCoresHeld(c){return (c.inv||[]).map(([n])=>/^Core: (.+)$/.exec(String(n))).filter(Boolean).map(m=>(CU().beasts||[]).find(b=>b[0]===m[1])).filter(Boolean)}
+function murimUse(c,n){const r=(c.inv||[]).find(z=>lc(z[0])===lc(n));if(!r)return false;r[1]=(+r[1]||0)-1;if(r[1]<=0)c.inv=c.inv.filter(z=>z!==r);return true}
+// ── sect life ──
+const murimContrib=c=>Math.max(0,+((c.cult||{}).contrib)||0);
+function murimSectRank(c){const R=CU().sectRanks||[],v=murimContrib(c);let i=0;R.forEach((r,k)=>{if(v>=r[1])i=k});return i}
+const MURIM_MRANK=['Third-rate','Second-rate','First-rate','Peak','Transcendent','Divine'];
+function murimSectHTML(c){const C=CU(),K=c.cult;if(!K.sect)return '';const R=C.sectRanks,i=murimSectRank(c),nx=R[i+1],dm=dmUnlocked(),v=murimContrib(c);
+  return `<div class="note cu-sect"><b>Sect rank:</b> ${esc(R[i][0])} · ${fmt(v)} contribution${nx?` <small>(${esc(nx[0])} at ${fmt(nx[1])})</small>`:''}<br><small>${esc(R[i][2])}</small>
+    ${dm?`<span class="sh-noprint" style="display:flex;gap:4px;margin-top:4px"><input class="sel" type="number" min="0" style="width:7em" aria-label="Contribution" value="${v}" onchange="cultSet('${c.id}','contrib',Math.max(0,+this.value||0))"><small>The DM awards contribution.</small></span>`:''}
+    <span class="sh-noprint" style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><select class="sel" id="cu-pv-${c.id}" aria-label="The sect's pavilion">${C.pavilion.map((x,k)=>`<option value="${k}"${x[1]>v?' disabled':''}>${esc(x[0])} · ${x[1]}</option>`).join('')}</select><button class="btn" type="button" onclick="murimPavilion('${c.id}')">Exchange</button></span></div>`}
+function murimPavilion(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const C=CU(),P=C.pavilion[+(($('cu-pv-'+id)||{}).value)||0],v=murimContrib(c);if(!P)return;
+  if(P[1]>v){toast(`${P[0]} costs ${P[1]} contribution; ${v} earned`);return}
+  if(P[2]==='manual'){const need=MURIM_MRANK.indexOf(P[3]);if(murimSectRank(c)<need){toast(`${P[3]} manuals open to a ${C.sectRanks[need][0]}`);return}
+    const known=new Set((c.cult.arts||[]).concat(cultManualsHeld(c))),pool=C.manuals.filter(m=>(m[1]===P[3]||(P[3]==='Peak'&&m[1]==='Peak'))&&!known.has(m[0])),own=pool.filter(m=>m[2]===c.cult.sect),M=(own.length?own:pool)[Math.floor(Math.random()*(own.length||pool.length))];
+    if(!M){toast(`No ${P[3]} manual left that ${c.name||'they'} lack${c.name?'s':''}`);return}invAdd(c,'Manual: '+M[0],1,false,true);c.cult.contrib=v-P[1];cultSave(c);toast(`The pavilion gives ${c.name||'them'} the ${M[0]} (${M[1]})`);return}
+  if(P[2]==='pill')c.cult.pills=(c.cult.pills||[]).concat({t:P[3],b:1+cultRealm(c)});else if(P[2]==='chamber')c.cult.chamber=true;
+  c.cult.contrib=v-P[1];cultSave(c);toast(P[2]==='chamber'?'A seclusion chamber is yours: the next breakthrough has advantage':`${P[0]} from the pavilion`)}
+// ── lineage, treasures, face, bonds: the rest of the box ──
+const murimFace=c=>Math.max(-3,Math.min(5,+((c.cult||{}).face)||0));
+const murimFaceName=v=>((CU().face||[]).find(f=>f[0]===v)||[0,''])[1];
+function murimMoreHTML(c){const C=CU(),K=c.cult,dm=dmUnlocked(),L=murimLin(c),H=murimHerbsHeld(c),Co=murimCoresHeld(c),f=murimFace(c),B=(K.bonds||[]).map(b=>({b,p:PARTY.find(x=>x.id===b.id)})).filter(x=>x.p);
+  const others=PARTY.filter(x=>x.id!==c.id&&cultOn(x)&&!B.some(y=>y.p.id===x.id));
+  return `<div class="cu-grid cu-murim">
+    <div class="note"><b>Lineage:</b> ${L?`${esc(L.n)}. ${esc(L.text)}`:'None known.'}${dm?`<select class="sel sh-noprint" aria-label="Lineage" onchange="cultSet('${c.id}','lineage',this.value)"><option value="">No lineage</option>${C.lineages.map(l=>`<option value="${l.k}"${L&&L.k===l.k?' selected':''}>${esc(l.n)}</option>`).join('')}</select><small>The DM grants a lineage.</small>`:''}</div>
+    <div class="note"><b>Face:</b> ${f>0?'+':''}${f} · ${esc(murimFaceName(f))} <button class="btn sh-noprint" type="button" onclick="murimDuelOpen('${c.id}')">Record a duel</button>${(K.duels||[]).length?`<br><small>${K.duels.slice(0,3).map(d=>`${esc(d.res)} against ${esc(d.o||'someone')} (${d.d>0?'+':''}${d.d})`).join(' · ')}</small>`:''}</div>
+    <div class="note"><b>Treasures:</b> ${H.map(h=>`<span class="chip" title="${esc(((C.herbs.find(x=>x[0]===h.name)||[])[2])||'')}">${esc(h.name)} <small>${esc(h.age)} · +${h.b}</small></span>`).join('')}${Co.map(b=>`<button type="button" class="chip" title="${esc(b[4])}" onclick="murimCore('${c.id}',${esc(JSON.stringify(b[0]))})">Absorb: ${esc(b[0])} core</button>`).join('')}${H.length||Co.length?'':'<small>Spirit herbs and beast cores in the pack show here (herbs refine pills).</small>'}</div>
+    <div class="note"><b>Bonds:</b> ${B.map(({b,p})=>`<span class="chip">${esc(b.k==='dual'?'Dual cultivation':'Sworn sibling')}: ${esc(p.name||'?')}${b.k==='sworn'?` <button type="button" class="btn sh-noprint" onclick="murimGive('${c.id}','${p.id}')" title="Give up to your realm in mana">Give mana</button>`:''}<button type="button" class="btn sh-noprint" aria-label="End the bond" onclick="murimUnbond('${c.id}','${p.id}')">×</button></span>`).join('')||'<small>none</small>'}
+      ${others.length?`<span class="sh-noprint" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><select class="sel" id="cu-bp-${c.id}" aria-label="Who">${others.map(x=>`<option value="${x.id}">${esc(x.name||'?')}</option>`).join('')}</select><select class="sel" id="cu-bk-${c.id}" aria-label="Bond">${C.bonds.map(b=>`<option value="${b[0]}">${esc(b[1])}</option>`).join('')}</select><button class="btn" type="button" onclick="murimBond('${c.id}')">Bind</button></span>`:''}</div>
+  </div>`}
+function murimCore(id,name){const c=PARTY.find(x=>x.id===id),C=CU(),i=C.beasts.findIndex(b=>b[0]===name);if(!c||i<0||!cultOn(c))return;if(!murimUse(c,'Core: '+name))return;const r=cultRealm(c),K=c.cult,u=+K.used||0;let msg=C.beasts[i][4];
+  if(i===0)K.used=Math.max(Math.min(0,u),u-2*r);else if(i===3)K.pills=(K.pills||[]).concat({t:'Restoring Pill',b:3});else if(i===6)K.pills=(K.pills||[]).concat({t:'Breakthrough Pill',b:5});else if([2,4,8].includes(i))K.chamber=true;else if(i===9)K.ward=1;
+  cultSave(c);toast('Absorbed: '+msg)}
+function murimDuelOpen(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const C=CU();
+  openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">A duel</h3><p class="note" style="margin:0 0 8px">${esc(C.duels)}</p>
+    <div class="cu-grid"><label class="note">Opponent<input class="sel" id="md-o" maxlength="60" placeholder="Their name"></label>
+    <label class="note">Their rank<select class="sel" id="md-r">${C.ranks.map((k,i)=>`<option value="${i}"${i===cultRealm(c)-1?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
+    <label class="note">Terms<select class="sel" id="md-t">${['To first blood','Until one yields','To the death'].map(t=>`<option>${t}</option>`).join('')}</select></label>
+    <label class="note">Result<select class="sel" id="md-x"><option value="won">Won</option><option value="lost">Lost</option><option value="refused">Refused the challenge</option></select></label></div>
+    <div style="margin-top:10px"><button class="btn primary" type="button" onclick="murimDuel('${c.id}')">Record it</button></div>`)}
+// face from a duel: beat a higher rank +2, an equal +1, a lower rank 0 (two ranks below: -1); lose to a higher rank 0, an
+// equal -1, a lower rank -2; refusing a challenge -1
+function murimDuelFace(mine,theirs,res){const d=theirs-mine;if(res==='refused')return -1;if(res==='won')return d>=1?2:d===0?1:d<=-2?-1:0;return d>=1?0:d===0?-1:-2}
+function murimDuel(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const o=String(($('md-o')||{}).value||'').trim().slice(0,60),r=+(($('md-r')||{}).value)||0,res=($('md-x')||{}).value||'won',t=($('md-t')||{}).value||'',d=murimDuelFace(cultRealm(c)-1,r,res);
+  const K=c.cult,was=murimFace(c);K.face=Math.max(-3,Math.min(5,was+d));K.duels=[{o,r,res,t,d}].concat(K.duels||[]).slice(0,10);openModal();cultSave(c);toast(`${res==='refused'?'Refused':res==='won'?'Won':'Lost'}${o?' against '+o:''}: face ${d>0?'+':''}${d} (${murimFaceName(murimFace(c))})`)}
+function murimBond(id){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===(($('cu-bp-'+id)||{}).value)),k=($('cu-bk-'+id)||{}).value||'sworn';if(!c||!p||!cultOn(c)||!cultOn(p))return;
+  const has=x=>(x.cult.bonds||[]).filter(b=>b.k===k);if(k==='sworn'&&(has(c).length>=3||has(p).length>=3)){toast('Sworn siblings are four at most');return}
+  if(k==='dual'){[c,p].forEach(x=>{(x.cult.bonds||[]).filter(b=>b.k==='dual').forEach(b=>murimUnbond(x.id,b.id,1))})}
+  c.cult.bonds=(c.cult.bonds||[]).filter(b=>b.id!==p.id).concat({id:p.id,k});p.cult.bonds=(p.cult.bonds||[]).filter(b=>b.id!==c.id).concat({id:c.id,k});cultSave(c);
+  toast(k==='dual'?`${c.name} and ${p.name} cultivate together`:`${c.name} and ${p.name} are sworn siblings`)}
+function murimUnbond(id,pid,quiet){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===pid);if(c&&c.cult)c.cult.bonds=(c.cult.bonds||[]).filter(b=>b.id!==pid);if(p&&p.cult)p.cult.bonds=(p.cult.bonds||[]).filter(b=>b.id!==id);if(!quiet&&c)cultSave(c)}
+function murimGive(id,pid){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===pid);if(!c||!p||!cultOn(c)||!cultOn(p))return;const n=Math.min(cultRealm(c),cultLeft(c),Math.max(0,+p.cult.used||0));
+  if(n<1){toast(cultLeft(c)<1?'No mana left to give':`${p.name||'They'} ${p.name?'is':'are'} full`);return}c.cult.used=(+c.cult.used||0)+n;p.cult.used=(+p.cult.used||0)-n;cultSave(c);toast(`${n} mana to ${p.name||'them'} (once per short rest)`)}
+const murimDualOf=c=>{const b=((c.cult||{}).bonds||[]).find(b=>b.k==='dual'),p=b&&PARTY.find(x=>x.id===b.id);return p&&cultOn(p)?p:null};
+const murimDualExtra=c=>murimDualOf(c)?cultRealm(c):0;
+// ── the breakthrough: a lineage's help, a partner's qi, the Clear Heart's quicker settling, and the tribulation ──
+function murimBreakExtraHTML(c){const L=murimLin(c),p=murimDualOf(c),r=cultRealm(c);
+  return `${L&&L.brk?`<p class="note" style="margin:4px 0">${esc(L.n)}: +${L.brk} on the save.</p>`:''}${p&&c.cult.lentR!==r?`<label class="note" style="display:flex;gap:6px"><input type="checkbox" id="cbk-d"> ${esc(p.name||'Your partner')} lends their qi (+${cultRealm(p)}, once a realm)</label>`:''}${r+1>=4?`<p class="note" style="margin:4px 0">From Flowing River on, success calls down a heavenly tribulation of ${r+1-2} waves.</p>`:''}`}
+function murimBreakBonus(c){const L=murimLin(c),p=murimDualOf(c);let b=L&&L.brk||0;const why=[];if(b)why.push(L.n+' '+b);if(p&&($('cbk-d')||{}).checked&&c.cult.lentR!==cultRealm(c)){b+=cultRealm(p);why.push((p.name||'partner')+' '+cultRealm(p));c.cult.lentR=cultRealm(c)}return {b,why:why.join(' + ')}}
+function murimDev(c,n){const L=murimLin(c);if(L&&L.k==='clear')n--;if(n<=0)return false;c.cult.dev=n;return true}
+function murimTribStart(c,to,dc,tot){if(to<4)return false;c.cult.trib={to,dc,wave:0,waves:to-2,log:[`The save: ${tot} against DC ${dc}. The clouds gather.`]};cultSave(c);toast(`${tot} against DC ${dc}: the breakthrough holds, and the heavens answer. A tribulation of ${to-2} waves.`);murimTribOpen(c.id);return true}
+const murimHP=c=>{const max=+c.hpMax||0;return {max,hp:c.hp===''||c.hp==null?max:+c.hp||0}};
+function murimTribBoxHTML(c){const T=c.cult.trib;if(!T)return '';return `<div class="cu-dev cu-trib"><b>Heavenly tribulation.</b> Wave ${T.wave} of ${T.waves} survived on the way to ${esc(CU().realms[T.to-1][0])}. <button class="btn primary sh-noprint" type="button" onclick="murimTribOpen('${c.id}')">Face the next wave</button></div>`}
+function murimTribOpen(id){const c=PARTY.find(x=>x.id===id),T=c&&c.cult&&c.cult.trib;if(!T)return;const H=murimHP(c),L=murimLin(c);
+  openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">Heavenly tribulation: ${esc(CU().realms[T.to-1][0])}</h3><p class="note" style="margin:0 0 8px">${esc(CU().tribulation)}</p>
+    <p><b>Wave ${T.wave+1} of ${T.waves}.</b> Hit points ${H.hp} / ${H.max}${+c.tempHp?` (+${+c.tempHp} temporary)`:''}. Each wave: ${Math.ceil(H.max/4)} lightning damage, a Constitution save DC ${T.dc} halves it${L&&L.trib?`; ${esc(L.n)} adds +${L.trib}`:''}${c.cult.ward?'; the dragon core turns one wave aside':''}.</p>
+    <ol class="sh-ul cu-tlog">${T.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <div style="margin-top:10px"><button class="btn primary" type="button" id="cu-wave" onclick="murimTribWave('${c.id}')">Face wave ${T.wave+1}</button></div>`)}
+function murimTribWave(id){const c=PARTY.find(x=>x.id===id),T=c&&c.cult&&c.cult.trib;if(!T)return;const H=murimHP(c),L=murimLin(c),save=(+((c.saveB||{}).con)||abMod(c,'con'))+(L&&L.trib||0),die=1+Math.floor(Math.random()*20),tot=die+save,ok=tot>=T.dc;
+  let dmg=Math.ceil(Math.max(1,H.max)/4);if(ok)dmg=Math.floor(dmg/2);if(c.cult.ward){dmg=0;delete c.cult.ward}
+  let tmp=+c.tempHp||0;const soak=Math.min(tmp,dmg);if(soak){c.tempHp=tmp-soak}const hp=Math.max(0,H.hp-(dmg-soak));c.hp=hp;T.wave++;
+  T.log.push(`Wave ${T.wave}: save ${tot} (${ok?'halved':'failed'}), ${dmg} lightning damage${soak?` (${soak} on temporary hit points)`:''}; ${hp} hit points left.`);
+  const log=store.get('dicelog',[]);log.unshift({e:'Tribulation wave '+T.wave+' · Con save',t:tot,r:[die],mod:save});store.set('dicelog',log.slice(0,50));
+  if(hp<=0){const to=T.to;delete c.cult.trib;murimDev(c,1);openModal();cultSave(c);toast(`The lightning takes ${c.name||'them'} down: the breakthrough to ${CU().realms[to-1][0]} fails${c.cult.dev?' and the qi deviates':''}.`);return}
+  if(T.wave>=T.waves){const to=T.to;c.cult.realm=to;delete c.cult.trib;openModal();cultSave(c);toast(`The clouds part. ${c.name||'They'} reach${c.name?'es':''} ${CU().realms[to-1][0]}, a ${CU().ranks[to-1]} martial artist.`);if(typeof inboxPush==='function')inboxPush(`${c.name||'A character'} survived the tribulation to ${CU().realms[to-1][0]}`,'sheet');return}
+  saveParty();murimTribOpen(id)}
+// ── the rules, on the Classes page (and in the Central Archives' books) ──
+function murimRulesHTML(){const C=CU();if(!C||!C.lineages)return '';
+  return `<h4>Lineages and inheritances</h4><p>A lineage is in the blood, or the residual will of someone older. A cultivator has one at most, and the DM grants it: at the start, or from an inheritance, a fallen master's cave with a trial at its door.</p><ul class="sh-ul">${C.lineages.map(l=>`<li><b>${esc(l.n)}</b> <small>${esc(l.how)}</small> ${esc(l.text)}</li>`).join('')}</ul>
+    <h4>Sect life</h4><p>A sect pays in contribution: sect quests, duels won in its name, gifts to its treasury. Contribution raises your rank and buys from the sect's pavilion (the sheet's Exchange).</p>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Rank</th><th class="num">Contribution</th><th>What it opens</th></tr></thead><tbody>${C.sectRanks.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td class="num">${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">The pavilion: ${C.pavilion.map(x=>`${esc(x[0])} (${x[1]})`).join(', ')}. A pill from the pavilion has a bonus of 1 + your realm.</p>
+    <h4>Spirit herbs and beasts</h4><p>Herbs refine pills like an organ does, by their age: ${C.herbAges.map(a=>`${esc(a[0])} +${a[1]}`).join(', ')}. In the pack, write a herb as <i>Herb: Frostvein Lotus (1,000-year)</i> and a beast core as <i>Core: Thunder Hawk</i>.</p>
+    <ul class="sh-ul">${C.herbs.map(h=>`<li><b>${esc(h[0])}</b> (${esc(h[1])}): ${esc(h[2])}</li>`).join('')}</ul>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Spirit beast</th><th>Realm</th><th>Where</th><th>In a fight</th><th>Its core</th></tr></thead><tbody>${C.beasts.map(b=>`<tr><td><b>${esc(b[0])}</b></td><td>${esc(C.realms[b[1]-1][0])}</td><td>${esc(b[2])}</td><td>${esc(b[3])}</td><td>${esc(b[4])}</td></tr>`).join('')}</tbody></table></div>
+    <h4>Duels and face</h4><p>${esc(C.duels)}</p><p class="note">Face: ${C.face.map(f=>`${f[0]>0?'+':''}${f[0]} ${esc(f[1])}`).join(' · ')}.</p>
+    <h4>Sworn siblings and dual cultivation</h4><ul class="sh-ul">${C.bonds.map(b=>`<li><b>${esc(b[1])}</b>. ${esc(b[2])}</li>`).join('')}</ul>
+    <h4>Heavenly tribulations</h4><p>${esc(C.tribulation)}</p>
+    <h4>The Murim continent</h4><div class="tablewrap"><table class="t"><thead><tr><th>Region</th><th>The land</th><th>Who holds it</th><th>A rumour</th></tr></thead><tbody>${C.regions.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>`}
+// ── DM tools, part two: an inheritance, a sect quest, a spirit beast, a rumour ──
+function murimPartyRealm(){const R=CU().realms,P=PARTY.filter(c=>c&&c.level);if(!P.length)return 1;const cs=P.filter(cultOn);if(cs.length)return Math.max(...cs.map(cultRealm));
+  const L=Math.round(P.reduce((a,c)=>a+(+c.level||1),0)/P.length);let r=1;R.forEach((x,i)=>{if(L>=x[1])r=i+1});return r}
+const murimPick=a=>a[Math.floor(Math.random()*a.length)];
+function murimHerbRoll(r){const C=CU(),a=C.herbAges[Math.max(0,Math.min(C.herbAges.length-1,Math.floor((r-1)/1.5)))];return 'Herb: '+murimPick(C.herbs)[0]+' ('+a[0]+')'}
+function murimInherit(){const C=CU(),I=C.inheritance,r=murimPartyRealm(),pool=C.manuals.filter(m=>m[3]===Math.min(6,r+1)||m[3]===r);
+  MURIM.inh={place:murimPick(I.places),trial:murimPick(I.trials),master:murimPick(I.masters),manual:(murimPick(pool)||C.manuals[0])[0],herb:murimHerbRoll(r+1),heir:Math.random()<1/3};murimSave2()}
+function murimQuest(){const C=CU(),r=murimPartyRealm(),i=Math.floor(Math.random()*C.quests.length);MURIM.quest={i,r,pts:C.quests[i][2]*r};murimSave2()}
+function murimQuestAward(){const Q=MURIM.quest;if(!Q)return;const who=PARTY.filter(c=>cultOn(c)&&c.cult.sect);if(!who.length){toast('No one in the party belongs to a sect');return}
+  who.forEach(c=>{c.cult.contrib=murimContrib(c)+Q.pts});saveParty();toast(`${Q.pts} contribution each to ${who.map(c=>c.name).join(', ')}`)}
+function murimBeast(){const C=CU(),r=murimPartyRealm(),pool=C.beasts.filter(b=>b[1]<=r),best=pool.filter(b=>b[1]>=r-1),b=murimPick(best.length?best:pool.length?pool:C.beasts);
+  const L=PARTY.length?Math.round(PARTY.reduce((a,c)=>a+(+c.level||1),0)/PARTY.length):r*15,t=Math.max(1,Math.min(11,Math.ceil(L/10)));
+  const mons=(typeof MONSTERS!=='undefined'?MONSTERS:[]).filter(m=>m.sb&&REALM[m.realm]&&REALM[m.realm].tier===t&&/beast|monstrosity|dragon/i.test(String(m.sb.ty||m.grp||''))),mon=mons.length?murimPick(mons).n:'';
+  MURIM.beast={n:b[0],mon,herb:murimHerbRoll(b[1])};murimSave2()}
+function murimEvent(){const C=CU();MURIM.ev={e:murimPick(C.events),reg:murimPick(C.regions)[0]};murimSave2()}
+function murimGiveItem(sel,item){const c=PARTY.find(x=>x.id===(($(sel)||{}).value));if(!c||!item)return;invAdd(c,item,1,false,true);saveParty();toast(`${item.replace(/^\w+: /,'')} to ${c.name||'them'}`)}
+var murimSave2=()=>{store.set('murim',MURIM);const el=$('murim-dm2');if(el)el.outerHTML=murimDM2HTML()};
+function murimDM2HTML(){if(!dmUnlocked()||!CU()||!CU().lineages)return '';const C=CU(),I=MURIM.inh,Q=MURIM.quest,B=MURIM.beast,E=MURIM.ev,bm=B&&B.mon&&typeof MONSTERS!=='undefined'&&MONSTERS.find(m=>m.n===B.mon),Bd=B&&C.beasts.find(x=>x[0]===B.n);
+  const who=id=>PARTY.length?`<select class="sel" id="${id}" aria-label="Give to">${PARTY.map(c=>`<option value="${c.id}">${esc(c.name||'?')}</option>`).join('')}</select>`:'';
+  return `<div class="panel" id="murim-dm2" style="margin-top:12px;border-color:var(--acc)"><h4 style="margin:0 0 8px">Murim tools (DM): inheritances, quests, beasts, rumours</h4>
+    <p class="note" style="margin:0 0 8px">Pitched at the party's realm (${esc(C.realms[murimPartyRealm()-1][0])}).</p>
+    <div class="cu-grid">
+      <div><button class="btn" type="button" onclick="murimInherit()">An inheritance</button>${I?`<div class="note" style="margin:6px 0 0">The legacy of ${esc(I.master)}, in ${esc(I.place)}. <b>Trial:</b> ${esc(I.trial)} <b>Inside:</b> the ${esc(I.manual)} manual, a ${esc(I.herb.replace(/^Herb: /,''))}${I.heir?', and the master\'s residual will (the Heir of a Fallen Master lineage, for whoever claims it)':''}.
+        <span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${who('mi-who')}<button class="btn" type="button" onclick="murimGiveItem('mi-who','Manual: '+MURIM.inh.manual)">Give the manual</button><button class="btn" type="button" onclick="murimGiveItem('mi-who',MURIM.inh.herb)">Give the herb</button></span></div>`:''}</div>
+      <div><button class="btn" type="button" onclick="murimQuest()">A sect quest</button>${Q?`<div class="note" style="margin:6px 0 0"><b>${esc(C.quests[Q.i][0])}.</b> ${esc(C.quests[Q.i][1])} <b>The catch:</b> ${esc(C.quests[Q.i][3])} <b>Reward:</b> ${Q.pts} contribution. <button class="btn" type="button" onclick="murimQuestAward()">Award it to the party's sect members</button></div>`:''}</div>
+      <div><button class="btn" type="button" onclick="murimBeast()">A spirit beast</button>${B&&Bd?`<div class="note" style="margin:6px 0 0"><b>${esc(Bd[0])}</b> (${esc(C.realms[Bd[1]-1][0])}), from ${esc(Bd[2])}. ${esc(Bd[3])} It guards a ${esc(B.herb.replace(/^Herb: /,''))}. ${bm?`Use the stat block of ${typeof refChip==='function'?refChip(bm,esc(bm.n)):esc(bm.n)}, with its core's power.`:''} <b>Its core:</b> ${esc(Bd[4])}
+        <span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${who('mb-who')}<button class="btn" type="button" onclick="murimGiveItem('mb-who','Core: '+MURIM.beast.n)">Give the core</button><button class="btn" type="button" onclick="murimGiveItem('mb-who',MURIM.beast.herb)">Give the herb</button></span></div>`:''}</div>
+      <div><button class="btn" type="button" onclick="murimEvent()">A rumour of the martial world</button>${E?`<div class="note" style="margin:6px 0 0"><b>${esc(E.reg)}:</b> ${esc(E.e)}</div>`:''}</div>
+    </div></div>`}
 // ── Encounters ────────────────────────────────────────────────
 const XP_TH=[null,[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 const DIFFS=['Easy','Medium','Hard','Deadly'];
