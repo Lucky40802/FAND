@@ -42,5 +42,21 @@ module.exports = {
       ['Major mine', 'The Black Glass Seam', 'obsidian, cut by the Gravhorn', 62, 39.5],
       ['Dungeon', 'Cindermaw', 'the old volcano on the south-east cape', 72.5, 84]
     ]
-  }
+  },
+  // the island's true-blooded dragons, added to the Bestiary (Human Realm, land: Dragonfall Island) with their own level, so
+  // their rank is right. Name|CR|Body plan|Level|Description|Habitat|Related (the Bestiary's own dragons of their borderland colours)
+  monsters: `
+Vyrathax, the Cinder Queen|25|dragon|88|The elder of Clan Ashkarr, a true-blooded fire dragon older than the gods' arrival, whose scales glow like coals when she is angry|The Ember Throne, the Burning North|Ancient Red Dragon;Ancient Brass Dragon;Ancient Blue Dragon;Ancient Bronze Dragon
+Durnmolk, the Mountain Who Sleeps|25|dragon|88|The elder of Clan Gravhorn, a true-blooded earth dragon so still that forests have grown on his back between his waking|Stoneheart Hold, the Deep East|Ancient Red Dragon;Ancient Brass Dragon;Ancient Black Dragon;Ancient Copper Dragon
+Oceanth, the Deep Mother|25|dragon|88|The elder of Clan Thalassyr, a true-blooded water dragon who keeps the island's memory in the still water of her tarn|The Mirror Tarn, the Drowned South|Ancient Black Dragon;Ancient Copper Dragon;Ancient White Dragon;Ancient Silver Dragon
+Aelvorin of the Hundred Winds|25|dragon|88|The elder of Clan Aerivane, a true-blooded wind dragon who has never landed in daylight in living memory|The Eyrie, the Open West|Ancient White Dragon;Ancient Silver Dragon;Ancient Blue Dragon;Ancient Bronze Dragon
+Ashkarr Flameguard|17|dragon|50|A true-blooded fire dragon of Clan Ashkarr, who guards the vents and the hot springs of the Burning North|The Burning North|Adult Red Dragon;Adult Brass Dragon;Adult Blue Dragon;Adult Bronze Dragon
+Gravhorn Stonewarden|17|dragon|50|A true-blooded earth dragon of Clan Gravhorn, who keeps the Black Glass Seam and the oaths sealed there|The Deep East|Adult Red Dragon;Adult Brass Dragon;Adult Black Dragon;Adult Copper Dragon
+Thalassyr Tidekeeper|17|dragon|50|A true-blooded water dragon of Clan Thalassyr, who swims the deltas and the cold tarns of the Drowned South|The Drowned South|Adult Black Dragon;Adult Copper Dragon;Adult White Dragon;Adult Silver Dragon
+Aerivane Stormrider|17|dragon|50|A true-blooded wind dragon of Clan Aerivane, who rides the storms over the Singing Cliffs and wagers on everything|The Open West|Adult White Dragon;Adult Silver Dragon;Adult Blue Dragon;Adult Bronze Dragon
+Ashkarr Wyrmling|4|dragon|8|A young fire dragon of Clan Ashkarr, hot-tempered and too proud to run|The Burning North|Red Dragon Wyrmling;Brass Dragon Wyrmling
+Gravhorn Wyrmling|4|dragon|8|A young earth dragon of Clan Gravhorn that hoards pebbles until it can hoard gems|The Deep East|Black Dragon Wyrmling;Copper Dragon Wyrmling
+Thalassyr Wyrmling|4|dragon|8|A young water dragon of Clan Thalassyr that asks every stranger a question and remembers the answer|The Drowned South|White Dragon Wyrmling;Silver Dragon Wyrmling
+Aerivane Wyrmling|4|dragon|8|A young wind dragon of Clan Aerivane that steals hats for sport|The Open West|Blue Dragon Wyrmling;Bronze Dragon Wyrmling
+`
 };

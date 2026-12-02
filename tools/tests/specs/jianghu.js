@@ -71,4 +71,47 @@ module.exports = [
     await p.click('#map-jianghu [data-pinfind="Blackwater"]'); await p.waitForTimeout(300);
     t.ok(await p.evaluate(() => document.querySelector('#map-jianghu .rmap-pin.on').dataset.pin) === 'Blackwater', 'a city in the list lights up its pin');
   } },
+  { name: 'jianghu: the dragons of Dragonfall and the named masters are in the Bestiary at their ranks', run: async t => {
+    const p = await t.open('bestiary');
+    const r = await p.evaluate(() => ({ df: MONSTERS.filter(m => m.df).length, elder: monRank(MONSTERS.find(m => m.n === 'Vyrathax, the Cinder Queen'))[1], wy: monRank(MONSTERS.find(m => m.n === 'Ashkarr Wyrmling'))[1],
+      masters: MONSTERS.filter(m => m.master).length, named: JIANGHU.npcs.length, secret: MONSTERS.filter(m => m.master).some(m => JIANGHU.npcs.some(x => (m.txt || '').includes(x[7]))) }));
+    t.eq([r.df, r.elder, r.wy], [12, 'Natural', 'First-rate'], 'twelve true-blooded dragons: the elders Natural, the wyrmlings First-rate');
+    t.ok(r.masters === r.named && !r.secret, 'a stat block for every named master (' + r.masters + '), with no secrets in it');
+  } },
+  { name: 'jianghu: harvest the cores of the fallen into the loot pool, sell and buy them, set one at the Forge', run: async t => {
+    let p = await t.open('combat');
+    await p.evaluate(() => { PARTY.length = 0; PARTY.push({ id: 'h1', name: 'Ara', cls: 'Ranger', level: 5, abil: { wis: 16 }, coins: { gp: 2000 }, gear: [], inv: [] }); saveParty();
+      store.set('lootpool', {}); store.set('corequeue', []); jhQueueCores([MONSTERS.find(m => m.n === 'Mist-Walker Tiger'), MONSTERS.find(m => m.n === 'Green Forest Bandit')]); renderCombat(); });
+    await p.waitForTimeout(150);
+    t.eq(await p.$$eval('.jh-hvl li', x => x.length), 1, 'the tiger leaves a core to harvest; the bandit none');
+    await p.evaluate(() => { Math.random = () => 0.99; }); await p.click('.jh-hvl button:has-text("Harvest")'); await p.waitForTimeout(150);
+    t.eq(await p.evaluate(() => [lootPool().items.map(x => x.n), store.get('corequeue').length, document.querySelectorAll('.jh-hv').length]), [['Mana core: Murky Core (Flawless)'], 0, 0], 'a 20 + 3 against DC 12 is a flawless core, in the loot pool');
+    t.eq(await p.evaluate(() => [shopValue('Mana core: Murky Core (Flawless)'), shopValue('Mana core: tainted Spirit Core (Clear)')]), [50, 125], 'a core is worth its rank and quality to a merchant');
+    p = await t.open('shop', p);
+    await p.evaluate(() => { HC = []; SHOPST = null; store.set('shop', { size: 4 }); renderShop(); }); await p.waitForTimeout(150);
+    t.eq(await p.$$eval('.jh-mkt tbody tr', x => x.length), 5, 'a capital\'s crystal market sells cores up to Transcendent');
+    await p.click('.jh-mkt tbody tr:nth-child(4) button'); await p.waitForTimeout(150);
+    t.eq(await p.evaluate(() => [PARTY[0].inv.find(z => /Spirit Core/.test(z[0])), PARTY[0].coins.gp]), [['Mana core: Spirit Core (Clear)', 1], 1250], 'a Spirit Core for 750 gp');
+    p = await t.open('forge', p);
+    await p.evaluate(() => { document.querySelector('.jh-fc').open = true; }); await p.selectOption('#fc-k', 'weapon');
+    t.eq(await p.innerText('#fc-out'), '+4 damage', 'a clear Spirit Core (rank 4) adds 4 damage to a weapon');
+    await p.selectOption('#fc-k', 'armour'); t.eq(await p.innerText('#fc-out'), '+2 AC', 'or 2 AC to armour');
+    await p.evaluate(() => { window.prompt = () => 'Longsword'; }); await p.click('.jh-fc button:has-text("Set it")'); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => !PARTY[0].inv.some(z => /Spirit Core/.test(z[0])) && /Longsword: set with a clear Spirit Core \(\+2 AC\)/.test(PARTY[0].notes)), 'setting it uses the core and writes it in the notes');
+  } },
+  { name: 'jianghu: travel on the world map, click a region, a dragonborn bloodline on the sheet', run: async t => {
+    let p = await t.open('realms'); await p.waitForTimeout(300);
+    await p.selectOption('#trv-a', 'Blossom Shire'); await p.selectOption('#trv-b', 'Hwaseong'); await p.waitForTimeout(100);
+    const tr = await p.innerText('#trv');
+    t.ok(/miles/.test(tr) && /across the sea/.test(tr) && /sailing ship/.test(tr), 'from Pangea to the Jianghu is a sea crossing, in days by ship');
+    await p.evaluate(() => { Math.random = () => 0.99; }); await p.click('#trv button:has-text("Roll the journey")'); await p.waitForTimeout(100);
+    t.ok(/Day 1:/.test(await p.innerText('#trv-log')), 'rolling the journey gives encounters by day');
+    await p.evaluate(() => document.querySelector('#map-jianghu .jh-rlb').click()); await p.waitForTimeout(200);
+    t.ok(await p.evaluate(() => !!document.querySelector('#map-jianghu .rg-on')), 'clicking a region\'s name lights up its write-up');
+    p = await t.open('sheet', p);
+    await p.evaluate(() => { PARTY.length = 0; PARTY.push({ id: 'd1', name: 'Vex', race: 'Dragonborn', cls: 'Fighter', level: 11, abil: { con: 14 }, gear: [], inv: [] }); saveParty(); SHEET_ID = 'd1'; SHEET_TAB = 'fand'; renderSheet(); }); await p.waitForTimeout(150);
+    await p.selectOption('.df-box select', 'gravhorn'); await p.waitForTimeout(150);
+    const d = await p.innerText('.df-box');
+    t.ok(/piercing/.test(d) && /4d6/.test(d) && /DC 14/.test(d) && /Clan Gravhorn/.test(d), 'a Gravhorn line: stone shards, 4d6 at level 11, DC 8 + 4 + 2');
+  } },
 ];

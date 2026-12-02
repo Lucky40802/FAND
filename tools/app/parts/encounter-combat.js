@@ -162,6 +162,7 @@ function cbEndFight(){const L=CB.list||[],pcs=L.filter(x=>x.pc),mons=L.filter(x=
     pred:A?{clear:+A.clear.toFixed(1),minDrop:A.minDrop===Infinity?99:+A.minDrop.toFixed(1),label:A.label}:null};
   const F=store.get('fights',[]);F.unshift(rep);store.set('fights',F.slice(0,50));
   let picked=0;party.forEach(c=>{picked+=ammoRecover(c,true)});if(picked){saveParty();toast(picked+' arrows, bolts and bullets picked up after the fight')}
+  if(typeof jhQueueCores==='function')jhQueueCores(mons.filter(o=>o.m&&o.x.hp<=0).map(o=>o.m));   // the cores of the fallen, to harvest
   const was=store.get('combat',null);store.set('combat',{round:1,turn:0,list:[]});CB=store.get('combat');renderCombat();
   undoToast('Fight saved to the reports, tracker cleared',()=>{store.set('combat',was);const G=store.get('fights',[]).filter(f=>f.id!==rep.id);store.set('fights',G);if(TAB==='combat'){CB=store.get('combat');renderCombat()}})}
 function cbFightRm(id){store.set('fights',store.get('fights',[]).filter(f=>f.id!==id));renderCombat()}
