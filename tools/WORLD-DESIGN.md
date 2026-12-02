@@ -41,6 +41,23 @@ impurity are in `JIANGHU.cores`.
 - The pictures are drawn from the owner's photos by scripts (not in the repo); to change a picture, redraw it, do not
   paint over it.
 
+## The Murim continent's own systems (cultivation.js, murim.js)
+
+- **Spirit herbs** are vault materials: each of the 40 herbs in `CULTIVATION.herbs` is built in four ages ("Frostvein
+  Lotus (1,000-year)", grades 2/4/7/10, `m.herb = {n, age, b}`) by `buildapp.js`, found only on the continent. Refining,
+  loot (`murimLoot`), alchemists' shops (`murimShop`) and foraging by region (`murimForage`, `MURIM_FORAGE`) all use them.
+- **Beasts of the continent** come from two lists in the same form (`name|CR|plan|description|where`): `JIANGHU.monsters`
+  and `CULTIVATION.bestiary` (50 more, including the ten named spirit beasts). Both get stat blocks, ranks, cores and
+  harvest parts from the build. Add a beast to one list only.
+- **The Talisman school** is a school of magic of the continent only: its spells are the TALISMAN block of
+  `data/spells-extra.js`; `SCHOOL_INFO.Talisman` and `MAGIC_TOWERS.Talisman` (the Vermilion Ink Hall, Hwaseong). No class
+  has it: a caster opens it after the DM marks `c.talisman` (studied there). Talismans are inscribed with a spell slot
+  that stays spent until the talisman is torn (`talBind`, owner's balance rule 2026-12-02); anyone who carries one tears it.
+- **Shared between players** only through characters (campaigns share characters, not store keys): the party's own sect
+  lives on its founder (`c.cult.founded`), a sect's notice board is copied onto every member (`c.cult.board`).
+- **Rules decided by the owner**: power dice ×realm; an Action Surge repeats the attacks, not a technique; the Central
+  Archives has no place in the world.
+
 ## Before you add
 
 1. Search these files for the name first: a sect, beast or place may already exist under another session's work.
