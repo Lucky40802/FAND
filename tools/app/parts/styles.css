@@ -1410,3 +1410,14 @@ body{font-size:calc(15px * var(--ts))}
 .jh-rl.jh-big{font-size:clamp(.8rem,2.6vw,1.25rem);letter-spacing:.3em;color:#4a2a10;background:rgba(246,236,210,.7)}
 .jh-rl.jh-mix{font-size:clamp(.56rem,1.6vw,.74rem);font-style:italic;text-transform:none;letter-spacing:.02em;color:#5a1f0e}
 .df-mixq{--el:linear-gradient(90deg,#d2502a,#8a6a2a,#2f78c0,#4aa596);border-top:4px solid #b88a3a}
+/* region names on the maps open their write-up */
+.jh-rlb{pointer-events:auto;cursor:pointer;border:0;font-family:var(--serif)}.jh-rlb:hover,.jh-rlb:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.rg-on{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px;transition:outline-color .3s}
+.trv{margin-top:10px}.trv-f{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.trv-f label{display:flex;flex-direction:column;gap:2px;font-size:.84rem;flex:1;min-width:180px}.trv-r{display:flex;flex-direction:column;gap:6px;margin-top:8px}.trv-log ul{margin:4px 0 0;padding-left:18px}
+.df-box .df-pick{display:flex;flex-direction:column;gap:2px;font-size:.84rem;margin-top:6px;max-width:340px}.df-line{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.jh-gemsm{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--rk) 45%,color-mix(in srgb,var(--rk) 50%,#000) 100%)}
+.jh-hvw,.jh-fcw{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0}
+.jh-hvw label,.jh-fcw label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.jh-hvl{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
+.jh-hvl li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.jh-hvl li>span:last-child{display:flex;gap:6px}
