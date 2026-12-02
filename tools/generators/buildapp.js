@@ -178,6 +178,24 @@ require(path.join(__dirname, '..', 'data', 'jianghu.js')).monsters.trim().split(
   haveMon[p[0].toLowerCase()] = 1; jhAdded++;
 });
 log.push('Jianghu monsters: +' + jhAdded);
+// ---- Dragonfall's true-blooded dragons (data/dragonfall.js) and the Jianghu's named masters (data/jianghu.js npcs): they carry
+// their own level (lvl), so their rank on the one ladder is right; the masters' secrets stay out of the Bestiary
+var dfAdded = 0;
+(require(path.join(__dirname, '..', 'data', 'dragonfall.js')).monsters || '').trim().split('\n').forEach(function (l) {
+  l = l.trim(); if (!l || l.charAt(0) === '/') return;
+  var p = l.split('|'); if (p.length < 6 || haveMon[p[0].toLowerCase()]) return;
+  var c = CODE.Human, crn = +p[1];
+  var mo = { n: p[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(crn), tier: R.tier(c), cr: p[1], book: 'FAND', hb: 1, deep: 1, df: 1, land: 'Dragonfall Island', lvl: +p[3], plan: p[2], txt: p[4] + '.', hab: p[5], drops: [] };
+  if (p[6]) mo.rel = p[6].split(';');
+  D.MONSTERS.push(mo); haveMon[p[0].toLowerCase()] = 1; dfAdded++;
+});
+var MLV = { 3: 9, 4: 16, 5: 30, 6: 50, 7: 70 }, MCR = { 3: '8', 4: '13', 5: '18', 6: '22', 7: '25' };
+require(path.join(__dirname, '..', 'data', 'jianghu.js')).npcs.forEach(function (x) {
+  if (haveMon[x[0].toLowerCase()]) return;
+  D.MONSTERS.push({ n: x[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(+MCR[x[3]]), tier: R.tier(CODE.Human), cr: MCR[x[3]], book: 'FAND', hb: 1, deep: 1, jh: 1, master: 1, land: 'The Jianghu', lvl: MLV[x[3]], plan: 'humanoid', txt: x[1].charAt(0).toUpperCase() + x[1].slice(1) + ': ' + x[4].toLowerCase() + ' of ' + x[2] + '. ' + x[5] + '.', hab: x[2], drops: [] });
+  haveMon[x[0].toLowerCase()] = 1; dfAdded++;
+});
+log.push('Dragonfall dragons and named masters: +' + dfAdded);
 D.MONSTERS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
 log.push('mythological creatures: +' + mythAdded + ' (Bestiary now ' + D.MONSTERS.length + ')');
 

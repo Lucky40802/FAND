@@ -379,7 +379,7 @@ const SIZE_ORDER=['Tiny','Small','Medium','Large','Huge','Gargantuan'];
 const DMG_TYPES=['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder','Healing'];
 const spDmgType=s=>{const d=typeof spellDmg==='function'?spellDmg(s):'';const w=String(d||'').match(/[A-Za-z]+/g)||[];const k=w.map(x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()).find(x=>DMG_TYPES.includes(x));return k||''};
 // a monster's level on the Blueprints' scale: its realm's band and its grade (Hell grade 5 is level 25)
-const monLevel=m=>((REALM[m.realm]||{tier:1}).tier-1)*10+(+m.g||1);
+const monLevel=m=>+m.lvl||((REALM[m.realm]||{tier:1}).tier-1)*10+(+m.g||1);   // a few carry their own level (Dragonfall's dragons, the named masters)
 const LV_BANDS=[[1,10,'Human'],[11,20,'Mysterious'],[21,30,'Hell & Heaven'],[31,40,'Chaos'],[41,50,'Abyss'],[51,60,'Inner Realm'],[61,70,'Outer Realm'],[71,80,'Void'],[81,90,'Inner Void'],[91,100,'Primordial']];
 
 const VIEWS={
