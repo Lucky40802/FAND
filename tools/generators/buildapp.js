@@ -1290,6 +1290,11 @@ var mapFiles = (function () { var d = path.join(__dirname, '..', 'data', 'maps')
 var PRECACHE = PAGE_FILES.concat([APP_URL], // (data/hidden-lock.js is left out: only a DM needs it, and the worker keeps it after their first unlock)
   ['data/core.js', 'data/art.js', 'data/vault.js', 'data/spells.js', 'data/vault-details.js'].map(function (f) { return f + '?v=' + DATA_V; }),
   ['vendor/anthropic.js', 'vendor/qrcode.js', 'dice-table.html', 'manifest.webmanifest', 'img/icons/icon-180.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'], SUPA ? ['vendor/supabase.js'] : [], mapFiles);
+// what a first visit saves at once (2026-12-02, for phones): the app, the data every page uses, the home page and the icons.
+// Everything else (the other pages, the maps, the vault's details) is saved the first time it is opened, kept through
+// updates once saved, or all at once from Settings ("Save the whole site for offline play")
+var CORECACHE = [APP_URL].concat(['data/core.js', 'data/art.js', 'data/vault.js', 'data/spells.js'].map(function (f) { return f + '?v=' + DATA_V; }),
+  ['index.html', 'manifest.webmanifest', 'img/icons/icon-180.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'], SUPA ? ['vendor/supabase.js'] : []);
 // the offline copy's name changes whenever any file changes (pages too), so a phone never keeps an old page offline
 site['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + PAGES.filter(function (pg) { return pg !== 'hidden'; }).map(function (pg) {
   return '  <url><loc>' + SITE_URL + (pg === 'home' ? '' : pg + '.html') + '</loc><lastmod>' + META.built + '</lastmod><changefreq>weekly</changefreq><priority>' + (pg === 'home' ? '1.0' : /bestiary|materials|blueprints|gods|spells|classes|rules/.test(pg) ? '0.8' : '0.6') + '</priority></url>';
@@ -1301,9 +1306,14 @@ var SITE_V = require('crypto').createHash('sha1').update(Object.keys(site).filte
 site['sw.js'] = [
   '// FAND offline worker, written by tools/generators/buildapp.js. Build ' + DATA_V + '.',
   'const CACHE="fand-' + DATA_V + '-' + SITE_V + '";',
-  'const FILES=' + JSON.stringify(PRECACHE) + ';',
+  'const FILES=' + JSON.stringify(CORECACHE) + ',ALL=' + JSON.stringify(PRECACHE) + ';',
   '// Each file is saved on its own, so one file a phone refuses to store (the data is large) cannot stop the update.',
-  'self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:/[?&]v=/.test(f)?"force-cache":"reload"})).then(res=>res.ok?c.put(f,res):null).catch(()=>null)))))});',
+  'const save=(c,L)=>Promise.all(L.map(f=>fetch(new Request(f,{cache:/[?&]v=/.test(f)?"force-cache":"reload"})).then(res=>res.ok?c.put(f,res):null).catch(()=>null)));',
+  '// a first visit saves only what every page needs (FILES); pages, maps and details this browser had saved under the last',
+  '// version are saved again, fresh, so a player\'s offline pages survive an update',
+  'self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("fand-")&&k!==CACHE).map(k=>caches.open(k).then(o=>o.keys()))).then(L=>{const had=new Set([].concat(...L).map(q=>new URL(q.url).pathname.split("/").pop()));return save(c,FILES.concat(ALL.filter(f=>!/[?&]v=/.test(f)&&!FILES.includes(f)&&had.has(f.split("?")[0]))))}))))});',
+  '// Settings asks for the whole site, for a table with no signal',
+  'self.addEventListener("message",e=>{if(e.data!=="fand-save-all")return;e.waitUntil(caches.open(CACHE).then(c=>save(c,ALL)).then(()=>e.source&&e.source.postMessage({fand:"saved",n:ALL.length})))});',
   'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("fand-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
   'self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;',
   '  // pages and anything unversioned: the network first (always the newest site when online), the saved copy offline;',
