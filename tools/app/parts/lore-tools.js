@@ -287,6 +287,8 @@ function sbMake(o){
       tr.push(['Spellcasting',`${name} is a level ${L} ${si.name.toLowerCase()===o.cls.toLowerCase()?o.cls:si.name+' ('+o.cls+')'} spellcaster.${school?` Its school of magic is ${school}; it learns spells only from that school.`:''} Its spellcasting ability is ${({cha:'Charisma',wis:'Wisdom',int:'Intelligence'})[ca]} (spell save DC ${dc}, spell Accuracy +${sb.pb+md}). ${slots?slots.pact?`It has ${slots.n} pact slots of ${slots.lvl} level (short rest).`:'Slots: '+slots.slots.map((k,j)=>k?`${ORDN(j+1)} ${k}`:'').filter(Boolean).join(', ')+'.':''} It can cast spells from ${si.realms.length>1?'these realms':'this realm'}: ${si.realms.join(', ')}.${realmPow(realm.n)>1?` Its spells are bound to the ${realm.n} Realm, so their damage and healing dice are multiplied by ${realmPow(realm.n)}.`:''}${npcSpells(o.cls,si.k,slots,R,school,realmPow(realm.n))}`])}
     const CF=classCF(o.cls,L,realmPow(realm.n));
     if(CF)tr.push(CF);if(o.cls==='Artificer'){const AF=artEnemyFeat(sb,L);if(AF)tr.push(AF)}if(typeof CULTIVATION!=='undefined'&&CULTIVATION.classes.includes(o.cls)){const MF=murimFeat(L,R);if(MF)tr.push(MF)}
+    // a caster of the Murim continent (or one in five in the Human Realm) carries talismans
+    if(ca&&typeof talEnemyFeat==='function'&&(o.jh||realm.n==='Human'&&R()<.2)){const TF=talEnemyFeat(sb,L,R);if(TF)tr.push(TF)}
     if(si.k>1&&si.st)si.st.features.forEach(f=>{if(f[0]<=L)tr.push([f[1]+' ('+si.name+')',f[2]])});
     const sub=o.sub&&L>=3&&SUBS.find(x=>x.n===o.sub&&x.par===o.cls);
     if(sub){const sn=subStageName(sub.n,si.k),fs=subFeats(sub.n,si.k,L);if(si.k===1||!fs.length)tr.push(['Subclass: '+sn,String(sub.ds||'').replace(/\s*\([^()]*\)\s*$/,'')]);fs.forEach(f=>tr.push([f[1]+' ('+sn+')',f[2]]))}

@@ -15,6 +15,7 @@ function renderEncounter(){
       <label>Dimension<select id="en-dim"><option value="">Anywhere in the realm</option>${dimsOf(st.realm||'').map(d=>`<option${d.n===st.dim?' selected':''}>${esc(d.n)}</option>`).join('')}</select></label>
       <label>Difficulty<select id="en-diff">${DIFFS.map(d=>`<option${d===st.diff?' selected':''}>${d}</option>`).join('')}</select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="en-hb"${st.hb?' checked':''}> Homebrew only</label>
+      ${!st.realm||st.realm==='Human'?`<label class="chk" style="align-self:end" title="Only the beasts and fighters of the Jianghu, the Murim continent of the Human Realm"><input type="checkbox" id="en-jh"${st.jh?' checked':''}> Murim continent only</label>`:''}
       <label class="chk" style="align-self:end" title="The strongest monster in a built encounter is a champion: a monster with a class"><input type="checkbox" id="en-champ"${st.champ?' checked':''}> ★ Lead with a champion</label>
       <label class="chk" style="align-self:end" title="Build for the characters in the campaign: AC comes off every hit, so the XP budget alone can be far off"><input type="checkbox" id="en-aim"${st.aim!==false?' checked':''}> Aim for my party</label>
     </div>
@@ -24,12 +25,12 @@ function renderEncounter(){
       <button class="btn" onclick="sendToCombat()">Send to combat tracker →</button></div><div id="en-spoils" style="margin-top:10px"></div></div>
     <div id="en-out" style="margin-top:14px"></div>
     <details class="fold" id="en-bal" style="margin-top:14px"><summary><b>⚖ Balance report</b> <small style="color:var(--muted)">how characters stack up against each realm's monsters</small></summary><div class="note" style="margin:6px 0">Builds sample characters (a Fighter, a Wizard, a Rogue, a Cleric) in the middle of each realm's levels with the character generator, and runs them against the realm's typical monster with the Party check's arithmetic. Run it again after changing a rule to see what it did.</div><button class="btn" type="button" onclick="balRun()">Run the report</button><div id="en-bal-out" style="margin-top:8px"></div></details></div>`;
-  ['en-size','en-lv','en-realm','en-dim','en-diff','en-hb','en-champ','en-aim'].forEach(i=>$(i).addEventListener('change',()=>{saveEncInputs();if(i==='en-realm')renderEncounter();else encOut()}));
+  ['en-size','en-lv','en-realm','en-dim','en-diff','en-hb','en-champ','en-aim','en-jh'].filter(i=>$(i)).forEach(i=>$(i).addEventListener('change',()=>{saveEncInputs();if(i==='en-realm')renderEncounter();else encOut()}));
   encOut();
   // arriving from a dimension's "Build a fight here": build it at once
   if(st.autoroll){delete st.autoroll;store.set('enc',st);rollEncounter()}
 }
-function saveEncInputs(){const st=store.get('enc',{});Object.assign(st,{size:Math.min(10,Math.max(1,Math.round(+$('en-size').value)||4)),level:Math.min(MAX_LEVEL,Math.max(1,+$('en-lv').value||1)),realm:$('en-realm').value,dim:$('en-dim')&&dimsOf($('en-realm').value).some(d=>d.n===$('en-dim').value)?$('en-dim').value:'',diff:$('en-diff').value,hb:$('en-hb').checked,champ:$('en-champ').checked,aim:$('en-aim')?$('en-aim').checked:true});store.set('enc',st);return st}
+function saveEncInputs(){const st=store.get('enc',{});Object.assign(st,{size:Math.min(10,Math.max(1,Math.round(+$('en-size').value)||4)),level:Math.min(MAX_LEVEL,Math.max(1,+$('en-lv').value||1)),realm:$('en-realm').value,dim:$('en-dim')&&dimsOf($('en-realm').value).some(d=>d.n===$('en-dim').value)?$('en-dim').value:'',diff:$('en-diff').value,hb:$('en-hb').checked,jh:!!($('en-jh')&&$('en-jh').checked&&(!$('en-realm').value||$('en-realm').value==='Human')),champ:$('en-champ').checked,aim:$('en-aim')?$('en-aim').checked:true});store.set('enc',st);return st}
 const monXP=m=>m.sb?m.sb.xp:0;
 // Deeper realms' monsters already scale their AC, HP, and damage by realm tier, and characters scale by stage, so the
 // budget is realm-relative: each realm tier past the Mysterious takes 10 levels off the party's level (a level-95 party in
@@ -49,7 +50,7 @@ function encPick(pool,size,budget,R){let best=null,bestScore=1e18;
   return best}
 function rollEncounter(){
   const st=saveEncInputs(),want=DIFFS.indexOf(st.diff),budget=encBudget(st)[want];
-  const build=b=>{const base=m=>(!st.realm||m.realm===st.realm)&&(!st.hb||m.hb)&&monXP(m)>0&&monXP(m)<=b;
+  const build=b=>{const base=m=>(!st.realm||m.realm===st.realm)&&(!st.hb||m.hb)&&(!st.jh||m.jh)&&monXP(m)>0&&monXP(m)<=b;
     // in a dimension: its natives, and the realm's monsters that belong to no dimension only when no native fits
     let pool=MONSTERS.filter(m=>base(m)&&(!st.dim||m.dim===st.dim));if(st.dim&&!pool.length)pool=MONSTERS.filter(m=>base(m)&&!m.dim);if(!pool.length)return [];
     let best=encPick(pool,st.size,b,Math.random);

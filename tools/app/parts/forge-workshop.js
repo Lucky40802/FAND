@@ -1787,6 +1787,7 @@ function renderSettings(){const k=getKey(),u=CL.user,dark=document.documentEleme
       ${setSec('app','App','',`<div class="set-row"><span>Install FAND<small>Its own window, the Start menu, and offline play</small></span><button class="btn" type="button" onclick="installApp()">Install</button></div>
         <div class="set-row"><span>Version<small>${esc(String(META.version||''))}${META.built?' · built '+esc(META.built):''}${SITE&&SITE.b?' · build '+esc(SITE.b):''}</small></span>${SITE&&SITE.b?'<button class="btn" type="button" id="updBtn" onclick="checkUpdate()">Check for updates</button>':''}</div>
         <div class="okline" id="updMsg" style="min-height:0"></div>
+        ${SITE&&'serviceWorker' in navigator?`<div class="set-row"><span>Offline play<small>Each page is saved for offline play the first time you open it. Before a session with no signal, save the whole site (about 5 MB more).</small></span><button class="btn" type="button" id="offAllBtn" onclick="offlineSaveAll()">Save the whole site</button></div>`:''}
         <div class="note">${SITE?'FAND keeps a copy of itself for offline play and loads the newest version whenever you\'re online. A new version can take up to 10 minutes to reach everyone after it is published; if a change still doesn\'t show, use Check for updates.':'This is the single-file version (FAND.html): download it again from the website for the newest version.'}</div>`)}
     </div></div></div>`;
   if($('setProf2'))$('setProf2').onchange=()=>{const r=store.get('rules',{})||{};r.prof2=$('setProf2').value;store.set('rules',r);toast('Second-profession rule saved');renderSettings()};
@@ -2081,3 +2082,8 @@ function artDmEnemy(){if(!artDM())return;const kind=admV('aen-kind'),L=Math.max(
   ARTF.en={kind,lv:L,pct,n,name:admV('aen-name')};store.set('artForge',ARTF);const E=artEnemy(kind,L,pct),cb=store.get('combat',{round:1,turn:0,list:[]});
   for(let i=0;i<n;i++)cb.list.push({id:uid(),name:name+(n>1?' '+(i+1):''),init:0,dex:0,hp:E.hp,max:E.hp,ac:E.ac,dodge:profBonus(L),cond:[],atk:`Accuracy +${E.acc}, hit ${E.hit} ${E.dt}`});
   store.set('combat',cb);if(typeof CB!=='undefined')CB=cb;actToast(`${n>1?n+' × ':''}${name} added to the combat tracker: ${fmt(E.hp)} HP, AC ${E.ac}, hit ${fmt(E.hit)}`,'Open the tracker',()=>go('combat'))}
+
+// Settings: save every page, map and detail for offline play at once (a first visit saves only what every page needs)
+function offlineSaveAll(){const sw=navigator.serviceWorker&&navigator.serviceWorker.controller,b=$('offAllBtn');if(!sw){toast('The offline copy is still being set up: try again in a moment');return}
+  if(b){b.disabled=true;b.textContent='Saving…'}const on=e=>{if(!e.data||e.data.fand!=='saved')return;navigator.serviceWorker.removeEventListener('message',on);if(b){b.disabled=false;b.textContent='Saved'}toast('The whole site is saved for offline play')};
+  navigator.serviceWorker.addEventListener('message',on);sw.postMessage('fand-save-all')}
