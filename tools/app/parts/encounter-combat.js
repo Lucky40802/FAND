@@ -437,6 +437,7 @@ function genCardHTML(g){const c=g.c,cw=g.cw,sk=Object.keys(c.skillB||{}).map(k=>
       <div class="gen-topbtns">${btns}</div></div>
     <div class="gen-body">
     <div class="gen-ab">${ABIL.map(([a,n])=>`<div class="${key.includes(a)?'key':''}" title="${key.includes(a)?esc(c.cls)+' relies on '+esc(n):''}"><small>${esc(n.slice(0,3).toUpperCase())}</small><b>${c.abil[a]}</b><span>${sgn(mod(c.abil[a]))}</span></div>`).join('')}</div>
+    ${typeof abilSpreadHTML==='function'?abilSpreadHTML(c.abil||{},key,c.cls):''}
     <div class="gen-vit"><div><small>Hit points</small><b>${c.hpMax}</b></div><div><small>Speed</small><b>${c.speed||30} ft.</b></div><div><small>Languages</small><b>Common, ${esc(cw.langR)}, ${esc(cw.langB)}</b></div><div><small>Trained in</small><b>${esc(cw.prof)}</b></div>${c.coins&&c.coins.gp?`<div><small>Coin</small><b>${fmt(c.coins.gp)} gp</b></div>`:''}${c.favor?`<div><small>Favor</small><b>⟡ ${fmt(c.favor)}</b></div>`:''}</div>
     <div class="gen-cols"><div>
       ${sk.length?sec('Trained skills',`<div class="chips">${sk.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`):''}

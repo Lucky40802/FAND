@@ -73,4 +73,10 @@ const bal=await p.evaluate(()=>{const rows=[];for(const L of [5,15,25,35,45,55,6
     const t={name:'T',form:'strike',aspect:'flame',fx:[]};c.cult={on:true,realm:r,used:0,tech:[t]};while(t.fx.length<R[4]&&cultCost({...t,fx:t.fx.concat('power')})<=cultCap(c))t.fx.push('power');on+=charRound(c,rn,ac).v;c.cult.lineage='vessel';lin+=charRound(c,rn,ac).v}
     const g=on/off-1;sum+=g;top=Math.max(top,g,lin/off-1)}rows.push([L,sum/4,top])}return rows});
 ok(bal.every(([L,avg,top])=>avg>=0.08&&avg<=0.55&&top<=0.75),'cultivation adds to a melee round, by level: '+bal.map(([L,a,t])=>L+': +'+Math.round(a*100)+'% (top +'+Math.round(t*100)+'%)').join(', '));
+// a fully built technique (2026-12-04): a combo second aspect from Core Formation, a bound mana core and Perfected mastery;
+// measured +20% to +44% on average by level (the most at level 5, where flat extra dice weigh most): held under +60%
+const full=await p.evaluate(()=>{const rows=[];for(const L of [5,25,45,65,85]){const tier=Math.max(1,Math.min(10,Math.ceil(L/10))),rn=(REALMS.find(r=>r.tier===tier)||REALMS[0]).n,ACs=MONSTERS.filter(m=>m.sb&&(REALM[m.realm]||{}).tier===tier).map(m=>+m.sb.ac).sort((x,y)=>x-y),ac=ACs[Math.floor(ACs.length/2)]||10;let g=0;
+  for(const cls of ['Fighter','Rogue','Monk','Barbarian']){const c=genFill({cls,level:L}).c;c.cult={on:false};const off=charRound(c,rn,ac).v,r=cultReach(c),R=CU().realms[r-1],u={name:'U',form:'strike',aspect:'flame',fx:[],cat:{k:'core',n:'core'},uses:75};if(r>=3)u.aspect2='wind';
+    c.cult={on:true,realm:r,used:0,tech:[u]};while(u.fx.length<R[4]&&cultCost({...u,fx:u.fx.concat('power')})<=cultCap(c))u.fx.push('power');g+=charRound(c,rn,ac).v/off-1}rows.push([L,g/4])}return rows});
+ok(full.every(([L,a])=>a<=0.60),'a fully built technique (combo, mana core, Perfected) stays in band: '+full.map(([L,a])=>L+': +'+Math.round(a*100)+'%').join(', '));
 ok(!errs.length,'no errors '+errs.join('|'));console.log(bad?bad+' FAILED':'ALL PASSED');await b.close()})();
