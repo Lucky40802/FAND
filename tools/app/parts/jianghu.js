@@ -79,12 +79,19 @@ const MAP_MK={
 const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
 const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+// trade routes on a drawn map: a minimum spanning tree over the places in M.trade's kinds (minus M.tradeSkip), each edge a gentle curve
+// (the viewBox is 100 wide and 74.8 high, the picture's own shape, so the percentages line up with the pins)
+function mapTradeSVG(M){if(!M.trade)return '';const skip=M.tradeSkip||[],P=M.places.filter(p=>M.trade.includes(p[0])&&!skip.includes(p[1]));if(P.length<2)return '';
+  const d=(a,b)=>Math.hypot(a[3]-b[3],(a[4]-b[4])*0.748);const inT=[P[0]],left=P.slice(1),edges=[];
+  while(left.length){let best=Infinity,bi=null,bj=-1;inT.forEach(t=>left.forEach((l,j)=>{const x=d(t,l);if(x<best){best=x;bi=t;bj=j}}));const l=left.splice(bj,1)[0];edges.push([bi,l]);inT.push(l)}
+  return `<svg class="trade-routes" viewBox="0 0 100 74.8" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a,b])=>{const dx=b[3]-a[3],dy=(b[4]-a[4])*0.748,L=Math.hypot(dx,dy)||1,k=L*0.12,mx=(a[3]+b[3])/2,my=(a[4]+b[4])*0.374;
+    return `<path d="M${a[3]} ${a[4]*0.748} Q${(mx-dy/L*k).toFixed(2)} ${(my+dx/L*k).toFixed(2)} ${b[3]} ${b[4]*0.748}"/>`}).join('')}</svg>`}
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">${mapTradeSVG(M)}
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
-    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}${M.trade?'<span class="chip" style="cursor:default"><svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><path d="M1 6 Q14 0 27 6" fill="none" stroke="#5a3b1c" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/></svg> Trade route</span>':''}</div>
     ${extra||''}
     <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
       ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
