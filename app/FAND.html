@@ -929,7 +929,7 @@ table.t.list td:first-child{font-weight:600;color:var(--text)}
 .rmap-pin{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:var(--pc,var(--acc));box-shadow:0 0 0 2px rgba(0,0,0,.25);padding:0;cursor:pointer;opacity:.85}
 .rmap-pin span{display:none;position:absolute;left:50%;bottom:150%;transform:translateX(-50%);white-space:nowrap;background:var(--surf);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:.78rem;box-shadow:var(--shadow)}
 .rmap-pin:hover span,.rmap-pin:focus span,.rmap-pin.on span{display:block}
-.rmap-pin.on{opacity:1;width:22px;height:22px;box-shadow:0 0 0 4px rgba(255,200,0,.6);z-index:2}
+.rmap-pin.on{opacity:1;width:22px;height:22px;box-shadow:0 0 0 4px rgba(255,200,0,.6);z-index:4}
 @media print{
   body{overflow:visible;height:auto;background:#fff;color:#000}
   .top,.tabs,.sb,.ctrl,.mact,.mnav,.scrim,.more,.toast,#pbg{display:none!important}
@@ -1413,7 +1413,7 @@ body{font-size:calc(15px * var(--ts))}
 .jh-regs{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.4}
 /* the drawn maps (the Jianghu, Dragonfall): markers in the owner's key, the island's four quarters */
 .mapx{max-width:680px;margin:0 auto}.mapx img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
-.rmap-pin.mk{width:24px;height:24px;border:0;border-radius:0;background:none;box-shadow:none;opacity:1}.rmap-pin.mk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.rmap-pin.mk.on{z-index:4}.rmap-pin.mk{z-index:3;width:24px;height:24px;border:0;border-radius:0;background:none;box-shadow:none;opacity:1}.rmap-pin.mk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 .mk-key{align-items:center}.mk-key svg{width:16px;height:16px;vertical-align:-3px}
 .df-lore{margin-top:10px;line-height:1.55}.df-lore p{margin:0 0 8px}
 .df-qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:6px}.df-q{border-top:4px solid var(--el)}.df-q p{margin:6px 0 0;font-size:.92rem}.df-qh{display:flex;flex-direction:column;gap:4px}.df-el{align-self:flex-start;background:color-mix(in srgb,var(--el) 20%,var(--surf));border:1px solid var(--el)}
@@ -4652,6 +4652,7 @@ const classSchoolText=k=>ANY_ONE_SCHOOL.has(k)?'any one school, chosen at the st
 // Website changes (newest first): what changed on the site, shown on Home ("Latest changes") and in full on About.
 const SITE_CHANGES=[
   ['2026-12-04','Extra schools no longer cost spell slots','Opening a second or third school of magic no longer takes away spell slots: every caster keeps their class\'s full slots however many schools they hold. Spreading out still has a price, since each school point spent opening a school is one not spent on mastery, so the higher spell levels come later in each school. The character sheet, the Spell slots calculator on the Tools page and the Schools of magic rule are updated.','sheet'],
+  ['2026-12-04','Map names stay clear','The names on the world map, the Jianghu and Dragonfall Island move to the nearest clear spot when the page opens or the window changes size, so no name covers a town, a mine or another name, and none runs off the edge. Markers sit above the names, so every place can still be clicked on a small phone screen.'],
   ['2026-12-02','Start a Murim campaign','One click in the DM\'s Murim tools (on the Classes page) makes a party for the Murim continent at the level you choose: a Fighter, a Monk and a Rogue walking the path, each with a technique and an art, and a Wizard who studied at the Vermilion Ink Hall, all of one orthodox sect, with a first quest on its board and a rumour of the martial world. The DM can send anyone foraging for spirit herbs by region (the Northern Steppe has its own herbs, the Southern Jungles theirs; a good Wisdom (Survival) roll finds an older herb, and a 1 wakes the beast that guards it). The Encounter builder can build fights from the Murim continent\'s beasts and fighters only, and enemy casters of the continent carry talismans. A tournament match can be fought in the combat tracker: the last one standing wins, the bracket moves on, and each fighter\'s face goes up or down. Two new tutorials in the Guide: your first cultivator, and your first talisman. A talisman\'s spell slot now stays spent until the talisman is torn, so talismans move magic around but no longer add to a caster\'s day. And on a phone\'s first visit FAND now saves only what every page needs for offline play; other pages are saved the first time you open them, or all at once from Settings.','classes'],
   ['2026-12-02','Cores, travel, dragonborn and named places','Defeated monsters now leave their mana cores to harvest on the Combat page (roll against DC 8 + 2 × rank; the margin sets clouded, clear or flawless), and harvested cores go to the loot pool. The Shop has a crystal market, merchants buy cores at their worth, and the Forge can set a core into a weapon or armour. The world map has a travel planner (days on foot, horse, wagon or ship, with a roll for encounters on the way). Dragonborn characters choose their bloodline on the sheet: one of the four clans of Dragonfall or a borderland colour, with breath and resistance. The Bestiary has the twelve true-blooded dragons of Dragonfall and stat blocks for the named masters of the Jianghu. Region names on the maps can be clicked, unnamed places on Pangea have draft names, and coastlines are no longer drawn as rivers.'],
   ['2026-12-02','The world map, redrawn','The world map on the Realms page is now drawn the same way as the Jianghu\'s, all the way across: parchment land and a blue sea with ripples along the coasts, Pangea\'s mountains in brown with peak hatching and its forests in three greens by how densely the campaign owner shaded them, its rivers in blue (the great river across the north among them), the long gulf in the south-east as open water, the owner\'s pencil roads, and every marker of the owner\'s key; Dragonfall Island with its four bloods blending and its strait open; and the Jianghu joined on in the same hand.'],
@@ -8606,7 +8607,7 @@ const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
@@ -8726,6 +8727,23 @@ function jhForgeCoreSet(){const n=($('fc-n')||{}).value,k=($('fc-k')||{}).value,
   const snap=JSON.stringify(c),row=c.inv.find(z=>z[0]===n);row[1]=(+row[1]||0)-1;c.inv=c.inv.filter(z=>(+z[1]||0)>0);
   const note=`${item}: set with a ${p.q.toLowerCase()} ${p.tainted?'tainted ':''}${p.r[4]} (${jhForgeCoreBonus(p,k)}${p.tainted?', and a curse':''})`;c.notes=(c.notes?c.notes+'\n':'')+note;saveParty();if(TAB==='forge')renderForge();
   undoToast(`${c.name||'They'}: ${note}. It is written in their notes.`,()=>{const o=JSON.parse(snap);Object.keys(c).forEach(k=>{if(!(k in o))delete c[k]});Object.assign(c,o);saveParty();if(TAB==='forge')renderForge()})}
+
+// ── map names never sit on a marker or on each other: once the picture has its size (and on every resize), each name is
+// nudged to the nearest clear spot inside the picture. The names are placed in order, so the first ones keep their place.
+function mapDeclutter(box){if(!box||!box.getBoundingClientRect)return;const B=box.getBoundingClientRect();if(!B.width||!B.height)return;
+  const L=[...box.querySelectorAll('.jh-rl')];L.forEach(e=>e.style.translate='');
+  const rel=r=>({l:r.left-B.left,t:r.top-B.top,r:r.right-B.left,b:r.bottom-B.top});
+  const pins=[...box.querySelectorAll('.rmap-pin')].map(p=>{const r=rel(p.getBoundingClientRect());return {l:r.l-2,t:r.t-2,r:r.r+2,b:r.b+2}}),placed=[];
+  const hit=(a,b)=>{const x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);return x>0&&y>0?x*y:0};
+  L.forEach(e=>{const r=rel(e.getBoundingClientRect()),w=r.r-r.l,h=r.b-r.t;
+    const inX=r.l<0?-r.l:r.r>B.width?B.width-r.r:0,inY=r.t<0?-r.t:r.b>B.height?B.height-r.b:0;let best=null;
+    for(const dy of [0,-.7,.7,-1.4,1.4,-2.1,2.1,-2.8,2.8,-3.5,3.5])for(const dx of [0,-.35,.35,-.7,.7,-1.05,1.05]){
+      const ox=inX+dx*w,oy=inY+dy*h,c={l:r.l+ox,t:r.t+oy,r:r.r+ox,b:r.b+oy};if(c.l<0||c.t<0||c.r>B.width||c.b>B.height)continue;
+      const cost=pins.reduce((a,p)=>a+hit(c,p),0)+placed.reduce((a,p)=>a+hit(c,p)*3,0),d=Math.hypot(ox,oy),sc=cost*100+d;
+      if(!best||sc<best.sc)best={sc,ox,oy,c};if(!cost&&!dx&&!dy)break}
+    if(!best)best={ox:inX,oy:inY,c:{l:r.l+inX,t:r.t+inY,r:r.r+inX,b:r.b+inY}};
+    if(best.ox||best.oy)e.style.translate=`${Math.round(best.ox)}px ${Math.round(best.oy)}px`;placed.push(best.c)})}
+let mapDeclT=0;window.addEventListener('resize',()=>{clearTimeout(mapDeclT);mapDeclT=setTimeout(()=>document.querySelectorAll('.mapx').forEach(mapDeclutter),150)});
 // ── Encounters ────────────────────────────────────────────────
 const XP_TH=[null,[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 const DIFFS=['Easy','Medium','Hard','Deadly'];
