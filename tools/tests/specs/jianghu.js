@@ -58,7 +58,7 @@ module.exports = [
     const r = await p.evaluate(() => document.getElementById('content').innerText);
     t.ok(/Hwaseong/.test(r) && /Blackwater/.test(r) && /Saltwell/.test(r), 'the city libraries are among the Human Realm\'s places');
     const m = await p.evaluate(() => { const s = document.getElementById('map-jianghu'); return s && { pins: s.querySelectorAll('.rmap-pin').length, regs: s.querySelectorAll('.jh-rl:not(.jh-sea)').length, img: s.querySelector('img').getAttribute('src'), txt: s.innerText }; });
-    t.ok(m && m.pins === 32 && m.regs === 8 && /jianghu\.jpg/.test(m.img), 'the Realms page has the map of the Jianghu: 8 regions and 32 places (' + (m && m.pins) + ')');
+    t.ok(m && m.pins === 32 && m.regs === 8 && /jianghu(-clean)?\.jpg/.test(m.img), 'the Realms page has the map of the Jianghu: 8 regions and 32 places (' + (m && m.pins) + ')');
     const keys = await p.$$eval('#map-jianghu .mk-key .chip', x => x.map(e => e.textContent.trim()));
     t.ok(['Capital', 'Town / city', 'Village', 'Port city', 'Major mine', 'Dungeon / tower', 'Sect seat'].every(k => keys.includes(k)), 'its key follows the owner\'s: ' + keys.join(', '));
     const df = await p.evaluate(() => { const s = document.getElementById('map-dragonfall'); return s && { pins: s.querySelectorAll('.rmap-pin').length, q: s.querySelectorAll('.df-q:not(.df-mixq)').length, txt: s.innerText }; });
