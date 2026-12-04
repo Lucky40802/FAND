@@ -132,7 +132,7 @@ const priceText=(p,mult)=>p.favor?fav(Math.max(1,Math.round(p.favor*mult))):gp(M
 // Tower Cards (campaign rule): a card teleports its holder to one Magic Tower once per long rest, for one hour, then back
 // to where it was used. It costs one spell slot, paid at the tower (reach it on foot, or on a friend's card).
 function towerCardTake(id,school){const c=PARTY.find(x=>x.id===id);if(!c)return;if(!c.cls||!CASTER[c.cls]){toast('Only a spellcaster can pay a spell slot for a card');return}
-  const L=+c.level||1,L2=c.cls2?Math.max(0,Math.min(L-1,+c.lv2||0)):0,sl=mcSlots(c,L-L2,L2);let paid=0;c.slotUsed=c.slotUsed||{};
+  const L=+c.level||1,L2=c.cls2?Math.max(0,Math.min(L-1,+c.lv2||0)):0,sl=charSlots(c,L-L2,L2);let paid=0;c.slotUsed=c.slotUsed||{};
   if(sl){const tot=sl.pact?{[({'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5}[sl.lvl]||1)]:sl.n}:Object.fromEntries((sl.slots||[]).map((n,i)=>[i+1,n]));for(const lv of Object.keys(tot).map(Number).sort((a,b)=>a-b)){const u=c.slotUsed[lv]||{};for(let i=0;i<tot[lv];i++)if(!u[i]){u[i]=true;c.slotUsed[lv]=u;paid=lv;break}if(paid)break}}
   if(!paid&&!confirm('No unused spell slot is marked on the sheet. Take the card anyway (the DM checks the slot)?'))return;
   c.towerCards=(c.towerCards||[]).concat({t:school,used:0});saveParty();toast(`${c.name||'They'} hold${c.name?'s':''} the ${(MAGIC_TOWERS[school]||[school])[0]} card${paid?' (a level '+paid+' slot spent)':''}`);renderMagic()}
