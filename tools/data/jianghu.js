@@ -21,7 +21,7 @@ module.exports = {
   // the map, drawn by the site from the owner's hand-drawn coastlines (two continents, north up): data/maps/jianghu.jpg.
   // Positions are % of the picture. regions: [name (as in cultivation.js regions), x, y]; places: [group, name, note, x, y]
   map: {
-    img: 'img/maps/jianghu.jpg',
+    img: 'img/maps/jianghu-clean.jpg',
     title: 'Map of the Jianghu',
     regions: [
       ['The Northern Steppe', 59.1, 8.5],

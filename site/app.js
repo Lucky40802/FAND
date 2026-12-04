@@ -2872,11 +2872,11 @@ function realmMapHTML(){
     ${route?`<ol style="margin:8px 0 0 18px;line-height:1.7">${route.map(([x,y,t])=>`<li><b>${esc(RMAP_NODES[x][1])}</b> → <b>${esc(RMAP_NODES[y][1])}</b>: ${esc(t)}</li>`).join('')}</ol><div class="note">${route.length} step${route.length>1?'s':''}; the hardest stop has Pressure ${maxP}, so a traveler needs Attunement ${maxP} to avoid strain. Every route also works in reverse, but leaving is often harder than arriving.</div>`:st.a===st.b?'<div class="note">Pick two different places.</div>':'<div class="note">No known route.</div>'}</div></section>`;
 }
 // Hand-drawn realm maps from the campaign owner, with the places named on them (names and legend confirmed by the owner).
-const REALM_MAPS={Human:{img:'img/maps/world.jpg',old:'img/maps/human.jpg',title:'Map of the world: Pangea, Dragonfall Island and the Jianghu',
+const REALM_MAPS={Human:{img:'img/maps/world-clean.jpg',old:'img/maps/human.jpg',trade:['Capital','Town','Port city'],tradeSkip:['Hwaseong','Frostgate','The Red Gate','Saltstair','Windrest'],title:'Map of the world: Pangea, Dragonfall Island and the Jianghu',
   // the owner's world sheet (2026-12-01), north up: Pangea as drawn, Dragonfall Island off its south-east, and the Jianghu to the east
   // (blank on the sheet, filled by the site from the Jianghu's own map). Pangea's places come from the first map, each matched to the
   // nearest marker of its kind on the new drawing (a town made the capital where a capital had no circle nearby).
-  labels:[['PANGEA',27,47,'big'],['THE JIANGHU',85,47.5,'big'],['Dragonfall Island',52.5,95],['The Dragon Strait',81,44],['Northern Steppe',79.6,10.0],['Bell Mountain',73.7,23.2],['Central Plains',79.7,29.8],['River Ports',87.2,33.2],['Eastern Coast',86.1,54.8],['Western Waste',73.5,59.1],['Ten Thousand Mountains',71.4,76.1],['Southern Jungles',79.8,72.2]],
+  labels:[['PANGEA',27,47,'big'],['THE JIANGHU',83.5,47.5,'big'],['Dragonfall Island',52.5,95],['The Dragon Strait',81,44],['Northern Steppe',79.6,10.0],['Bell Mountain',73.7,23.2],['Central Plains',79.7,29.8],['River Ports',87.2,33.2],['Eastern Coast',86.1,54.8],['Western Waste',73.5,59.1],['Ten Thousand Mountains',71.4,80.4],['Southern Jungles',79.8,72.2]],
   places:[
     // the owner's markers with no name from the first map: draft names, to be renamed
     ['Capital','Highmarch','a draft name: the north-eastern capital of Pangea, a hollow circle on the owner\'s sheet',52.2,19.7],
@@ -5745,14 +5745,6 @@ document.addEventListener('click',e=>{const P=$('hdrpop');if(P&&!P.hidden&&!e.ta
 document.addEventListener('click',e=>{const p=e.target.closest('.sec-h.pg-h>p');if(p&&!e.target.closest('a,button,code')&&matchMedia('(max-width:600px)').matches)p.classList.toggle('open')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const P=$('hdrpop');if(P&&!P.hidden){P.hidden=true;$('hdrMore').focus()}document.querySelectorAll('details.more-menu[open]').forEach(d=>{d.open=false;const s=d.querySelector('summary');if(s)s.focus()})});
 // the character sheet's play card: what you look at during a fight, big enough to tap
-// The six ability scores as a radar (the same shape as the stat spread): the coloured shape is this character, the grey one is an average 10 in every ability.
-function abilRadar(A){A=A||{};const S=ABIL.map(([k])=>+A[k]||10),AVG=S.map(()=>10),max=Math.max(20,...S),W=280,cx=140,cy=140,R=80,N=S.length,ang=i=>-Math.PI/2+i*2*Math.PI/N,P=(i,v)=>{const r=R*v/max,a=ang(i);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]},poly=vals=>vals.map((v,i)=>P(i,v).map(x=>x.toFixed(1)).join(',')).join(' ');
-  let g='';[5,10,15,20].filter(v=>v<=max).forEach(v=>{g+=`<polygon points="${poly(S.map(()=>v))}" fill="none" stroke="currentColor" stroke-opacity=".25"/>`});
-  S.forEach((_,i)=>{const [x,y]=P(i,max);g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".2"/>`});
-  g+=`<polygon points="${poly(AVG)}" fill="#9a9a9a" fill-opacity=".45" stroke="#9a9a9a"/>`;
-  g+=`<polygon points="${poly(S)}" fill="var(--acc,#6d4bd6)" fill-opacity=".55" stroke="var(--acc,#6d4bd6)" stroke-width="2" stroke-linejoin="round"/>`;
-  ABIL.forEach(([k,n],i)=>{const [x,y]=P(i,max*1.18),co=Math.cos(ang(i)),anc=Math.abs(co)<.2?'middle':co>0?'start':'end';g+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" font-size="12" fill="currentColor">${n.slice(0,3).toUpperCase()} ${S[i]}</text>`});
-  return `<figure class="abil-radar" style="margin:6px auto 0;max-width:280px"><svg viewBox="0 0 ${W} ${W}" width="100%" role="img" aria-label="Ability scores: ${ABIL.map(([k,n],i)=>n+' '+S[i]).join(', ')}">${g}</svg><figcaption style="text-align:center;font-size:12px;opacity:.75">Grey: average (10) · Coloured: this character</figcaption></figure>`}
 function shPlayCard(c,s,pb,M,speedPen){if(SHEET_BLANK||!c||!c.id)return '';const max=+c.hpMax||0,hp=c.hp===''||c.hp==null?max:+c.hp||0,tmp=+c.tempHp||0,pct=max?Math.max(0,Math.min(100,hp/max*100)):0;
   const col=!max?'var(--muted)':pct>50?'var(--green)':pct>25?'var(--gold)':'var(--red)',init=(+c.initB||0)+s.gb.init,cs=Array.isArray(c.cond)?c.cond:[];
   const tile=(lab,val,roll,what,cls)=>roll?`<button type="button" class="pk-tile${cls?' '+cls:''}" data-roll="${roll}" data-what="${esc(what)}" title="Roll ${esc(what)}"><b>${val}</b><span>${lab}</span><i aria-hidden="true">🎲</i></button>`:`<div class="pk-tile${cls?' '+cls:''}"><b>${val}</b><span>${lab}</span></div>`;
@@ -5763,7 +5755,7 @@ function shPlayCard(c,s,pb,M,speedPen){if(SHEET_BLANK||!c||!c.id)return '';const
     <div class="pk-bar" role="meter" aria-label="Hit points" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${hp}"><i style="width:${pct}%;background:${col}"></i></div>
     <div class="pk-hpbtns" role="group" aria-label="Change hit points"><button type="button" class="pk-dmg" data-hpd="-10">−10</button><button type="button" class="pk-dmg" data-hpd="-5">−5</button><button type="button" class="pk-dmg" data-hpd="-1">−1</button><button type="button" class="pk-heal" data-hpd="1">+1</button><button type="button" class="pk-heal" data-hpd="5">+5</button><button type="button" class="pk-heal" data-hpd="10">+10</button></div>
     <div class="pk-stats">${tile('Armor Class',s.ac)}${tile('Dodge',sgn(s.dodge),d20x(s.dodge),'Dodge')}${tile('Initiative',sgn(init),d20x(init),'Initiative')}${tile('Speed',(Math.max(0,(+c.speed||30)-(speedPen||0)))+' ft')}${tile('Proficiency',sgn(pb))}${tile('Passive Perception',`<span class="sh-pp">${10+(+((c.skillB||{}).perception)||0)+(s.gb.perception||0)}</span>`)}${cultOn(c)?tile('Mana',cultLeft(c)+' / '+cultMax(c)):''}</div>
-    <div class="pk-abil">${ABIL.map(([k,n])=>tile(n.slice(0,3).toUpperCase(),sgn(M(k)),d20x(M(k)),n+' check','pk-ab').replace('<span>','<small>'+((c.abil||{})[k]||10)+'</small><span>')).join('')}</div>${abilRadar(c.abil)}
+    <div class="pk-abil">${ABIL.map(([k,n])=>tile(n.slice(0,3).toUpperCase(),sgn(M(k)),d20x(M(k)),n+' check','pk-ab').replace('<span>','<small>'+((c.abil||{})[k]||10)+'</small><span>')).join('')}</div>
   </section>`}
 function sheetRedraw(){clearTimeout(sheetRedraw.t);sheetRedraw.t=setTimeout(()=>{if(TAB!=='sheet')return;const C=$('content'),y=C.scrollTop;renderSheet();C.scrollTop=y},0)}
 function sheetHp(d){const c=sheetChar();if(!c||SHEET_BLANK)return;const max=+c.hpMax||0;let hp=c.hp===''||c.hp==null?max:+c.hp||0,tmp=+c.tempHp||0;// an empty current HP (a new character) counts as full health
@@ -7112,18 +7104,25 @@ const MAP_MK={
 const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
 const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+// trade routes on a drawn map: a minimum spanning tree over the places in M.trade's kinds (minus M.tradeSkip), each edge a gentle curve
+// (the viewBox is 100 wide and 74.8 high, the picture's own shape, so the percentages line up with the pins)
+function mapTradeSVG(M){if(!M.trade)return '';const skip=M.tradeSkip||[],P=M.places.filter(p=>M.trade.includes(p[0])&&!skip.includes(p[1]));if(P.length<2)return '';
+  const d=(a,b)=>Math.hypot(a[3]-b[3],(a[4]-b[4])*0.748);const inT=[P[0]],left=P.slice(1),edges=[];
+  while(left.length){let best=Infinity,bi=null,bj=-1;inT.forEach(t=>left.forEach((l,j)=>{const x=d(t,l);if(x<best){best=x;bi=t;bj=j}}));const l=left.splice(bj,1)[0];edges.push([bi,l]);inT.push(l)}
+  return `<svg class="trade-routes" viewBox="0 0 100 74.8" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a,b])=>{const dx=b[3]-a[3],dy=(b[4]-a[4])*0.748,L=Math.hypot(dx,dy)||1,k=L*0.12,mx=(a[3]+b[3])/2,my=(a[4]+b[4])*0.374;
+    return `<path d="M${a[3]} ${a[4]*0.748} Q${(mx-dy/L*k).toFixed(2)} ${(my+dx/L*k).toFixed(2)} ${b[3]} ${b[4]*0.748}"/>`}).join('')}</svg>`}
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">${mapTradeSVG(M)}
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
-    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}${M.trade?'<span class="chip" style="cursor:default"><svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><path d="M1 6 Q14 0 27 6" fill="none" stroke="#5a3b1c" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/></svg> Trade route</span>':''}</div>
     ${extra||''}
     <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
       ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
     </div></section>`}
 function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
-  return mapSecHTML('map-jianghu',M,'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
+  return mapSecHTML('map-jianghu',Object.assign({},M,{trade:['Capital','Town','Village','Port city']}),'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
     `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n),key=lc(n.replace(/^The /,'')),bs=MONSTERS.filter(m=>m.jh&&!m.master&&lc(m.hab||'').includes(key));return `<li data-rgi="${esc(n)}"><b>${esc(n)}</b>${bs.length?` <small>Beasts: ${bs.map(m=>refChip(m,esc(m.n))).join(' ')}</small>`:''}${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
 // ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
 const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
