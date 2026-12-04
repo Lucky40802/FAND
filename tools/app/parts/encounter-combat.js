@@ -15,6 +15,7 @@ function renderEncounter(){
       <label>Dimension<select id="en-dim"><option value="">Anywhere in the realm</option>${dimsOf(st.realm||'').map(d=>`<option${d.n===st.dim?' selected':''}>${esc(d.n)}</option>`).join('')}</select></label>
       <label>Difficulty<select id="en-diff">${DIFFS.map(d=>`<option${d===st.diff?' selected':''}>${d}</option>`).join('')}</select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="en-hb"${st.hb?' checked':''}> Homebrew only</label>
+      ${!st.realm||st.realm==='Human'?`<label class="chk" style="align-self:end" title="Only the beasts and fighters of the Jianghu, the Murim continent of the Human Realm"><input type="checkbox" id="en-jh"${st.jh?' checked':''}> Murim continent only</label>`:''}
       <label class="chk" style="align-self:end" title="The strongest monster in a built encounter is a champion: a monster with a class"><input type="checkbox" id="en-champ"${st.champ?' checked':''}> ★ Lead with a champion</label>
       <label class="chk" style="align-self:end" title="Build for the characters in the campaign: AC comes off every hit, so the XP budget alone can be far off"><input type="checkbox" id="en-aim"${st.aim!==false?' checked':''}> Aim for my party</label>
     </div>
@@ -24,12 +25,12 @@ function renderEncounter(){
       <button class="btn" onclick="sendToCombat()">Send to combat tracker →</button></div><div id="en-spoils" style="margin-top:10px"></div></div>
     <div id="en-out" style="margin-top:14px"></div>
     <details class="fold" id="en-bal" style="margin-top:14px"><summary><b>⚖ Balance report</b> <small style="color:var(--muted)">how characters stack up against each realm's monsters</small></summary><div class="note" style="margin:6px 0">Builds sample characters (a Fighter, a Wizard, a Rogue, a Cleric) in the middle of each realm's levels with the character generator, and runs them against the realm's typical monster with the Party check's arithmetic. Run it again after changing a rule to see what it did.</div><button class="btn" type="button" onclick="balRun()">Run the report</button><div id="en-bal-out" style="margin-top:8px"></div></details></div>`;
-  ['en-size','en-lv','en-realm','en-dim','en-diff','en-hb','en-champ','en-aim'].forEach(i=>$(i).addEventListener('change',()=>{saveEncInputs();if(i==='en-realm')renderEncounter();else encOut()}));
+  ['en-size','en-lv','en-realm','en-dim','en-diff','en-hb','en-champ','en-aim','en-jh'].filter(i=>$(i)).forEach(i=>$(i).addEventListener('change',()=>{saveEncInputs();if(i==='en-realm')renderEncounter();else encOut()}));
   encOut();
   // arriving from a dimension's "Build a fight here": build it at once
   if(st.autoroll){delete st.autoroll;store.set('enc',st);rollEncounter()}
 }
-function saveEncInputs(){const st=store.get('enc',{});Object.assign(st,{size:Math.min(10,Math.max(1,Math.round(+$('en-size').value)||4)),level:Math.min(MAX_LEVEL,Math.max(1,+$('en-lv').value||1)),realm:$('en-realm').value,dim:$('en-dim')&&dimsOf($('en-realm').value).some(d=>d.n===$('en-dim').value)?$('en-dim').value:'',diff:$('en-diff').value,hb:$('en-hb').checked,champ:$('en-champ').checked,aim:$('en-aim')?$('en-aim').checked:true});store.set('enc',st);return st}
+function saveEncInputs(){const st=store.get('enc',{});Object.assign(st,{size:Math.min(10,Math.max(1,Math.round(+$('en-size').value)||4)),level:Math.min(MAX_LEVEL,Math.max(1,+$('en-lv').value||1)),realm:$('en-realm').value,dim:$('en-dim')&&dimsOf($('en-realm').value).some(d=>d.n===$('en-dim').value)?$('en-dim').value:'',diff:$('en-diff').value,hb:$('en-hb').checked,jh:!!($('en-jh')&&$('en-jh').checked&&(!$('en-realm').value||$('en-realm').value==='Human')),champ:$('en-champ').checked,aim:$('en-aim')?$('en-aim').checked:true});store.set('enc',st);return st}
 const monXP=m=>m.sb?m.sb.xp:0;
 // Deeper realms' monsters already scale their AC, HP, and damage by realm tier, and characters scale by stage, so the
 // budget is realm-relative: each realm tier past the Mysterious takes 10 levels off the party's level (a level-95 party in
@@ -49,7 +50,7 @@ function encPick(pool,size,budget,R){let best=null,bestScore=1e18;
   return best}
 function rollEncounter(){
   const st=saveEncInputs(),want=DIFFS.indexOf(st.diff),budget=encBudget(st)[want];
-  const build=b=>{const base=m=>(!st.realm||m.realm===st.realm)&&(!st.hb||m.hb)&&monXP(m)>0&&monXP(m)<=b;
+  const build=b=>{const base=m=>(!st.realm||m.realm===st.realm)&&(!st.hb||m.hb)&&(!st.jh||m.jh)&&monXP(m)>0&&monXP(m)<=b;
     // in a dimension: its natives, and the realm's monsters that belong to no dimension only when no native fits
     let pool=MONSTERS.filter(m=>base(m)&&(!st.dim||m.dim===st.dim));if(st.dim&&!pool.length)pool=MONSTERS.filter(m=>base(m)&&!m.dim);if(!pool.length)return [];
     let best=encPick(pool,st.size,b,Math.random);
@@ -118,20 +119,22 @@ const atksPer=c=>{const L=+c.level||1;return c.cls==='Fighter'?1+(L>=5)+(L>=11)+
 function charRound(c,rn,tAC){const s=charStats(c),M=a=>Math.floor(((+(c.abil||{})[a]||10)-10)/2),ab=Math.max(M('str'),M('dex')),n=atksPer(c);
   // each weapon's round: its hits, the class riders on them (each hit against the target's AC), a once-a-turn rider
   // (Sneak Attack, Divine Smite) on one of them, and a Monk's Flurry of Blows; the best weapon's round counts
-  const tr=(REALM[rn]||{tier:1}).tier,RD=classRiders(c),sneak=c.cls==='Rogue'||c.cls2==='Rogue'?sneakDice(+c.level||1)*3.5:0,MA=RD.find(r=>r.strike),ms=MA?MA.avg+M('dex'):0;
+  const L0=+c.level||1,tr=(REALM[rn]||{tier:1}).tier,RD=classRiders(c),sneak=c.cls==='Rogue'||c.cls2==='Rogue'?sneakDice(+c.level||1)*3.5:0,MA=RD.find(r=>r.strike),ms=MA?MA.avg+M('dex'):0;
   const W=s.gear.filter(b=>gearKind(b)==='weapon').map(b=>({h:dmgAvg(fxDmg(b.design?b.design.dmg:`${b.dc} ${b.dm}`,gearFx(b)))+ab+((infDmgFor(c,b)||{}).avg||0),mel:!wpnRanged(b)}));if(MA)W.push({h:ms,mel:true,fist:true});
   // an Armorer's Arcane Armor weapon
   const AX=arcNow(c);if(AX)W.push({h:AX.avg+AX.int,mel:AX.M.mel,once:AX.once?AX.once.avg:0});
-  let wpn=0,hit=0,used=[];W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once=sneak+(w.once||0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),h=MA&&w.mel?Math.max(w.h,ms):w.h;
-    const v=n*acTaken(h+per,tAC,tr)+(once?acTaken(h+per+once,tAC,tr)-acTaken(h+per,tAC,tr):0)+(MA?2*acTaken(ms+per,tAC,tr):0);if(v>wpn){wpn=v;hit=h;used=R.map(r=>r.n).concat(sneak?['Sneak Attack']:[],MA?['Flurry of Blows']:[])}});
+    // a Martial Cultivation technique rides once a turn too; tq is the part of the round it adds (an Action Surge doesn't repeat it)
+  const cb=typeof cultBest==='function'?cultBest(c):0;let wpn=0,hit=0,used=[],tq=0;W.filter(w=>w.h>ab).forEach(w=>{const R=RD.filter(r=>!r.strike&&(!r.melee||w.mel)),per=R.filter(r=>r.per).reduce((a,r)=>a+r.avg,0),once0=sneak+(w.once||0)+R.filter(r=>r.once).reduce((a,r)=>a+r.avg,0),once=once0+cb,h=MA&&w.mel?Math.max(w.h,ms):w.h;
+    const oneHit=o=>o?acTaken(h+per+o,tAC,tr)-acTaken(h+per,tAC,tr):0,v=n*acTaken(h+per,tAC,tr)+oneHit(once)+(MA?(L0>=27?3:2)*acTaken(ms+per,tAC,tr):0);if(v>wpn){wpn=v;hit=h;tq=oneHit(once)-oneHit(once0);used=R.map(r=>r.n).concat(sneak?['Sneak Attack']:[],MA?['Flurry of Blows']:[])}});
   let sp=0,spn='';const hexSp=RD.filter(r=>r.spell).reduce((a,r)=>a+r.avg,0);
   if(CASTER[c.cls]&&typeof SP!=='undefined'){const FO=focusOf(c);Object.values(c.spells||{}).flat().forEach(nm=>{const x=SP.find(y=>lc(y.n)===lc(nm));if(!x||!spellScales(x)||/heal/i.test(spellDmg(x)))return;
     const v=acTaken(dmgAvg(spellAt(spellDmg(x),spellPow(c,rn,x)))+focusFor(FO,x).dmg+hexSp,tAC,tr);if(v>sp){sp=v;spn=x.n+(hexSp?' + Hex':'')}});const CA=s.castArm;if(CA&&sp){sp*=1-CA.fail/20;spn+=' (in armor: fails on '+CA.fail+' or lower)'}}
   // bonded summons add their hits, each against the target's AC
   const bd=c.bondOn?(c.bonds||[]).filter(s=>!s.dead).reduce((a,s)=>a+acTaken(bondNow(c,s).dmg,tAC,tr),0):0,nb=c.bondOn?(c.bonds||[]).filter(s=>!s.dead).length:0,AR=artRound(c,tAC,tr),ad=AR.v,plus=(bd?` + ${nb} summon${nb>1?'s':''}`:'')+(ad?' + '+AR.A.n+(AR.A.count>1?' ×2':''):'');
-  // Action Surge: once a fight (twice from level 17) the Fighter takes its whole round again
+  // Action Surge: once a fight (twice from level 17) the Fighter takes its whole round again, all but a technique (the
+  // campaign owner's choice, 2026-12-01: the surge's attacks carry no technique, so it isn't paid for twice)
   const su=surgeUses(c);
-  return sp>wpn?{v:sp+bd+ad,how:spn+plus,burst:su*sp,surge:su}:{v:wpn+bd+ad,how:(wpn?n+' × '+Math.round(hit)+(used.length?' + '+used.join(', '):''):'')+plus,burst:su*wpn,surge:su}}
+  return sp>wpn?{v:sp+bd+ad,how:spn+plus,burst:su*sp,surge:su}:{v:wpn+bd+ad,how:(wpn?n+' × '+Math.round(hit)+(used.length?' + '+used.join(', '):''):'')+plus,burst:su*Math.max(0,wpn-tq),surge:su}}
 // the AC-aware reading of a fight for the campaign's party: rounds to get through the monsters, rounds until the weakest
 // character drops if focused, and their ratio (pressure) read as a difficulty: under 0.25 Trivial, then Easy (0.5),
 // Medium (0.9), Hard (1.4), Deadly above
@@ -159,6 +162,7 @@ function cbEndFight(){const L=CB.list||[],pcs=L.filter(x=>x.pc),mons=L.filter(x=
     pred:A?{clear:+A.clear.toFixed(1),minDrop:A.minDrop===Infinity?99:+A.minDrop.toFixed(1),label:A.label}:null};
   const F=store.get('fights',[]);F.unshift(rep);store.set('fights',F.slice(0,50));
   let picked=0;party.forEach(c=>{picked+=ammoRecover(c,true)});if(picked){saveParty();toast(picked+' arrows, bolts and bullets picked up after the fight')}
+  if(typeof jhQueueCores==='function')jhQueueCores(mons.filter(o=>o.m&&o.x.hp<=0).map(o=>o.m));   // the cores of the fallen, to harvest
   const was=store.get('combat',null);store.set('combat',{round:1,turn:0,list:[]});CB=store.get('combat');renderCombat();
   undoToast('Fight saved to the reports, tracker cleared',()=>{store.set('combat',was);const G=store.get('fights',[]).filter(f=>f.id!==rep.id);store.set('fights',G);if(TAB==='combat'){CB=store.get('combat');renderCombat()}})}
 function cbFightRm(id){store.set('fights',store.get('fights',[]).filter(f=>f.id!==id));renderCombat()}
@@ -186,14 +190,14 @@ function balRun(){const el=$('en-bal-out');if(!el)return;el.innerHTML='<div clas
       const av=k=>S.reduce((a,x)=>a+(k==='kill'||k==='drop'?Math.min(99,x[k]):x[k]),0)/S.length;return {kill:av('kill'),drop:av('drop'),ac:Math.round(av('ac')),hp:Math.round(av('hp'))}};
     rows.push({tier,L,rn,mon,c:['Fighter','Wizard','Rogue','Cleric'].map(cell),all:BAL_ALL.map(k=>['Fighter','Wizard','Rogue','Cleric'].includes(k)?null:cell(k))});rows[rows.length-1].all=rows[rows.length-1].all.map((x,i)=>x||rows[rows.length-1].c[['Fighter','Wizard','Rogue','Cleric'].indexOf(BAL_ALL[i])])}
   const flag=x=>x.drop>=10?' style="color:var(--blue,#5a8dd6)" title="Barely hurt: the monster\'s hits hardly get past this AC"':x.drop<1.5?' style="color:var(--red)" title="Drops very fast"':'';
-  el.innerHTML=`<div class="tablewrap"><table class="t"><thead><tr><th>Realm (level)</th><th>Typical monster</th>${['Fighter','Wizard','Rogue','Cleric'].map(k=>`<th>${k}<br><small>kills in · drops in</small></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.rn)}</b> <small>(${r.L})</small></td><td><small>HP ${fmt(r.mon.hp)} · AC ${r.mon.ac} · ${r.mon.n}×${r.mon.h}</small></td>${r.c.map(x=>`<td><span>${f(x.kill)}</span> · <span${flag(x)}>${f(x.drop)}</span><br><small style="color:var(--muted)">AC ${x.ac} · HP ${fmt(x.hp)}</small></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="note" style="margin:6px 0 0">Rounds for one character alone to kill one typical monster, and for that monster to drop them. Blue: the monster barely hurts them; red: they drop in under a round and a half. Sample characters are random, so numbers move a little between runs. Class damage riders (Sneak Attack, Rage, Divine Smite, Hunter's Mark, Hex, Martial Arts and Flurry of Blows) are counted, and a Fighter's Action Surge counts as one extra round (two from level 17).</div>
+  el.innerHTML=`<div class="tablewrap"><table class="t"><thead><tr><th>Realm (level)</th><th>Typical monster</th>${['Fighter','Wizard','Rogue','Cleric'].map(k=>`<th>${k}<br><small>kills in · drops in</small></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.rn)}</b> <small>(${r.L})</small></td><td><small>HP ${fmt(r.mon.hp)} · AC ${r.mon.ac} · ${r.mon.n}×${r.mon.h}</small></td>${r.c.map(x=>`<td><span>${f(x.kill)}</span> · <span${flag(x)}>${f(x.drop)}</span><br><small style="color:var(--muted)">AC ${x.ac} · HP ${fmt(x.hp)}</small></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="note" style="margin:6px 0 0">Rounds for one character alone to kill one typical monster, and for that monster to drop them. Blue: the monster barely hurts them; red: they drop in under a round and a half. Sample characters are random, so numbers move a little between runs. Class damage riders (Sneak Attack, Rage, Divine Smite, Hunter's Mark, Hex, Martial Arts and Flurry of Blows) are counted, and a Fighter's Action Surge counts as one extra round (two from level 17, three from 47, four from 87).</div>
   <details class="fold" style="margin-top:8px"><summary><b>Every class</b> <small style="color:var(--muted)">rounds to kill the typical monster alone</small></summary><div class="tablewrap"><table class="t"><thead><tr><th>Realm</th>${BAL_ALL.map(k=>`<th class="num">${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{const mid=[...r.all.map(x=>x.kill)].sort((a,b)=>a-b)[Math.floor(r.all.length/2)];return `<tr><td><b>${esc(r.rn)}</b></td>${r.all.map(x=>`<td class="num"${x.kill>mid*1.6?' style="color:var(--red)" title="Much slower than the middle class here"':''}>${f(x.kill)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div><div class="note" style="margin:6px 0 0">Red: more than 1.6 times as slow as the middle class in that realm.</div></details>`},30)}
 const BAL_ALL=['Fighter','Barbarian','Paladin','Ranger','Monk','Rogue','Wizard','Sorcerer','Warlock','Cleric','Druid','Bard','Artificer'];
 function encSpoils(){const st=store.get('enc',{}),list=(st.list||[]).map(([n,k])=>({m:MON_IDX.get(lc(n)),k})).filter(x=>x.m);if(!list.length){toast('Build an encounter first');return}
   const count=list.reduce((a,x)=>a+x.k,0),adj=list.reduce((a,x)=>a+monXP(x.m)*x.k,0)*xpMult(count),th=encBudget(st);let di=-1;th.forEach((t,i)=>{if(adj>=t)di=i});
   const realm=st.realm||list[0].m.realm,sz=list.some(x=>x.m.champ)||DIFFS[di]==='Deadly'?2:di>=1?1:0,T=rollTreasure(realm,+st.level||1,sz),c=spoilCoins(T.gold,realm,T.favor),el=$('en-spoils');if(!el)return;
-  el.innerHTML=`<div class="note" style="margin:0 0 6px"><b>Likely spoils:</b> ${esc(SPOIL_SIZE[sz])} (${esc(di<0?'Trivial':DIFFS[di])} fight). One roll; the real haul is rolled when the fight ends in the combat tracker.</div><div class="chips"><span class="chip" style="cursor:default">${c.favor?'⟡':'🪙'} ${fmt(c.n)} ${esc(c.pl)}</span>${T.mats.map(x=>refChip(x.m,(x.q>1?x.q+'× ':'')+esc(x.m.n),'G'+x.m.g)).join('')}${T.items.map(b=>refChip(b,esc(b.n),b.r)).join('')}</div>${role()!=='player'?`<div style="margin-top:8px"><button class="btn" onclick="encToLoot()" title="Put this treasure in the loot pool to hand out">💰 Send to the loot pool</button></div>`:''}`;
-  ENC_LAST={realm,gp:c.favor?0:Math.round(T.gold*100)/100,favor:c.favor||0,items:T.mats.map(x=>({n:x.m.n,q:x.q})).concat(T.items.map(b=>({n:b.n,q:1}))),from:list.map(x=>(x.k>1?x.k+' × ':'')+x.m.n).join(', ')}}
+  el.innerHTML=`<div class="note" style="margin:0 0 6px"><b>Likely spoils:</b> ${esc(SPOIL_SIZE[sz])} (${esc(di<0?'Trivial':DIFFS[di])} fight). One roll; the real haul is rolled when the fight ends in the combat tracker.</div><div class="chips"><span class="chip" style="cursor:default">${c.favor?'⟡':'🪙'} ${fmt(c.n)} ${esc(c.pl)}</span>${T.mats.map(x=>refChip(x.m,(x.q>1?x.q+'× ':'')+esc(x.m.n),'G'+x.m.g)).join('')}${T.items.map(b=>refChip(b,esc(b.n),b.r)).join('')}${(T.murim||[]).map(n=>`<span class="chip" style="cursor:default">${esc(n)}</span>`).join('')}</div>${role()!=='player'?`<div style="margin-top:8px"><button class="btn" onclick="encToLoot()" title="Put this treasure in the loot pool to hand out">💰 Send to the loot pool</button></div>`:''}`;
+  ENC_LAST={realm,gp:c.favor?0:Math.round(T.gold*100)/100,favor:c.favor||0,items:T.mats.map(x=>({n:x.m.n,q:x.q})).concat(T.items.map(b=>({n:b.n,q:1})),(T.murim||[]).map(n=>({n,q:1}))),from:list.map(x=>(x.k>1?x.k+' × ':'')+x.m.n).join(', ')}}
 var ENC_LAST=null;
 // the previewed treasure goes into the loot pool, ready to give out (coin in gp; Favor is a god's, so it stays out)
 function encToLoot(){const E=ENC_LAST;if(!E)return;const P=lootPool();E.items.forEach(x=>{const r=P.items.find(y=>lc(y.n)===lc(x.n));if(r)r.q+=x.q;else P.items.push({n:x.n,q:x.q})});P.gp=Math.round((P.gp+E.gp)*100)/100;if(!P.from)P.from='the fight with '+E.from;store.set('lootpool',P);
@@ -236,9 +240,10 @@ function rollTreasure(rn,lv,sz,R){R=R||Math.random;const pk=a=>a[Math.floor(R()*
   for(let k=0,n=[1,2+Math.floor(R()*2),4+Math.floor(R()*3)][sz];k<n;k++){const gg=Math.max(1,Math.min(10,grade+(R()<.25?1:0)-(R()<.25?1:0))),pool=MATS.filter(m=>m.realm===rn&&!m.gen&&m.g===gg);if(pool.length){const m=pk(pool),had=mats.find(x=>x.m===m);had?had.q++:mats.push({m,q:1+(sz===2?Math.floor(R()*3):0)})}}
   const RAR=['Common','Uncommon','Rare','Very Rare','Legendary'],BL=Math.min(20,lv),rmax=RAR[Math.min(4,Math.floor((BL-1)/4)+(sz===2?1:0))];
   const items=[];for(const ch of [[.15,.5,1][sz],sz===2?.5:0]){if(R()<ch){const bp=BPS.filter(b=>!b.design&&b.lv<=BL+1&&b.lv>=Math.max(1,BL-3)&&RAR.indexOf(b.r)<=RAR.indexOf(rmax)&&!['Food','Crop','Fertilizer','Livestock','Structure','Fortification','Siege Engine','Vehicle'].includes(b.cat));if(bp.length)items.push(pk(bp))}}
-  return {start,gold,favor,grade,mats,items,val:gold+mats.reduce((a,x)=>a+(x.m.price||0)*x.q,0)}}
+  const murim=typeof murimLoot==='function'?murimLoot(rn,lv,sz,R):[];
+  return {start,gold,favor,grade,mats,items,murim,val:gold+mats.reduce((a,x)=>a+(x.m.price||0)*x.q,0)}}
 function rng32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane']];
+const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane'],['jianghu','A tale of the Jianghu']];
 function hookRealms(level,realm){const k=stageOf(level);const rs=REALMS.filter(r=>realm?r.n===realm:tierStage(r.tier)<=k&&r.tier<=Math.max(2,bandOf(level)+1));return rs.length?rs:REALMS.filter(r=>r.tier===1)}
 function makeHook(kind,R,level,realm){
   const pk=a=>a.length?a[Math.floor(R()*a.length)]:null;
@@ -258,6 +263,7 @@ function makeHook(kind,R,level,realm){
     return {g:null,text:`A ${pk(['master smith','guild alchemist','court enchanter','retired adventurer','temple artificer'])} has a commission for ${a(b)} and cannot finish it without ${m?a(m):'one rare material'}${m&&m.where?`, gathered at ${esc(m.where)}`:m&&m.from&&m.from.length?`, taken from a ${esc(m.from[0])}`:''}. They offer ${gp(reward)}, or the finished piece at cost.`}}
   if(kind==='pact'){const e=pk([...DEMONS,...PATRONS].filter(e=>e.ds));if(!e)return null;
     return {g:null,text:`A stranger who speaks for ${a(e)} makes the party an offer: ${pk(['power now, and a favor named later','a cure for a dying friend','the location of a progenitor\'s remains','a way past a god\'s contract'])}. <span class="note">${esc(e.ds)}</span>`}}
+  if(kind==='jianghu')return typeof jhHook==='function'?jhHook(R):null;
   if(kind==='inane'){const pl=pk(['a village','a stretch of forest','a castle','an old road','a monastery','a lake']);
     return {g:null,text:`In the ${esc(r.n)} Realm, ${pl} is wearing away: stone crumbles, wood rots, and the people there remember less every day, as if centuries are passing in a few weeks. Scholars of the Runes whisper that this is how the gods' old world ended. Is it ${a(RUNE_IDX.get('destruction')||RUNES[0])} working on its own, or has someone found a way to call on Inane?`}}
   return null;
@@ -346,7 +352,7 @@ function renderNpcs0(){if(!dmUnlocked())return npcLocked();const S=store.get('np
   const L=NPCS.filter(n=>(!S.fac||n.fac===S.fac)&&(!q||lc([n.name,n.role,n.title,n.realm,n.looks,n.voice,n.wants,n.notes,n.fac&&standInfo(n.fac).n].join(' ')).includes(q)));
   const facs=[...new Set(NPCS.map(n=>n.fac).filter(Boolean))].map(standInfo);
   $('content').innerHTML=`<div class="page"><div class="sec-h pg-h" style="margin-top:4px"><h3 style="font-size:1.5rem">NPCs</h3><p>Your roster of named NPCs: a face, a role, who they answer to, how they feel about the party, and what they hide. Kept on this device; share one with the players as a handout.</p>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()" title="A random NPC from the world of Vestige">🎲 Random NPC</button></span></div>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()" title="A random NPC from the world of Vestige">🎲 Random NPC</button>${typeof JIANGHU!=='undefined'?'<button class="btn" onclick="npcJianghu()" title="A named master of the Jianghu, the murim continent">⚔ Master of the Jianghu</button>':''}</span></div>
     ${ed?npcFormHTML(ed):''}
     ${NPCS.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="sel" id="npc-q" type="search" placeholder="Search NPCs…" value="${esc(S.q||'')}" style="max-width:280px" aria-label="Search NPCs"><select class="sel" id="npc-ff" style="max-width:240px" aria-label="Filter by faction"><option value="">Every faction</option>${facs.map(f=>`<option value="${esc(f.id)}"${f.id===S.fac?' selected':''}>${esc(f.n)}</option>`).join('')}</select><span class="note" style="margin:auto 0">${fmt(L.length)} of ${fmt(NPCS.length)}</span></div>
       <div class="grid">${L.map(npcCardHTML).join('')||'<div class="empty"><b>Nothing matches</b>Try a different search.</div>'}</div>`:`<div class="empty"><b>No NPCs yet</b>Make one, roll a random one, or keep one from the Hooks page.<div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn primary" onclick="npcNew()">+ New NPC</button><button class="btn" onclick="npcRandom()">🎲 Random NPC</button></div></div>`}</div>`;
@@ -633,8 +639,18 @@ function hcScale(t,L,hl){if(!L||L<1)return t;const k=stageOf(hl||L)-1;let out=sp
 // as every class: its three features at class levels 1, 7 and 14, its evolution at 20, and a class change every 20
 // levels (II at 21, III at 41, IV at 61, V at 81) that strengthens what it already has.
 const HC_TRACK=[1,7,14],HC_MAX=100;
-const hcTrack=c=>[...(c.features||[]).slice(0,3).map((f,i)=>[HC_TRACK[i]||HC_TRACK[2],f[1],f[2]]),...(c.evolves?[[20,'Evolution',String(c.evolves).replace(/^At (character )?level \d+,?\s*/i,'').replace(/^./,x=>x.toUpperCase())]]:[]),
-  ...[2,3,4,5].map(k=>[stageStart(k),'Class change: '+c.n+' '+ROMAN[k-1],`The class turns with you into ${c.n} ${ROMAN[k-1]}: every limited-use feature gains ${k-1} extra use${k>2?'s':''}, and its dice keep pace with your character level.`])];
+const hcTrack=c=>hcWithEvo(c.n,[...(c.features||[]).slice(0,3).map((f,i)=>[HC_TRACK[i]||HC_TRACK[2],f[1],f[2]]),...(c.evolves?[[20,'Evolution',String(c.evolves).replace(/^At (character )?level \d+,?\s*/i,'').replace(/^./,x=>x.toUpperCase())]]:[]),
+  ...[2,3,4,5].map(k=>[stageStart(k),'Class change: '+c.n+' '+ROMAN[k-1],`The class turns with you into ${c.n} ${ROMAN[k-1]}: every limited-use feature gains ${k-1} extra use${k>2?'s':''}, and its dice keep pace with your character level.`])]);
+// Evolved features (campaign owner's request, 2026-11-26): like the classes' own changes, each class change of a hidden
+// class gives features at its 1st, 7th and 14th levels (21, 27, 34 for II … 81, 87, 94 for V): its three features come
+// back evolved, each a step stronger than before and touched by the realms of that stretch of levels.
+const HC_EVO_REALM={2:['Hell, Heaven and Chaos','it can deal or ward off fire, radiant or necrotic damage, your choice each time'],3:['the Abyss and the Inner Realm','it works as well underwater, in darkness and against creatures you can\'t see'],
+  4:['the Outer Realm and the Void','its range becomes anything you can see, and it reaches creatures on other planes and in the Void'],5:['the Inner Void and the Primordial Realm','it ignores resistance and immunity to its effects, and nothing short of a god can stop it']};
+const HC_EVO_STEP=['If it has limited uses it gains one more; if it has a range or an area, they double; if it has a duration, it lasts twice as long.','If it has limited uses it gains one more, and it can also work on one ally within 30 feet of you (or on you and that ally) at the same time.','Once per long rest you can use it without paying its cost, and when you do, any dice it rolls are rolled twice and the higher result taken.'];
+function hcEvo(n,base){const F=(base||[]).slice(0,3);return [2,3,4,5].flatMap(k=>F.map((f,i)=>{const nm=String(f[1]||'').replace(/\s+(II|III|IV|V)$/,'');const [rl,fx]=HC_EVO_REALM[k];
+  return [stageStart(k)+HC_TRACK[i]-1,nm+' '+ROMAN[k-1],`${nm.replace(/^(Skill|Ultimate): /,'')} evolves with ${n} ${ROMAN[k-1]}, in the light of ${rl}. ${HC_EVO_STEP[i]} Also, ${fx}.`]}))}
+// a track with its evolved features (a stored track from before this rule gets them from its own first three features)
+function hcWithEvo(n,T){T=(T||[]).slice();if(T.some(t=>/ (II|III|IV|V)$/.test(t[1])&&!/^Class change/.test(t[1])))return T;const base=T.filter(t=>HC_TRACK.includes(t[0])&&!/^(Evolution|Class change)/.test(t[1])).sort((a,b)=>a[0]-b[0]).slice(0,3);return T.concat(hcEvo(n,base)).sort((a,b)=>a[0]-b[0])}
 const hcLevelAt=(L,lv0)=>Math.max(1,Math.min(HC_MAX,(+L||1)-(+lv0||1)+1));
 const hcSteady=hl=>{let n=0;for(let l=2;l<=hl;l++)if(isSteady(l))n++;return n};
 const hcTierOf=c=>HC_TIERS.find(t=>t[0]===c.tier)||HC_TIERS[1];

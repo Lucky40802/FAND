@@ -73,9 +73,10 @@ function rollShop(realm,kind,size,seed,reach){
   const nIm=[0,1,2,3,4][size]||0,open=new Set(REALMS.filter(x=>x.n!==realm&&x.base&&tierStage(x.tier)<=(reach||1)).map(x=>x.n)),imG=Math.max(1,maxG-2);
   const imports=nIm&&open.size?pick(MATS.filter(m=>open.has(m.realm)&&m.price&&m.g<=imG&&K.cats.includes(matCode(m))&&(K.harvest||(!m.gen&&m.org!=='Creature'))&&!(m.tier>=8)),nIm)
     .sort((a,b)=>(REALM[a.realm].tier-REALM[b.realm].tier)||a.g-b.g||byName(a,b)).map(m=>({m,q:1+Math.floor(R()*2),price:Math.round(m.price*IMPORT_MARKUP*(0.9+R()*0.2))})):[];
+  const murim=typeof murimShop==='function'?murimShop(realm,kind,size,R):[];
   // ammunition is used up: a bundle costs a quarter of what an item of its level and materials would (everyday bundles keep their list price)
   bps.forEach(x=>{if(x.b.ammo&&x.b.gp==null)x.price=Math.max(1,Math.round(x.price/4))});
-  return {mats,bps,imports};
+  return {mats,bps,imports,murim};
 }
 // Stages (campaign owner's rules): every 20 levels is a stage, up to level 100. Levels 1-20 are a character's original
 // class; at 21 it turns into the class II (Ranger II), at 41 III, at 61 IV, and at 81 V. Each stage opens the next band of
@@ -154,7 +155,8 @@ function classRiders(c){const L=+c.level||1,m=diceMult(bandOf(L)),has=k=>c.cls==
   if(has('Warlock'))R.push({n:'Hex',per:1,spell:1,dice:m,d:6,how:'on each hit against the hexed creature, spells included'});
   if(has('Monk'))R.push({n:'Martial Arts',strike:1,dice:maBase(L)*m,d:maDie(L),how:'per unarmed strike'+(maBase(L)*m>1?' ('+maBase(L)+'d'+maDie(L)+' × '+m+')':'')+'; Flurry of Blows adds two strikes a turn'});
   return R.map(r=>Object.assign(r,{avg:r.flat!=null?r.flat:r.dice*(r.d+1)/2,txt:r.flat!=null?'+'+r.flat:r.dice+'d'+r.d}))}
-const surgeUses=c=>(c.cls==='Fighter'||c.cls2==='Fighter')?((+c.level||1)>=17?2:(+c.level||1)>=2?1:0):0;
+// Action Surge: one use from level 2, two at 17, three at 47 and four at 87 (the class changes' Action Surge features)
+const surgeUses=c=>{if(c.cls!=='Fighter'&&c.cls2!=='Fighter')return 0;const L=+c.level||1;return L>=87?4:L>=47?3:L>=17?2:L>=2?1:0};
 const wpnProps=b=>b.design?b.design.props||'':(genOf(b)&&BASES[genOf(b)]&&BASES[genOf(b)].props)||'',wpnRanged=b=>/Ammunition|ranged/i.test(wpnProps(b))||['Bow'].includes(b.cat);
 // Spell power (owner-approved fix, 2026-11-03): a spell's dice are multiplied by the realm it is bound to OR by the caster's
 // 10-level band (by DICE_MULT: ×1 at levels 1–10, ×2 at 11–20, ×6 at 21–30, … ×40 at 91–100), whichever is higher. With the realm alone, Human-realm
@@ -284,7 +286,9 @@ function sbMake(o){
     if(ca){const scs=SP.length?schoolsOf(o.cls).slice(0,4):[],school=scs.length?scs[Math.floor(R()*scs.length)][0]:null;const i=abIdx[ca];sb.ab[i]=Math.max(sb.ab[i],14+Math.min(6,Math.floor(L/4)));const md=Math.floor((sb.ab[i]-10)/2),dc=8+sb.pb+md;
       tr.push(['Spellcasting',`${name} is a level ${L} ${si.name.toLowerCase()===o.cls.toLowerCase()?o.cls:si.name+' ('+o.cls+')'} spellcaster.${school?` Its school of magic is ${school}; it learns spells only from that school.`:''} Its spellcasting ability is ${({cha:'Charisma',wis:'Wisdom',int:'Intelligence'})[ca]} (spell save DC ${dc}, spell Accuracy +${sb.pb+md}). ${slots?slots.pact?`It has ${slots.n} pact slots of ${slots.lvl} level (short rest).`:'Slots: '+slots.slots.map((k,j)=>k?`${ORDN(j+1)} ${k}`:'').filter(Boolean).join(', ')+'.':''} It can cast spells from ${si.realms.length>1?'these realms':'this realm'}: ${si.realms.join(', ')}.${realmPow(realm.n)>1?` Its spells are bound to the ${realm.n} Realm, so their damage and healing dice are multiplied by ${realmPow(realm.n)}.`:''}${npcSpells(o.cls,si.k,slots,R,school,realmPow(realm.n))}`])}
     const CF=classCF(o.cls,L,realmPow(realm.n));
-    if(CF)tr.push(CF);if(o.cls==='Artificer'){const AF=artEnemyFeat(sb,L);if(AF)tr.push(AF)}
+    if(CF)tr.push(CF);if(o.cls==='Artificer'){const AF=artEnemyFeat(sb,L);if(AF)tr.push(AF)}if(typeof CULTIVATION!=='undefined'&&CULTIVATION.classes.includes(o.cls)){const MF=murimFeat(L,R);if(MF)tr.push(MF)}
+    // a caster of the Murim continent (or one in five in the Human Realm) carries talismans
+    if(ca&&typeof talEnemyFeat==='function'&&(o.jh||realm.n==='Human'&&R()<.2)){const TF=talEnemyFeat(sb,L,R);if(TF)tr.push(TF)}
     if(si.k>1&&si.st)si.st.features.forEach(f=>{if(f[0]<=L)tr.push([f[1]+' ('+si.name+')',f[2]])});
     const sub=o.sub&&L>=3&&SUBS.find(x=>x.n===o.sub&&x.par===o.cls);
     if(sub){const sn=subStageName(sub.n,si.k),fs=subFeats(sub.n,si.k,L);if(si.k===1||!fs.length)tr.push(['Subclass: '+sn,String(sub.ds||'').replace(/\s*\([^()]*\)\s*$/,'')]);fs.forEach(f=>tr.push([f[1]+' ('+sn+')',f[2]]))}
@@ -517,11 +521,13 @@ function diceSaved(){const L=store.get('dicesaved',[]);$('ds-list').innerHTML=L.
 function renderDice(){
   $('content').innerHTML=`<div class="page">
     <div class="sec-h pg-h" style="margin-top:4px"><h3 style="font-size:1.5rem">Dice</h3><p>Roll anything at the table. Your history and saved rolls stay on this device.</p></div>
+    ${SITE?`<section class="d3-inline"><div class="d3i-h"><b>The 3D Dice Table</b><span class="note" style="margin:0">Scoop the dice up and throw them. Rolls here go into your history${typeof CL!=='undefined'&&CL.user?' and, if you share them, to your table':''}.</span><a class="btn" href="dice-table.html" title="Every setting: surfaces, maps, weather, dice colours, replays, the Dice Dungeon">Full size ↗</a></div><iframe id="d3i-f" title="3D Dice Table" src="dice-table.html#embed=1&pool=d20" loading="lazy"></iframe></section><section class="panel rs-panel"><h4>Table rolls</h4><div id="rs-box"></div></section>`:''}
     <div class="tools">
       <div class="tool" id="t-dice"><h3>Quick roll</h3><div class="sub">Type any roll, like 2d6+3, d20, or a mix like 2d6+1d8+3. Dice written anywhere on the site can be clicked to roll too.</div>
         <div class="form" style="grid-template-columns:2fr 1fr"><label>Roll<input id="dr-e" value="1d20" placeholder="2d6+3"></label><label style="align-self:end"><button class="btn primary" id="dr-go" type="button" style="width:100%">🎲 Roll</button></label></div>
         <div class="chips" style="margin:8px 0">${['d4','d6','d8','d10','d12','d20','d100','2d6','4d6'].map(d=>`<button class="chip" type="button" onclick="rollShow('${d}')">${d}</button>`).join('')}<button class="chip" type="button" onclick="(()=>{const a=rollExpr('2d20');a.e='d20 advantage / disadvantage';a.t=Math.max(...a.r);store.get('diceanim',true)?diceOverlay(a,20):0;toast('🎲 Advantage: '+Math.max(...a.r)+' · disadvantage: '+Math.min(...a.r)+' ('+a.r.join(', ')+')')})()">d20 adv/dis</button></div>
         <label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="dr-anim" ${store.get('diceanim',true)?'checked':''} onchange="store.set('diceanim',this.checked)"> Show rolling dice</label>
+        ${SITE?`<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" id="dr-3d" ${store.get('dice3d',false)?'checked':''} onchange="store.set('dice3d',this.checked);toast(this.checked?'Rolls go to the 3D Dice Table':'Rolls use the quick dice')"> Roll with the 3D Dice Table (real physics)</label>`:''}
         <details class="fold" id="dr-rig-box" ${HC?'':'hidden'} style="margin:0 0 8px"><summary style="font-size:.8rem;color:var(--muted)">DM: rig</summary><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
           <select class="sel" id="dr-rig" onchange="rigSet()" style="max-width:none;flex:1">${(()=>{const g=store.get('dicerig',null)||{};return RIG_MODES.map(([v,l])=>`<option value="${v}"${(g.mode||'')===v?' selected':''}>${l}</option>`).join('')})()}</select>
           <input class="sel" id="dr-rig-v" type="number" placeholder="Total" value="${(store.get('dicerig',null)||{}).value||''}" onchange="rigSet()" style="width:90px;${(store.get('dicerig',null)||{}).mode==='total'?'':'display:none'}">
@@ -541,6 +547,7 @@ function renderDice(){
   diceLog();rigState();dicePool();diceSaved();hcAuto().then(()=>{if(HC&&$('dr-rig-box'))$('dr-rig-box').hidden=false});
   $('dr-go').onclick=()=>rollShow($('dr-e').value);$('dr-e').onkeydown=e=>{if(e.key==='Enter')rollShow($('dr-e').value)};
   $('ds-add').onclick=()=>{const n=$('ds-n').value.trim(),e=$('ds-e').value.trim();if(!e)return;if(!rollMulti(e)){toast('Not a roll: try 1d8+4 or 2d6+1d4');return}const L=store.get('dicesaved',[]);L.push({n:n||e,e});store.set('dicesaved',L);$('ds-n').value=$('ds-e').value='';diceSaved()};
+  if($('rs-box')){if(typeof CL!=='undefined'&&CL.user&&(RS.camp!==rsCamp()||(rsCamp()&&!RS.chan)))rsLoad().catch(()=>{});else rsDraw()}
 }
 // The Tools page shows one tool at a time, picked from a row of tabs; the last one used is remembered
 function toolTabs(){const box=document.querySelector('.tools');if(!box)return;const bk=$('t-backup');if(bk)box.append(bk);
@@ -782,8 +789,8 @@ function renderTools(){
   $('e-go').onclick=roll;roll();
   // Treasure: gold follows the realm's prices and rises 15% a level above the realm's own band; materials are the realm's own,
   // their grade climbing one a level inside the realm's band, as Tower rewards do; items come from Blueprints at or near the level.
-  const loot=()=>{const rn=$('l-realm').value,lv=Math.max(1,Math.min(MAX_LEVEL,+$('l-lv').value||1)),sz=+$('l-size').value,{start,gold,favor,grade,mats,items,val}=rollTreasure(rn,lv,sz);
-    $('l-out').innerHTML=`<div class="mlist"><div class="enc-row" style="padding:8px 12px">${favor?`<b>${fav(favor)}</b> <span class="note" style="margin:0">(the ${esc(rn)} trades in Favor, not coin)</span>`:`<b>${gp(gold)}</b>${localPrice(gold,rn)?` <span class="note" style="margin:0">(${localPrice(gold,rn)})</span>`:''}`}</div>${mats.map(x=>`<div class="enc-row" style="padding:8px 12px">${x.q>1?x.q+' × ':''}${refChip(x.m,esc(x.m.n),'G'+x.m.g)}</div>`).join('')}${items.map(b=>`<div class="enc-row" style="padding:8px 12px">${refChip(b,esc(b.n),b.r)}</div>`).join('')}</div>
+  const loot=()=>{const rn=$('l-realm').value,lv=Math.max(1,Math.min(MAX_LEVEL,+$('l-lv').value||1)),sz=+$('l-size').value,{start,gold,favor,grade,mats,items,murim,val}=rollTreasure(rn,lv,sz);
+    $('l-out').innerHTML=`<div class="mlist"><div class="enc-row" style="padding:8px 12px">${favor?`<b>${fav(favor)}</b> <span class="note" style="margin:0">(the ${esc(rn)} trades in Favor, not coin)</span>`:`<b>${gp(gold)}</b>${localPrice(gold,rn)?` <span class="note" style="margin:0">(${localPrice(gold,rn)})</span>`:''}`}</div>${mats.map(x=>`<div class="enc-row" style="padding:8px 12px">${x.q>1?x.q+' × ':''}${refChip(x.m,esc(x.m.n),'G'+x.m.g)}</div>`).join('')}${items.map(b=>`<div class="enc-row" style="padding:8px 12px">${refChip(b,esc(b.n),b.r)}</div>`).join('')}${(murim||[]).map(n=>`<div class="enc-row" style="padding:8px 12px">${esc(n)}</div>`).join('')}</div>
       <div class="note">${favor?`Plus materials worth ${gp(val)} at list price.`:`About ${gp(val)} in all (materials at list price).`} Grade ${grade} fits level ${lv} in the ${esc(rn)} Realm${lv<start?`, which is above the party (its band starts at level ${start})`:''}.</div>`};
   $('l-go').onclick=loot;['l-realm','l-lv','l-size'].forEach(i=>$(i).addEventListener('change',loot));loot();
   // currency
@@ -1051,7 +1058,7 @@ function charStats(c){
   const fxs=act.map(gearFx),bestAC={},bestSp={};fxs.forEach((f,i)=>(f.parts||[]).forEach(q=>{if(q.ac&&(!bestAC[q.n]||q.ac>bestAC[q.n].v))bestAC[q.n]={v:q.ac,i};if(q.speed&&(!bestSp[q.n]||q.speed>bestSp[q.n].v))bestSp[q.n]={v:q.speed,i}}));
   const perAC=fxs.map(()=>0);Object.values(bestAC).forEach(x=>perAC[x.i]+=x.v);
   const fxAC=perAC.reduce((a,v,i)=>a+Math.min(v,fxs[i].acCap||1),0),fxACcap=perAC.some((v,i)=>v>(fxs[i].acCap||1)),fxSpeedRaw=Object.values(bestSp).reduce((a,x)=>a+x.v,0),fxSpeed=Math.min(fxSpeedRaw,+c.speed||30),fxSpeedCap=fxSpeedRaw>fxSpeed;
-  const infA=infAC(c,act),ac=Math.max(0,armorAC+otherAC+(+c.acBonus||0)+(ct?ct.ac:0)+conAC+styleAC+unAC+maAC+fxAC+infA);
+  const infA=infAC(c,act)+(typeof cultAC==='function'?cultAC(c):0),ac=Math.max(0,armorAC+otherAC+(+c.acBonus||0)+(ct?ct.ac:0)+conAC+styleAC+unAC+maAC+fxAC+infA);
   const traits=[];act.forEach(b=>(b.mats||[]).forEach(n=>{const m=findMat(n);if(m&&m.tr&&trWorks(m.tr,gearKind(b))&&!traits.some(t=>t.m===m))traits.push({m,b})}));
   const inv=(c.inv||[]).map(([n,q])=>({m:findMat(n),n,q:+q||0}));
   const invGp=inv.reduce((a,x)=>a+(x.m&&x.m.price||0)*x.q,0);

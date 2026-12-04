@@ -166,6 +166,36 @@ require(path.join(__dirname, '..', 'data', 'bestiary-deep.js')).trim().split('\n
   D.MONSTERS.push(mo); haveMon[p[0].toLowerCase()] = 1; deepAdded++;
 });
 log.push('deep-realm monsters: +' + deepAdded);
+// ---- monsters of the Jianghu, the murim continent of the Human Realm (data/jianghu.js), rebuilt on every run. Marked deep
+// too, so their new corpse parts stay out of the older generators like the deep realms' do.
+var jhAdded = 0;
+// (with the Murim continent's beasts from data/cultivation.js, in the same form)
+require(path.join(__dirname, '..', 'data', 'jianghu.js')).monsters.trim().split('\n').concat((require(path.join(__dirname, '..', 'data', 'cultivation.js')).bestiary || '').trim().split('\n')).forEach(function (l) {
+  l = l.trim(); if (!l || l.charAt(0) === '/') return;
+  var p = l.split('|'); if (p.length < 5 || haveMon[p[0].toLowerCase()]) return;
+  var c = CODE.Human, cr = p[1], crn = cr.indexOf('/') > 0 ? +cr.split('/')[0] / +cr.split('/')[1] : +cr;
+  D.MONSTERS.push({ n: p[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(crn), tier: R.tier(c), cr: cr, book: 'FAND', hb: 1, deep: 1, jh: 1, land: 'The Jianghu', plan: p[2], txt: p[3] + '.', hab: p[4], drops: [] });
+  haveMon[p[0].toLowerCase()] = 1; jhAdded++;
+});
+log.push('Jianghu monsters: +' + jhAdded);
+// ---- Dragonfall's true-blooded dragons (data/dragonfall.js) and the Jianghu's named masters (data/jianghu.js npcs): they carry
+// their own level (lvl), so their rank on the one ladder is right; the masters' secrets stay out of the Bestiary
+var dfAdded = 0;
+(require(path.join(__dirname, '..', 'data', 'dragonfall.js')).monsters || '').trim().split('\n').forEach(function (l) {
+  l = l.trim(); if (!l || l.charAt(0) === '/') return;
+  var p = l.split('|'); if (p.length < 6 || haveMon[p[0].toLowerCase()]) return;
+  var c = CODE.Human, crn = +p[1];
+  var mo = { n: p[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(crn), tier: R.tier(c), cr: p[1], book: 'FAND', hb: 1, deep: 1, df: 1, land: 'Dragonfall Island', lvl: +p[3], plan: p[2], txt: p[4] + '.', hab: p[5], drops: [] };
+  if (p[6]) mo.rel = p[6].split(';');
+  D.MONSTERS.push(mo); haveMon[p[0].toLowerCase()] = 1; dfAdded++;
+});
+var MLV = { 3: 9, 4: 16, 5: 30, 6: 50, 7: 70 }, MCR = { 3: '8', 4: '13', 5: '18', 6: '22', 7: '25' };
+require(path.join(__dirname, '..', 'data', 'jianghu.js')).npcs.forEach(function (x) {
+  if (haveMon[x[0].toLowerCase()]) return;
+  D.MONSTERS.push({ n: x[0], grp: 'Human Bestiary', realm: 'Human', g: crBand(+MCR[x[3]]), tier: R.tier(CODE.Human), cr: MCR[x[3]], book: 'FAND', hb: 1, deep: 1, jh: 1, master: 1, land: 'The Jianghu', lvl: MLV[x[3]], plan: 'humanoid', txt: x[1].charAt(0).toUpperCase() + x[1].slice(1) + ': ' + x[4].toLowerCase() + ' of ' + x[2] + '. ' + x[5] + '.', hab: x[2], drops: [] });
+  haveMon[x[0].toLowerCase()] = 1; dfAdded++;
+});
+log.push('Dragonfall dragons and named masters: +' + dfAdded);
 D.MONSTERS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
 log.push('mythological creatures: +' + mythAdded + ' (Bestiary now ' + D.MONSTERS.length + ')');
 
@@ -229,6 +259,29 @@ log.push('harvest parts: +' + genAdded + ' materials (now ' + D.MATS.length + ')
   });
   D.MATS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
   log.push('gathered materials (ores, herbs, fauna): +' + added);
+})();
+
+// ---- spirit herbs of the Murim continent (data/cultivation.js herbs, 2026-12-01): each herb in four ages, as a material of
+// the Human Realm found only on the continent. "Frostvein Lotus (1,000-year)": grade by age, and it refines a cultivation
+// pill whose bonus is the age's (the sheet reads it). Kept out of the older generated Blueprints like a dimension's materials.
+(function () {
+  var C = require(path.join(__dirname, '..', 'data', 'cultivation.js')), c = CODE.Human; if (!C.herbs || !c) return;
+  var have = {}; D.MATS.forEach(function (m) { have[m.n.toLowerCase()] = 1; });
+  var GR = { '10-year': 2, '100-year': 4, '1,000-year': 7, '10,000-year': 10 }, added = 0;
+  C.herbs.forEach(function (h) {
+    C.herbAges.forEach(function (a) {
+      var name = h[0] + ' (' + a[0] + ')', g = GR[a[0]] || 2; if (have[name.toLowerCase()]) return;
+      var pr = PR.prop(name, 'W', c, g);
+      var ex = { n: name, realm: 'Human', gr: 'Human ' + g, prop: pr.k === 'supply' ? '' : pr.name + ' (Potency ' + pr.P + '): ' + pr.text, tc: 'W',
+        tier: R.tier(c), g: g, rank: R.rank(c, g), il: R.level(c, g), rar: rarity(c, g), price: price(c, g, 'W'), ty: R.TYPES.W,
+        ds: 'A ' + a[0] + ' spirit herb of the Murim continent. ' + h[2] + ' Refined, it makes a +' + a[1] + ' cultivation pill.',
+        where: 'The Murim continent: ' + h[1], by: 'Harvesting (Foraging)', gath: 'herb', site: 1, dim: 'The Jianghu', land: 'The Jianghu', herb: { n: h[0], age: a[0], b: a[1] } };
+      if (pr.k !== 'supply') { ex.pot = pr.P; ex.pn = pr.name; }
+      D.MATS.push(ex); have[name.toLowerCase()] = 1; added++;
+    });
+  });
+  D.MATS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
+  log.push('spirit herbs of the Murim continent: +' + added);
 })();
 
 // ---- alloys, the base ores they need, and more herbs (data/alloys.js): an alloy keeps its recipe for the Smelter
@@ -856,6 +909,11 @@ var HIDDEN_LOCK = require(path.join(__dirname, 'hidden-lock.js'));
 })();
 // Class changes past level 20 (data/stages.js)
 try { D.STAGES = require(path.join(__dirname, '..', 'data', 'stages.js')); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; D.STAGES = {}; }
+// more features at each change's 7th and 14th levels (data/stages-more.js), merged into the 10-level steps by level
+(function () { var M; try { M = require(path.join(__dirname, '..', 'data', 'stages-more.js')); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return; }
+  Object.keys(M).forEach(function (cls) { var S = D.STAGES[cls]; if (!S) return; M[cls].forEach(function (f) { var st = S.find(function (x) { return x.stage === Math.ceil(f[0] / 10); }); if (!st) return;
+    if (!st.features.some(function (g) { return g[1] === f[1]; })) { st.features.push(f.slice()); st.features.sort(function (a, b) { return a[0] - b[0]; }); } }); });
+})();
 // Class changes every 20 levels (campaign owner's rule): stages II-V at 21, 41, 61, 81, named "<Class> II" and so on.
 // The written ladder (data/stages.js) has a change every 10 levels; each 20-level stage takes the two written changes that
 // fall inside it (II = the changes at 21 and 31, III = 41 and 51, IV = 61 and 71, V = 81 and 91) with their features at
@@ -972,6 +1030,13 @@ D.SUBSTAGES = {};
   log.push('peoples: ' + Object.keys(info).length + ' profiles, ' + extra.length + ' new peoples, ' + np + ' with a profession bonus');
 })();
 // base class features by level 1-20 (data/class-prog.json): the level-up checklist and the sheet's class features
+// Martial Cultivation (tools/data/cultivation.js): the mana path for melee classes
+D.CULTIVATION = require(path.join(__dirname, '..', 'data', 'cultivation.js'));
+// The Jianghu (tools/data/jianghu.js): the murim continent's rank ladder, mana cores, factions, masters and hooks (its monsters
+// joined the Bestiary above)
+// Dragonfall Island (tools/data/dragonfall.js): the four true-blooded dragon clans, and where dragonborn come from
+D.DRAGONFALL = require(path.join(__dirname, '..', 'data', 'dragonfall.js'));
+D.JIANGHU = (function () { var J = Object.assign({}, require(path.join(__dirname, '..', 'data', 'jianghu.js'))); delete J.monsters; return J; })();
 (function () { var f = path.join(__dirname, '..', 'data', 'class-prog.json'); D.CLASS_PROG = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; })();
 // ---- descriptions (website addition). Some vault materials have no description, only their property line repeated
 // ("Property: Piercing Edge."), so a thousand of them read the same. Write one from what is known about each: the
@@ -1063,7 +1128,7 @@ D.ATLAS = { realms: ATLAS0.REALMS, dims: ATLAS0.DIMS.map(function (d) {
   o.mons = D.MONSTERS.filter(function (m) { return m.dim === d.n; }).map(function (m) { return m.n; });
   return o; }) };
 log.push('realm atlas: ' + Object.keys(D.ATLAS.realms).length + ' realms, ' + D.ATLAS.dims.length + ' dimensions, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mats.length; }, 0) + ' dimension materials, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.gear.length; }, 0) + ' dimension Blueprints, ' + D.ATLAS.dims.reduce(function (a, d) { return a + d.mons.length; }, 0) + ' dimension monsters');
-var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS'];
+var CORE = ['BPS', 'MATS', 'MONSTERS', 'SUBS', 'GODS', 'DEMONS', 'PATRONS', 'MAT_FX', 'HIDDEN', 'STAGES', 'SUBSTAGES', 'PROF_STAGES', 'PEOPLES', 'CLASS_PROG', 'PROPS', 'ATLAS', 'CULTIVATION', 'JIANGHU', 'DRAGONFALL'];
 var metaLine = 'const META=' + JSON.stringify(META) + ';';
 // pictures for monsters, gods, demons, and patrons (game-icons.net, CC BY 3.0): see generators/art.js
 var ART = require('./art').buildArt(D), artLine = 'const ART=' + JSON.stringify(ART) + ';';
@@ -1081,7 +1146,7 @@ log.push('accounts: ' + (CLOUD ? 'on (' + CLOUD.url + ')' : 'off (no url and key
 var noScriptEnd = function (js) { return js.replace(/<\/(script)/gi, '<\\/$1'); };
 var single = '<script>\n' + noScriptEnd(VENDOR) + '\n</script>\n' + (SUPA ? '<script>\n' + noScriptEnd(SUPA) + '\n</script>\n' : '') + '<script>\nconst SITE=null;\n' + cloudLine + '\n' + ['BPS', 'SPELLS', 'VAULT', 'VAULT_DETAILS'].concat(CORE.slice(1)).map(lit).join('\n') + '\n' + metaLine + '\n' + artLine + '\n</script>';
 var out = tpl.split('<!--__DATA__-->').join(single);
-var PAGES = ['home', 'lore', 'codex', 'blueprints', 'materials', 'properties', 'bestiary', 'realms', 'gods', 'runes', 'professions', 'spells', 'magic', 'classes', 'subclasses', 'demons', 'patrons', 'forge', 'workshop', 'craft', 'shop', 'party', 'chargen', 'sheet', 'encounter', 'prep', 'hooks', 'npcs', 'journal', 'archive', 'hidden', 'towers', 'combat', 'rules', 'dice', 'tools', 'about', 'guide', 'help', 'account', 'settings'];
+var PAGES = ['home', 'lore', 'codex', 'blueprints', 'materials', 'properties', 'bestiary', 'realms', 'gods', 'runes', 'professions', 'spells', 'magic', 'classes', 'subclasses', 'demons', 'patrons', 'forge', 'workshop', 'craft', 'shop', 'party', 'chargen', 'sheet', 'encounter', 'prep', 'hooks', 'npcs', 'journal', 'archive', 'library', 'hidden', 'towers', 'combat', 'rules', 'dice', 'tools', 'about', 'guide', 'help', 'account', 'settings'];
 var site = {};
 var PAGE_INFO = {
   home: ['Home', 'FAND (Fantasy and Numerous Disasters) campaign compendium: Blueprints, materials, monsters, realms, gods, spells, rules, and table tools for the world of Vestige.'],
@@ -1110,6 +1175,7 @@ var PAGE_INFO = {
   hidden: ['Hidden classes', 'Hidden classes of Vestige, unlocked only through quests and the Towers: Unique (one of a kind), Epic (a basic class specialised), and Legendary (following a Rune progenitor).'],
   towers: ['Towers', 'The Towers in every realm, built from the excess energy of unclaimed Runes: their floors, guardians, the Runes that feed them, and the hidden classes they hold.'],
   sheet: ['Character sheet', 'Create and play a character on a full sheet: abilities, saves, skills, AC from worn gear, attacks, spells and slots, contracts, class stage, and backstory, worked out with FAND\'s rules.'],
+  library: ['The Archives', 'The Archives: the whole compendium as a library. Walk the hall, choose a bookshelf (Bestiary, Materials, Blueprints, Gods, Realms, Classes, Spells, Runes, the Codex), open a book and turn its pages. Through the gilded door, the Central Archives keep the martial arts.'],
   archive: ['Archive', 'Every note in one place: notes, mind maps, NPC contacts, quests, the party notebook and the session journal, in your FAND account. Private until you share them with a campaign or by link.'],
   journal: ['Session journal', 'Notes from each session of the campaign, saved on your device, with links to every monster, god, material, and realm.'],
   prep: ['Session prep', 'One page that rolls a whole session for your party: hooks, NPCs, three fights, a named foe, a Tower floor, loot, and the deeds that earn a level.'],
@@ -1155,8 +1221,15 @@ var LOADER = '(function(){var F=__FILES__,T=0,G=0,bar,txt;F.forEach(function(f){
   'function run(c){var s=document.createElement("script");s.text=c;document.body.appendChild(s)}' +
   'function ready(f){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f()}' +
   'function start(){var a=document.getElementById("fand-app");if(a){run(a.textContent);a.textContent=""}}' +
-  // script tags (all at once, kept in order) let the browser keep each file's compiled code between visits
-  'function tags(){var n=0,bad=0;F.forEach(function(f){var s=document.createElement("script");s.src=f[0];s.async=false;s.onload=function(){if(++n===F.length&&!bad)ready(start)};s.onerror=function(){if(!bad++)fail()};document.head.appendChild(s)})}' +
+  // script tags (all at once, kept in order) let the browser keep each file's compiled code between visits. The data
+  // files go first and the app only once they are all in, so a data file that fails never leaves the app running
+  // without it; a file that fails as a tag (a dropped connection, or a phone too full for the browser to keep it) is
+  // fetched once more, fresh, before the page says it couldn't load
+  'function tags(){var A=F.filter(function(f){return /^app\\.js/.test(f[0])}),D=F.filter(function(f){return A.indexOf(f)<0}),n=0,bad=0;' +
+  'function tag(u,ok,no){var s=document.createElement("script");s.src=u;s.async=false;s.onload=ok;s.onerror=no;document.head.appendChild(s)}' +
+  'function again(u,ok){fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){run(t);ok()},function(){if(!bad++)fail()})}' +
+  'function app(){if(!A.length)return ready(start);tag(A[0][0],function(){ready(start)},function(){again(A[0][0],function(){ready(start)})})}' +
+  'function one(){if(++n===D.length&&!bad)app()}if(!D.length)app();D.forEach(function(f){tag(f[0],one,function(){again(f[0],one)})})}' +
   'function fail(){ready(function(){var c=document.getElementById("content");if(c)c.innerHTML="<div class=\\"loading\\">FAND couldn’t load its data. Check your connection and <a href=\\"\\">try again</a>.</div>"})}' +
   // the first visit fetches with a progress bar; once the files are saved (the offline worker, or this browser loaded this
   // exact version before) the page uses plain script tags, which skips compiling ~13 MB of script again on every page
@@ -1176,7 +1249,7 @@ var APP_URL = 'app.js?v=' + BUILD_ID;
 PAGES.forEach(function (pg) {
   // The page draws its frame at once; a small loader downloads the data with a progress bar, runs it, then starts the app
   // (kept in the page as <script type="text/x-fand">). If fetch can't be used (a file:// copy), it falls back to plain tags.
-  var files = ['core', 'art', 'vault'].concat(pg === 'spells' || pg === 'sheet' || pg === 'tools' || pg === 'magic' || pg === 'journal' || pg === 'archive' || pg === 'chargen' || pg === 'encounter' || pg === 'combat' ? ['spells'] : []).map(function (f) { return ['data/' + f + '.js?v=' + DATA_V, Buffer.byteLength(site['data/' + f + '.js'], 'utf8')]; }).concat([[APP_URL, Buffer.byteLength(site['app.js'], 'utf8')]]);
+  var files = ['core', 'art', 'vault'].concat(pg === 'spells' || pg === 'sheet' || pg === 'tools' || pg === 'magic' || pg === 'journal' || pg === 'archive' || pg === 'library' || pg === 'chargen' || pg === 'encounter' || pg === 'combat' ? ['spells'] : []).map(function (f) { return ['data/' + f + '.js?v=' + DATA_V, Buffer.byteLength(site['data/' + f + '.js'], 'utf8')]; }).concat([[APP_URL, Buffer.byteLength(site['app.js'], 'utf8')]]);
   var tags = '<script>const SITE={page:' + JSON.stringify(pg) + ',v:' + JSON.stringify(DATA_V) + ',b:' + JSON.stringify(BUILD_ID) + '};' + cloudLine + '</script>\n<script>' + LOADER.replace('__FILES__', JSON.stringify(files)) + '</script>';
   var html = tpl.slice(0, APP_A) + tags + '\n' + tpl.slice(APP_B + '</script>'.length);
   var info = PAGE_INFO[pg];
@@ -1216,19 +1289,31 @@ site['manifest.webmanifest'] = JSON.stringify({
 var mapFiles = (function () { var d = path.join(__dirname, '..', 'data', 'maps'); return fs.existsSync(d) ? fs.readdirSync(d).filter(function (f) { return /\.(jpe?g|png|webp)$/i.test(f); }).map(function (f) { return 'img/maps/' + f; }) : []; })();
 var PRECACHE = PAGE_FILES.concat([APP_URL], // (data/hidden-lock.js is left out: only a DM needs it, and the worker keeps it after their first unlock)
   ['data/core.js', 'data/art.js', 'data/vault.js', 'data/spells.js', 'data/vault-details.js'].map(function (f) { return f + '?v=' + DATA_V; }),
-  ['vendor/anthropic.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'img/icons/icon-180.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'], SUPA ? ['vendor/supabase.js'] : [], mapFiles);
+  ['vendor/anthropic.js', 'vendor/qrcode.js', 'dice-table.html', 'manifest.webmanifest', 'img/icons/icon-180.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'], SUPA ? ['vendor/supabase.js'] : [], mapFiles);
+// what a first visit saves at once (2026-12-02, for phones): the app, the data every page uses, the home page and the icons.
+// Everything else (the other pages, the maps, the vault's details) is saved the first time it is opened, kept through
+// updates once saved, or all at once from Settings ("Save the whole site for offline play")
+var CORECACHE = [APP_URL].concat(['data/core.js', 'data/art.js', 'data/vault.js', 'data/spells.js'].map(function (f) { return f + '?v=' + DATA_V; }),
+  ['index.html', 'manifest.webmanifest', 'img/icons/icon-180.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'], SUPA ? ['vendor/supabase.js'] : []);
 // the offline copy's name changes whenever any file changes (pages too), so a phone never keeps an old page offline
 site['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + PAGES.filter(function (pg) { return pg !== 'hidden'; }).map(function (pg) {
   return '  <url><loc>' + SITE_URL + (pg === 'home' ? '' : pg + '.html') + '</loc><lastmod>' + META.built + '</lastmod><changefreq>weekly</changefreq><priority>' + (pg === 'home' ? '1.0' : /bestiary|materials|blueprints|gods|spells|classes|rules/.test(pg) ? '0.8' : '0.6') + '</priority></url>';
-}).join('\n') + '\n</urlset>\n';
+}).join('\n') + '\n  <url><loc>' + SITE_URL + 'dice-table.html</loc><lastmod>' + META.built + '</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>\n</urlset>\n';
 site['robots.txt'] = 'User-agent: *\nAllow: /\nSitemap: ' + SITE_URL + 'sitemap.xml\n';
+// the physics Dice Table: a finished page of its own (tools/app/dice-table.html, see tools/app/dice-table/), copied in as is
+site['dice-table.html'] = fs.readFileSync(path.join(__dirname, '..', 'app', 'dice-table.html'), 'utf8');
 var SITE_V = require('crypto').createHash('sha1').update(Object.keys(site).filter(function (k) { return k !== 'sw.js'; }).sort().map(function (k) { return k + site[k]; }).join('')).digest('hex').slice(0, 8);
 site['sw.js'] = [
   '// FAND offline worker, written by tools/generators/buildapp.js. Build ' + DATA_V + '.',
   'const CACHE="fand-' + DATA_V + '-' + SITE_V + '";',
-  'const FILES=' + JSON.stringify(PRECACHE) + ';',
+  'const FILES=' + JSON.stringify(CORECACHE) + ',ALL=' + JSON.stringify(PRECACHE) + ';',
   '// Each file is saved on its own, so one file a phone refuses to store (the data is large) cannot stop the update.',
-  'self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:/[?&]v=/.test(f)?"force-cache":"reload"})).then(res=>res.ok?c.put(f,res):null).catch(()=>null)))))});',
+  'const save=(c,L)=>Promise.all(L.map(f=>fetch(new Request(f,{cache:/[?&]v=/.test(f)?"force-cache":"reload"})).then(res=>res.ok?c.put(f,res):null).catch(()=>null)));',
+  '// a first visit saves only what every page needs (FILES); pages, maps and details this browser had saved under the last',
+  '// version are saved again, fresh, so a player\'s offline pages survive an update',
+  'self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("fand-")&&k!==CACHE).map(k=>caches.open(k).then(o=>o.keys()))).then(L=>{const had=new Set([].concat(...L).map(q=>new URL(q.url).pathname.split("/").pop()));return save(c,FILES.concat(ALL.filter(f=>!/[?&]v=/.test(f)&&!FILES.includes(f)&&had.has(f.split("?")[0]))))}))))});',
+  '// Settings asks for the whole site, for a table with no signal',
+  'self.addEventListener("message",e=>{if(e.data!=="fand-save-all")return;e.waitUntil(caches.open(CACHE).then(c=>save(c,ALL)).then(()=>e.source&&e.source.postMessage({fand:"saved",n:ALL.length})))});',
   'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("fand-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
   'self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==location.origin)return;',
   '  // pages and anything unversioned: the network first (always the newest site when online), the saved copy offline;',

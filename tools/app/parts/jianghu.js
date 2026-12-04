@@ -1,0 +1,220 @@
+// ── The Jianghu (tools/data/jianghu.js, read as JIANGHU): the murim continent of the Human Realm. One ladder of ranks for
+// every fighter and every monster (a monster's rank comes from its level), mana cores (cut from beasts, sold, absorbed by
+// cultivators, set in gear), and on the sheet: absorbing a core and the impurity it leaves. ──
+const JHD=()=>typeof JIANGHU!=='undefined'?JIANGHU:null;
+const jhRank=lv=>{const J=JHD();if(!J)return null;lv=Math.max(1,+lv||1);return J.ranks.find(r=>lv>=r[2]&&lv<=r[3])||J.ranks[J.ranks.length-1]};
+const monRank=m=>jhRank(monLevel(m));
+// one ladder for everyone (the owner's choice, 2026-12-01): a character's rank comes from their level, like a monster's
+const martialRanks=()=>JHD()?JHD().ranks.map(r=>r[1]):[];
+const martialRankIdx=L=>{const r=jhRank(L);return r?r[0]-1:0};
+const jhRanksFor=(lo,hi)=>{const J=JHD();if(!J)return '';const L=J.ranks.filter(r=>r[3]>=lo&&r[2]<=hi).map(r=>r[1]);return L.length>1?L[0]+' to '+L[L.length-1]:L[0]||''};
+const jhRankN=n=>{const J=JHD();return J&&J.ranks[Math.max(1,Math.min(J.ranks.length,+n||1))-1]};
+// a monster's core: none for humanoids (their mana lives in the dantian) or constructs; tainted for the undead
+function monCore(m){const r=monRank(m);if(!r)return null;const k=m.body||m.plan||'';
+  if(k==='humanoid')return {r,none:'Its mana lives in its dantian: a humanoid leaves no core behind.'};
+  if(k==='construct')return {r,none:'It runs on a crafted heart, not a core.'};
+  return {r,tainted:k==='undead',pearl:r[0]===1}}
+const JH_Q={clouded:.5,clear:1,flawless:2};
+const jhPrice=(r,q,tainted)=>Math.round(r[6]*(JH_Q[q]||1)*(tainted?.25:1));
+function monRankBadge(m){const r=monRank(m);return r?`<span class="b jh-rk" style="--rk:${r[5]}" title="Rank ${r[0]} of 8: ${esc(r[1])}, levels ${r[2]}–${r[3]}">${esc(r[1])}</span>`:''}
+function monCoreHTML(m){const C=monCore(m);if(!C)return '';const r=C.r,dc=8+2*r[0],cu=typeof CU==='function'&&CU(),realm=cu&&cu.realms[r[7]-1];
+  return `<div class="jh-core" style="--rk:${r[5]}"><span class="jh-gem" aria-hidden="true"></span><div class="jh-cb">
+    <div><b>Rank ${r[0]} of 8: ${esc(r[1])}</b> <small class="note" style="margin:0">levels ${r[2]}–${r[3]}${realm?' · matches a cultivator in '+esc(realm[0]):''}</small></div>
+    ${C.none?`<div>${esc(C.none)}</div>`:`<div>${C.pearl?`One in four carries a <b>${esc(r[4])}</b> (a 4 on a d4)`:`Carries a <b>${C.tainted?'tainted ':''}${esc(r[4])}</b>${C.tainted?', black at the centre':''}`}. To take it: 10 minutes and a DC ${dc} Wisdom (Survival or Medicine) check within an hour of the kill (fail by 5 and it cracks).</div>
+    <div>Worth <b>${gp(jhPrice(r,'clear',C.tainted))}</b> clear · ${gp(jhPrice(r,'clouded',C.tainted))} clouded · ${gp(jhPrice(r,'flawless',C.tainted))} flawless. A cultivator absorbs it for ${r[0]===1?'1 mana':r[0]+'d4 mana'} and ${C.tainted?2:1} impurity.</div>`}
+    </div></div>`}
+// the rules panel (Classes page, after Martial Cultivation)
+function jhRulesHTML(){const J=JHD();if(!J)return '';const cu=typeof CU==='function'&&CU();
+  return `<details class="panel fold" id="jianghu-ranks" style="margin-bottom:14px"><summary><b style="font-family:var(--serif)">Ranks and mana cores</b> <small style="color:var(--muted)">the martial world's ladder, for fighters and beasts alike, and the cores beasts carry</small></summary>
+    <p style="margin:8px 0">${esc(J.rankText)}</p>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Rank</th><th>Levels</th><th>Core</th><th class="num">Clear core</th><th>Cultivator realm</th><th>What it means</th></tr></thead><tbody>${J.ranks.map(r=>`<tr><td><span class="b jh-rk" style="--rk:${r[5]}">${r[0]}. ${esc(r[1])}</span></td><td>${r[2]}–${r[3]}</td><td>${esc(r[4])}</td><td class="num">${gp(r[6])}</td><td>${cu?esc(cu.realms[r[7]-1][0]):''}</td><td>${esc(r[8])}</td></tr>`).join('')}</tbody></table></div>
+    ${J.cores.map(([h,t])=>`<h4>${esc(h)}</h4><p>${esc(t)}</p>`).join('')}
+    <p class="note">Every monster's page in the Bestiary shows its rank and its core. On the sheet, a cultivator's Martial Cultivation box can absorb a core and tracks impurity.</p></details>`}
+
+// ── the sheet: absorbing cores and impurity (c.cult.imp) ──
+const jhHold=c=>cultRealm(c)+2;               // the highest core rank a realm can hold safely (Tempered Body: First-rate)
+const jhImp=c=>Math.max(0,+((c.cult||{}).imp)||0),jhSafe=c=>2*cultRealm(c),jhOver=c=>Math.max(0,jhImp(c)-jhSafe(c));
+const jhPen=c=>Math.floor(jhOver(c)/2);
+function jhBoxHTML(c){if(!JHD()||!cultOn(c))return '';const imp=jhImp(c),safe=jhSafe(c),over=jhOver(c),J=JHD(),hold=jhHold(c);
+  return `<div class="jh-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Mana cores</b><span class="b${over?' red':''}">Impurity ${imp} / ${safe}</span>${over?`<small class="note" style="margin:0;color:var(--red)">Over: disadvantage on breakthrough saves${jhPen(c)?`, technique DC −${jhPen(c)}`:''}</small>`:`<small class="note" style="margin:0">safe up to ${safe}; cores up to ${esc(jhRankN(hold)[1])} are safe to absorb</small>`}</div>
+    <div class="jh-abs sh-noprint"><label>Core<select class="sel" id="jh-ar-${c.id}">${J.ranks.map(r=>`<option value="${r[0]}"${r[0]===Math.min(hold,3)?' selected':''}>${esc(r[4])} (${esc(r[1])})${r[0]>hold?' · risky':''}</option>`).join('')}</select></label>
+      <label class="jh-tn"><input type="checkbox" id="jh-at-${c.id}"> Tainted (undead)</label>
+      <button class="btn primary" type="button" onclick="jhAbsorb('${c.id}')">Absorb (short rest)</button>${imp?`<button class="btn" type="button" onclick="jhPurge('${c.id}')" title="A long rest spent meditating: purge 1, or 2 with a DC 12 Constitution save">Purge impurity</button>`:''}</div></div>`}
+function jhLog(e,R){const log=store.get('dicelog',[]);log.unshift({e,t:R.t,r:R.r,mod:R.mod});store.set('dicelog',log.slice(0,50))}
+function jhAbsorb(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const rk=+(($('jh-ar-'+id)||{}).value||1),r=jhRankN(rk),tainted=!!($('jh-at-'+id)||{}).checked;if(!r)return;
+  const snap=JSON.stringify(c.cult),above=rk-jhHold(c),con=(+((c.saveB||{}).con)||abMod(c,'con'));
+  if(above>0){const dc=10+3*above,R=rollMulti('1d20'+(con>=0?'+':'')+con);if(!R)return;jhLog('Absorb a '+r[4]+' · Con save',R);
+    if(R.t<dc){c.cult.used=cultMax(c);cultSave(c);undoToast(`Qi deviation! ${R.t} against DC ${dc}: the ${r[4]} is wasted, all mana is lost, and ${c.name||'they'} gain${c.name?'s':''} a level of exhaustion (mark it on the sheet).`,()=>{c.cult=JSON.parse(snap);cultSave(c)});return}}
+  let gain=1;if(rk>1){const R=rollMulti(rk+'d4');if(!R)return;gain=R.t;jhLog('Absorb a '+r[4],R)}
+  const before=cultLeft(c);c.cult.used=Math.max(0,(+c.cult.used||0)-gain);c.cult.imp=jhImp(c)+(tainted?2:1);cultSave(c);
+  undoToast(`${r[4]} absorbed${above>0?' (the save held)':''}: +${cultLeft(c)-before} mana (rolled ${gain}), impurity ${jhImp(c)}${jhOver(c)?', over the safe limit':''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
+function jhPurge(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c)||!jhImp(c))return;const snap=JSON.stringify(c.cult),con=(+((c.saveB||{}).con)||abMod(c,'con')),R=rollMulti('1d20'+(con>=0?'+':'')+con);if(!R)return;
+  jhLog('Purge impurity · Con save',R);const n=R.t>=12?2:1;c.cult.imp=Math.max(0,jhImp(c)-n);cultSave(c);
+  undoToast(`A night of meditation: ${R.t} against DC 12, ${n} impurity purged (${jhImp(c)} left)`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
+
+// ── NPCs: a named master of the Jianghu into the DM's roster ──
+function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>n.name)),L=J.npcs.filter(x=>!have.has(x[0])),x=(L.length?L:J.npcs)[Math.floor(Math.random()*(L.length||J.npcs.length))],r=jhRankN(x[3]);
+  const sect=typeof CU==='function'&&CU()&&(CU().sects||[]).find(f=>f[0]===x[2]),side=(J.factions.find(f=>f[0]===x[2])||[])[1]||(sect?lc(sect[1]):'');
+  const n={id:uid(),name:x[0],role:'Other',home:x[2],title:x[1]+' · '+x[4],fac:'',realm:'Human',att:side==='cult'||side==='demonic'?-1:side==='orthodox'||side==='neutral'?1:0,looks:x[5],voice:'',wants:x[6],secret:x[7],
+    notes:`${r?r[1]+' (rank '+r[0]+' of 8)':''} of ${x[2]}, in the Jianghu.`,d:new Date().toISOString().slice(0,10)};
+  NPCS.unshift(n);npcSave2();NPC_EDIT=n.id;renderNpcs();toast(n.name+' added: change anything, then Save')}
+
+// ── hooks: a tale of the Jianghu, with a beast or a master of the continent ──
+function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
+  return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
+
+// ── maps drawn from the owner's sheet (the Jianghu, Dragonfall Island): one system for both, with the markers of the owner's
+// own key: a hollow circle for a capital, a dot for a town, a small dot for a village, the mine sign, a star for a dungeon or
+// tower, an X for a port city; and the site's own: a red diamond for a sect seat, an element-coloured diamond for a clan seat ──
+const MAP_MK={
+  'Capital':['Capital','<circle cx="12" cy="12" r="7" fill="#fff" stroke="#2a1d12" stroke-width="3"/>'],
+  'Town':['Town / city','<circle cx="12" cy="12" r="5.5" fill="#2a1d12" stroke="#fff" stroke-width="1.5"/>'],
+  'Village':['Village','<circle cx="12" cy="12" r="3.5" fill="#5b4a3a" stroke="#fff" stroke-width="1.2"/>'],
+  'Port city':['Port city','<path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M6 6l12 12M18 6L6 18" stroke="#1f4a6e" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Major mine':['Major mine','<path d="M4 7h16M8 7v12M16 7v12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 7h16M8 7v12M16 7v12" stroke="#5a3a1c" stroke-width="2.6" stroke-linecap="round"/>'],
+  'Dungeon':['Dungeon / tower','<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="#c0392b" stroke="#fff" stroke-width="1.4"/>'],
+  'Sect seat':['Sect seat','<path d="M12 3l8 9-8 9-8-9z" fill="#8e2b2b" stroke="#fff" stroke-width="1.6"/>'],
+  'Clan seat':['Clan seat','<path d="M12 3l8 9-8 9-8-9z" fill="var(--mkc,#8e2b2b)" stroke="#fff" stroke-width="1.6"/>'],
+  'Heart':['The Fallen Heart','<circle cx="12" cy="12" r="7.5" fill="#3a8fc4" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>']};
+const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
+const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
+const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
+  return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
+      ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    ${extra||''}
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
+      ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
+    </div></section>`}
+function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
+  return mapSecHTML('map-jianghu',M,'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
+    `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n),key=lc(n.replace(/^The /,'')),bs=MONSTERS.filter(m=>m.jh&&!m.master&&lc(m.hab||'').includes(key));return `<li data-rgi="${esc(n)}"><b>${esc(n)}</b>${bs.length?` <small>Beasts: ${bs.map(m=>refChip(m,esc(m.n))).join(' ')}</small>`:''}${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
+// ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
+const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
+function dfMapHTML(){const D=DFD();if(!D)return '';const seat=n=>D.quarters.find(q=>q[5]===n);
+  const extra=`<div class="df-lore" data-rgi="Dragonfall Island"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p>
+    ${D.borders?`<h4>Where the bloodlines mix</h4><p>${esc(D.mixText)}</p><div class="df-qs">${D.borders.map(b=>`<div class="panel df-q df-mixq" data-rgi="${esc(b[2].replace(' and ',' · '))}"><div class="df-qh"><span class="b df-el">${esc(b[0])} · ${esc(b[1])}</span><b>${esc(b[2])} dragons</b></div><p>${esc(b[3])}</p></div>`).join('')}${D.heartColours?`<div class="panel df-q df-mixq" data-rgi="${esc(D.heartColours[0].replace(' and ',' · '))}"><div class="df-qh"><span class="b df-el">The Fallen Heart · all four</span><b>${esc(D.heartColours[0])} dragons</b></div><p>${esc(D.heartColours[1])}</p></div>`:''}</div>`:''}</div>
+    <div class="df-qs">${D.quarters.map(q=>`<div class="panel df-q" data-rgi="${esc(q[2])}" style="--el:${DF_EL[q[1]]||'var(--acc)'}"><div class="df-qh"><span class="b df-el">${esc(q[0])} · ${esc(q[1])}</span><b>${esc(q[2])}</b></div>
+      <p>${esc(q[6])}</p><p><b>${esc(q[3])}</b>, led by ${esc(q[4])}, from ${esc(q[5])}. ${esc(q[7])}</p><p class="note" style="margin:0"><b>A dragonborn of this line:</b> ${esc(q[8])}</p></div>`).join('')}</div>`;
+  return mapSecHTML('map-dragonfall',D.map,'The mountain island off the south-east of Pangea, cleaned from the campaign owner\'s drawing: north fire, east earth, south water, west wind','',extra,n=>{const q=seat(n);return q&&DF_EL[q[1]]})}
+
+// a region's name on a map finds its write-up (in the same section, else anywhere on the page: the world map's Jianghu
+// regions open the Jianghu map's list) and lights it up
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rgfind]');if(!b)return;e.preventDefault();const n=b.dataset.rgfind,sec=b.closest('section')||document;
+  const find=root=>root.querySelector(`[data-rgi="${CSS.escape(n)}"]`)||root.querySelector(`[data-rgi="${CSS.escape('The '+n)}"]`);
+  const t=find(sec)||find(document);if(!t){toast(n);return}document.querySelectorAll('.rg-on').forEach(x=>x.classList.remove('rg-on'));t.classList.add('rg-on');t.scrollIntoView({block:'center',behavior:'smooth'})});
+
+// ── travel on the world map: distance between two places at Pangea's scale (about 6 miles to a pixel of the owner's sheet,
+// 1,895 by 1,418), days by foot, horse, wagon and ship, and a roll of the journey's encounters (one check a day, 18+ on a d20)
+const TRV={a:'',b:''};
+const trvLand=p=>/^the Jianghu/.test(p[2]||'')?'jianghu':/^Dragonfall Island/.test(p[2]||'')?'dragonfall':'pangea';
+const TRV_LAND={pangea:'Pangea',jianghu:'the Jianghu',dragonfall:'Dragonfall Island'};
+function trvPlaces(){const M=REALM_MAPS&&REALM_MAPS.Human;return M?M.places:[]}
+function trvCalc(){const P=trvPlaces(),a=P.find(p=>p[1]===TRV.a),b=P.find(p=>p[1]===TRV.b);if(!a||!b||a===b)return null;
+  const px=Math.hypot((a[3]-b[3])*18.95,(a[4]-b[4])*14.18),miles=Math.round(px*6),la=trvLand(a),lb=trvLand(b),sea=la!==lb;
+  const road=Math.round(miles*1.25),d=(m,v)=>Math.max(1,Math.ceil(m/v));
+  return {a,b,miles,road,sea,la,lb,foot:{slow:d(road,18),normal:d(road,24),fast:d(road,30)},horse:d(road,40),wagon:d(road,20),ship:d(Math.round(miles*1.1),72)}}
+function trvHTML(){const P=trvPlaces();if(!P.length)return '';const opt=sel=>`<option value="">Choose a place</option>${['pangea','jianghu','dragonfall'].map(l=>{const L=P.filter(p=>trvLand(p)===l);return L.length?`<optgroup label="${esc(TRV_LAND[l])}">${L.map(p=>`<option${p[1]===sel?' selected':''}>${esc(p[1])}</option>`).join('')}</optgroup>`:''}).join('')}`;
+  const R=trvCalc();
+  return `<div class="panel trv" id="trv"><b>Travel</b> <small class="note" style="margin:0">how far, and how long, from one place to another</small>
+    <div class="trv-f"><label>From<select class="sel" id="trv-a" onchange="TRV.a=this.value;trvDraw()">${opt(TRV.a)}</select></label><label>To<select class="sel" id="trv-b" onchange="TRV.b=this.value;trvDraw()">${opt(TRV.b)}</select></label></div>
+    ${R?`<div class="trv-r"><div><b>${fmt(R.miles)} miles</b> as the crow flies${R.sea?`, across the sea from ${esc(TRV_LAND[R.la])} to ${esc(TRV_LAND[R.lb])}`:`, about ${fmt(R.road)} by road`}.</div>
+      ${R.sea?`<div>By sailing ship: <b>${R.ship} day${R.ship>1?'s':''}</b> (72 miles a day), plus the roads to the ports.</div>`:`<div>On foot: <b>${R.foot.normal} days</b> at a normal pace (${R.foot.slow} slow, stealthy; ${R.foot.fast} fast, −5 passive Perception) · on horseback: <b>${R.horse}</b> · by wagon: <b>${R.wagon}</b>${R.ship<R.foot.normal?` · by ship along the coast: <b>${R.ship}</b>`:''}</div>`}
+      <div><button class="btn" type="button" onclick="trvRoll()">🎲 Roll the journey</button></div><div id="trv-log" class="trv-log" aria-live="polite"></div></div>`:''}</div>`}
+function trvDraw(){const el=$('trv');if(el)el.outerHTML=trvHTML()}
+function trvRoll(){const R=trvCalc(),el=$('trv-log');if(!R||!el)return;const days=R.sea?R.ship:R.foot.normal,pool=l=>MONSTERS.filter(m=>l==='jianghu'?m.jh&&!m.master:l==='dragonfall'?m.df&&+m.lvl<60:m.realm==='Human'&&!m.jh&&!m.df&&!m.myth);
+  const hits=[];for(let d=1;d<=Math.min(days,60);d++){if(1+Math.floor(Math.random()*20)>=18){const L=pool(d<=days/2?R.la:R.lb);const m=L[Math.floor(Math.random()*L.length)];if(m)hits.push([d,m])}}
+  el.innerHTML=hits.length?`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road: ${hits.length} encounter${hits.length>1?'s':''}.</div><ul>${hits.map(([d,m])=>`<li>Day ${d}: ${refChip(m,esc(m.n))}${R.sea&&d>days/3&&d<days*2/3?' (at sea)':''}</li>`).join('')}</ul>`:`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road, and not one encounter.</div>`}
+
+// ── the sheet: a dragonborn's Dragonfall bloodline (c.dfLine). Pure lines come from the four clans; the colours from the
+// borderlands where two bloods mixed (gold and green from the Fallen Heart). Breath and resistance as the colours give them.
+const DF_LINES=[
+  ['ashkarr','Clan Ashkarr (pure fire)','fire','15-foot cone'],['gravhorn','Clan Gravhorn (pure earth)','piercing','5 by 30-foot line'],
+  ['thalassyr','Clan Thalassyr (pure water)','cold','15-foot cone'],['aerivane','Clan Aerivane (pure wind)','thunder','5 by 30-foot line'],
+  ['red','Red (fire and earth)','fire','15-foot cone'],['brass','Brass (fire and earth)','fire','5 by 30-foot line'],
+  ['black','Black (earth and water)','acid','5 by 30-foot line'],['copper','Copper (earth and water)','acid','5 by 30-foot line'],
+  ['white','White (water and wind)','cold','15-foot cone'],['silver','Silver (water and wind)','cold','15-foot cone'],
+  ['blue','Blue (wind and fire)','lightning','5 by 30-foot line'],['bronze','Bronze (wind and fire)','lightning','5 by 30-foot line'],
+  ['gold','Gold (all four, the Fallen Heart)','fire','15-foot cone'],['green','Green (wind and earth, the Fallen Heart)','poison','15-foot cone']];
+const dfIsDragonborn=c=>/dragonborn/i.test(String(c.race||'')+' '+String(c.race2||''));
+const dfBreathDice=L=>(L>=16?5:L>=11?4:L>=6?3:2)+'d6';
+function dfBoxHTML(c){const D=DFD();if(!D||!dfIsDragonborn(c)||SHEET_BLANK)return '';const k=c.dfLine||'',L=DF_LINES.find(x=>x[0]===k),lv=+c.level||1,dc=8+profBonus(lv)+abMod(c,'con');
+  const q=L&&D.quarters.find(x=>lc(x[3]).includes(L[0])),b=L&&!q&&(D.borders||[]).find(x=>lc(x[2]).includes(L[0]))||(L&&['gold','green'].includes(L[0])?['The Fallen Heart','all four',D.heartColours[0],D.heartColours[1]]:null);
+  return `<div class="sh-box df-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Dragonfall bloodline</b><small class="note" style="margin:0">every dragonborn line began with a drop of a true-blooded dragon's blood on Dragonfall Island</small></div>
+    <label class="df-pick sh-noprint">Line<select class="sel" onchange="dfSet('${c.id}',this.value)"><option value="">Choose the line</option>${DF_LINES.map(x=>`<option value="${x[0]}"${x[0]===k?' selected':''}>${esc(x[1])}</option>`).join('')}</select></label>
+    ${L?`<div class="df-line"><div><b>Breath weapon:</b> ${esc(L[3])}, ${esc(L[2])} damage, <b>${dfBreathDice(lv)}</b>; DC ${dc} ${L[3].includes('cone')?'Constitution':'Dexterity'} save for half. <button class="btn" type="button" onclick="rollShow('${dfBreathDice(lv)}','Breath weapon (${esc(L[2])})')">Roll it</button></div>
+      <div><b>Resistance:</b> ${esc(L[2])} damage.</div>${q?`<div class="note" style="margin:0"><b>${esc(q[3])}:</b> ${esc(q[8])}</div>`:b?`<div class="note" style="margin:0">${esc(b[3]||'')}</div>`:''}</div>`:'<div class="note" style="margin:6px 0 0">Choose the clan or the colour the line came from: it sets the breath and the resistance.</div>'}</div>`}
+function dfSet(id,v){const c=PARTY.find(x=>x.id===id);if(!c)return;c.dfLine=v||undefined;saveParty();if(TAB==='sheet')renderSheet()}
+
+// ── after a fight: the cores of the fallen, to harvest (store 'corequeue'). The harvester rolls d20 + their bonus (Wisdom,
+// with Survival or Medicine) against DC 8 + 2 × rank: fail by 5 and it cracks; meet it for Clouded, beat it by 5 for Clear,
+// by 10 for Flawless. A Third-rate beast has a pearl only on a 4 on a d4. A harvested core goes to the loot pool.
+function jhQueueCores(mons){const Q=store.get('corequeue',[]);mons.forEach(m=>{const C=monCore(m);if(C&&!C.none)Q.push({id:uid(),n:m.n,rank:C.r[0],core:C.r[4],tainted:!!C.tainted,at:Date.now()})});store.set('corequeue',Q.slice(-40))}
+function jhHarvestHTML(){const Q=store.get('corequeue',[]);if(!Q.length)return '';const P=PARTY.filter(c=>c&&c.name);
+  return `<details class="fold jh-hv" open style="margin-top:12px"><summary><b>Cores to harvest</b> <small style="color:var(--muted)">${Q.length} from the fallen · within an hour, 10 minutes each</small></summary>
+    <div class="jh-hvw"><label>Harvester<select class="sel" id="hv-who" onchange="const c=PARTY.find(x=>x.id===this.value);if(c)$('hv-bon').value=abMod(c,'wis')">${P.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}<option value="">Someone else</option></select></label>
+      <label>Bonus<input class="sel" id="hv-bon" type="number" value="${P[0]?abMod(P[0],'wis'):0}" title="Wisdom, with proficiency in Survival or Medicine if they have it"></label></div>
+    <ul class="jh-hvl">${Q.map(q=>{const r=jhRankN(q.rank);return `<li><span><b>${esc(q.n)}</b> · ${q.tainted?'tainted ':''}${esc(q.core)} <small class="note" style="margin:0">DC ${8+2*q.rank}${q.rank===1?', a pearl one time in four':''}</small></span><span><button class="btn primary" type="button" onclick="jhHarvest('${q.id}')">Harvest</button><button class="btn" type="button" onclick="jhHarvestDrop('${q.id}')" aria-label="Leave the core of ${esc(q.n)}">Leave it</button></span></li>`}).join('')}</ul></details>`}
+function jhHarvestDraw(){const el=document.querySelector('.jh-hv');const h=jhHarvestHTML();if(el)el.outerHTML=h||'';else if(TAB==='combat')renderCombat()}
+function jhHarvestDrop(id){store.set('corequeue',store.get('corequeue',[]).filter(q=>q.id!==id));jhHarvestDraw()}
+function jhHarvest(id){const Q=store.get('corequeue',[]),q=Q.find(x=>x.id===id);if(!q)return;const bon=+(($('hv-bon')||{}).value)||0,dc=8+2*q.rank;
+  const drop=()=>store.set('corequeue',Q.filter(x=>x!==q));
+  if(q.rank===1){const d=1+Math.floor(Math.random()*4);if(d<4){drop();toast(`No pearl in this one (a ${d} on the d4).`);jhHarvestDraw();return}}
+  const R=rollMulti('1d20'+(bon>=0?'+':'')+bon);if(!R)return;jhLog('Harvest the core of '+q.n+' · DC '+dc,R);
+  const by=R.t-dc,qual=by<=-5?null:by<0?'':by>=10?'Flawless':by>=5?'Clear':'Clouded';drop();
+  if(qual===null){toast(`${R.t} against DC ${dc}: the ${q.core} cracks and is lost.`);jhHarvestDraw();return}
+  if(qual===''){toast(`${R.t} against DC ${dc}: not yet free. Try again (it dissolves an hour after the kill).`);store.set('corequeue',Q);jhHarvestDraw();return}
+  const name=`Mana core: ${q.tainted?'tainted ':''}${q.core} (${qual})`,P=lootPool(),x=P.items.find(y=>y.n===name);if(x)x.q++;else P.items.push({n:name,q:1});if(!P.from)P.from='the fallen';store.set('lootpool',P);
+  toast(`${R.t} against DC ${dc}: a ${qual.toLowerCase()} ${q.core} from the ${q.n}, worth ${gp(jhPrice(jhRankN(q.rank),qual.toLowerCase(),q.tainted))}. It is in the loot pool.`);jhHarvestDraw()}
+
+// ── cores at market and at the Forge. A core item is named "Mana core: [tainted ]<core> (<Clouded|Clear|Flawless>)".
+const JH_CORE_RE=/^Mana core: (tainted )?(.+?) \((Clouded|Clear|Flawless)\)$/;
+function jhCoreParse(n){const m=JH_CORE_RE.exec(String(n||''));if(!m)return null;const J=JHD();const r=J&&J.ranks.find(x=>x[4]===m[2]);return r?{r,tainted:!!m[1],q:m[3]}:null}
+function jhCoreValue(n){const p=jhCoreParse(n);return p?jhPrice(p.r,p.q.toLowerCase(),p.tainted):0}
+// the crystal market: clear cores for sale at the shop's markup; the rarest only in the biggest towns (rank up to settlement size + 1)
+function jhMarketHTML(c,rn,C,size){const J=JHD();if(!J)return '';const top=Math.min(5,(size||2)+1),rows=J.ranks.slice(0,top);
+  return `<section class="panel jh-mkt"><h4 style="margin:0;font-family:var(--serif);font-size:1.15rem">Crystal market</h4><div class="note" style="margin:2px 0 8px">Clear mana cores, at 50% over their worth. A bigger settlement has rarer ones. Sell cores from a pack to the shopkeeper like any other item.</div>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Core</th><th>Rank</th><th class="num">Price</th><th></th></tr></thead><tbody>${rows.map(r=>{const each=shopCoins(jhPrice(r,'clear')*1.5,rn);return `<tr><td><span class="jh-gemsm" style="--rk:${r[5]}" aria-hidden="true"></span> ${esc(r[4])}</td><td>${esc(r[1])}</td><td class="num">${esc(fmtCoin(each*C.gp,rn))}</td><td><button class="btn" type="button" onclick="jhCoreBuy(${r[0]})"${shopHave(c,rn)+1e-9>=each?'':' disabled'}>Buy</button></td></tr>`}).join('')}</tbody></table></div></section>`}
+function jhCoreBuy(k){const S=shopState(),c=PARTY.find(x=>x.id===S.who),r=jhRankN(k);if(!c||!r)return;const rn=S.realm,each=shopCoins(jhPrice(r,'clear')*1.5,rn);
+  if(shopHave(c,rn)+1e-9<each){toast(`${c.name||'They'} can't afford a ${r[4]}`);return}
+  const snap=JSON.stringify(c),n=`Mana core: ${r[4]} (Clear)`;if(!invAdd(c,n,1,true,false)){toast(`${c.name||'Their'} pack is full`);return}
+  shopPay(c,rn,each);saveParty();renderShop();undoToast(`${c.name||'They'} bought a ${r[4]} for ${fmtCoin(each*shopCoin(rn).gp,rn)}`,()=>shopRestore(c,snap))}
+// the Forge: a clouded, clear or flawless core set into the piece. Weapon: +1 damage of its element per rank (clouded half,
+// flawless +1 more). Armour or shield: +1 AC for every two ranks (flawless +1). Tainted cores add a curse: the DM's to name.
+function jhForgeCoreBonus(p,kind){if(!p)return '';const k=p.r[0],q=p.q;
+  if(kind==='armour'){const ac=Math.max(q==='Clouded'?0:1,Math.floor(k/2))+(q==='Flawless'?1:0);return `+${ac} AC`}
+  const d=q==='Clouded'?Math.max(1,Math.floor(k/2)):k+(q==='Flawless'?1:0);return `+${d} damage`}
+function jhForgeCoreHTML(){const own=[];PARTY.forEach(c=>(c.inv||[]).forEach(([n,q])=>{const p=+q>0&&jhCoreParse(n);if(p)own.push({c,n,p})}));
+  const st=store.get('forgecore',{n:'',kind:'weapon'}),pick=own.find(o=>o.n===st.n)||own[0],kind=st.kind==='armour'?'armour':'weapon';
+  return `<details class="fold jh-fc" style="margin-bottom:14px"><summary><b>Set a mana core</b> <small style="color:var(--muted)">${own.length?own.length+' core'+(own.length===1?'':'s')+' in the party\'s packs':'no cores in the party\'s packs yet'}</small></summary>
+    <div class="note" style="margin:6px 0">A core set into a weapon adds damage of its beast's element: +1 per rank (a clouded core half that, a flawless one +1 more). In armour or a shield it adds +1 AC for every two ranks (flawless +1). A tainted core works the same, and carries a curse the DM names. The core is used up.</div>
+    ${own.length?`<div class="jh-fcw"><label>Core<select class="sel" id="fc-n" onchange="store.set('forgecore',{n:this.value,kind:$('fc-k').value});$('fc-out').textContent=jhForgeCoreOut()">${own.map(o=>`<option value="${esc(o.n)}"${pick&&o.n===pick.n?' selected':''}>${esc(o.n.replace(/^Mana core: /,''))} · ${esc(o.c.name||'')}</option>`).join('')}</select></label>
+      <label>Into<select class="sel" id="fc-k" onchange="store.set('forgecore',{n:$('fc-n').value,kind:this.value});$('fc-out').textContent=jhForgeCoreOut()"><option value="weapon"${kind==='weapon'?' selected':''}>a weapon</option><option value="armour"${kind==='armour'?' selected':''}>armour or a shield</option></select></label>
+      <b id="fc-out" aria-live="polite">${esc(jhForgeCoreBonus(pick&&pick.p,kind))}</b>
+      <button class="btn primary" type="button" onclick="jhForgeCoreSet()">Set it</button></div>`:`<div class="note">Harvest cores after a fight (Combat) or buy them in the Shop's crystal market.</div>`}</details>`}
+function jhForgeCoreOut(){const n=($('fc-n')||{}).value,k=($('fc-k')||{}).value;return jhForgeCoreBonus(jhCoreParse(n),k)}
+function jhForgeCoreSet(){const n=($('fc-n')||{}).value,k=($('fc-k')||{}).value,p=jhCoreParse(n);if(!p)return;const c=PARTY.find(x=>(x.inv||[]).some(z=>z[0]===n&&+z[1]>0));if(!c)return;
+  const what=prompt(`Which ${k==='armour'?'armour or shield':'weapon'} takes the ${p.r[4]}?`,'');if(what===null)return;const item=what.trim()||(k==='armour'?'armour':'weapon');
+  const snap=JSON.stringify(c),row=c.inv.find(z=>z[0]===n);row[1]=(+row[1]||0)-1;c.inv=c.inv.filter(z=>(+z[1]||0)>0);
+  const note=`${item}: set with a ${p.q.toLowerCase()} ${p.tainted?'tainted ':''}${p.r[4]} (${jhForgeCoreBonus(p,k)}${p.tainted?', and a curse':''})`;c.notes=(c.notes?c.notes+'\n':'')+note;saveParty();if(TAB==='forge')renderForge();
+  undoToast(`${c.name||'They'}: ${note}. It is written in their notes.`,()=>{const o=JSON.parse(snap);Object.keys(c).forEach(k=>{if(!(k in o))delete c[k]});Object.assign(c,o);saveParty();if(TAB==='forge')renderForge()})}
+
+// ── map names never sit on a marker or on each other: once the picture has its size (and on every resize), each name is
+// nudged to the nearest clear spot inside the picture. The names are placed in order, so the first ones keep their place.
+function mapDeclutter(box){if(!box||!box.getBoundingClientRect)return;const B=box.getBoundingClientRect();if(!B.width||!B.height)return;
+  const L=[...box.querySelectorAll('.jh-rl')];L.forEach(e=>e.style.translate='');
+  const rel=r=>({l:r.left-B.left,t:r.top-B.top,r:r.right-B.left,b:r.bottom-B.top});
+  const pins=[...box.querySelectorAll('.rmap-pin')].map(p=>{const r=rel(p.getBoundingClientRect());return {l:r.l-2,t:r.t-2,r:r.r+2,b:r.b+2}}),placed=[];
+  const hit=(a,b)=>{const x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);return x>0&&y>0?x*y:0};
+  L.forEach(e=>{const r=rel(e.getBoundingClientRect()),w=r.r-r.l,h=r.b-r.t;
+    const inX=r.l<0?-r.l:r.r>B.width?B.width-r.r:0,inY=r.t<0?-r.t:r.b>B.height?B.height-r.b:0;let best=null;
+    for(const dy of [0,-.7,.7,-1.4,1.4,-2.1,2.1,-2.8,2.8,-3.5,3.5])for(const dx of [0,-.35,.35,-.7,.7,-1.05,1.05]){
+      const ox=inX+dx*w,oy=inY+dy*h,c={l:r.l+ox,t:r.t+oy,r:r.r+ox,b:r.b+oy};if(c.l<0||c.t<0||c.r>B.width||c.b>B.height)continue;
+      const cost=pins.reduce((a,p)=>a+hit(c,p),0)+placed.reduce((a,p)=>a+hit(c,p)*3,0),d=Math.hypot(ox,oy),sc=cost*100+d;
+      if(!best||sc<best.sc)best={sc,ox,oy,c};if(!cost&&!dx&&!dy)break}
+    if(!best)best={ox:inX,oy:inY,c:{l:r.l+inX,t:r.t+inY,r:r.r+inX,b:r.b+inY}};
+    if(best.ox||best.oy)e.style.translate=`${Math.round(best.ox)}px ${Math.round(best.oy)}px`;placed.push(best.c)})}
+let mapDeclT=0;window.addEventListener('resize',()=>{clearTimeout(mapDeclT);mapDeclT=setTimeout(()=>document.querySelectorAll('.mapx').forEach(mapDeclutter),150)});

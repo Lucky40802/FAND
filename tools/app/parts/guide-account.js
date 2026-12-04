@@ -57,6 +57,20 @@ const TOURS={
     {at:['.mmenu summary','#content .page'],t:'Calendar and downtime',b:'The day from the session clock, coming events, and downtime that takes days and costs coin (training, carousing, research, work). It finishes on its own as the days pass.',act:['Open the calendar',()=>calOpen()]},
     {at:['#dmPadBtn','.top'],t:'What happened this session',b:'In the notepad\'s ⋯ menu, the Session timeline lists every fight, trade, loot, rest and journal entry since the session started; the recap gathers them up.',act:['Open the timeline',()=>sessTimeline()]},
     {at:['#inboxBtn:not([hidden])','.top'],t:'The inbox',b:'Requests, agreements, swaps and handouts stay in the 🔔 inbox until you have read them, for you and for your players.'}]},
+  cultivator:{icon:'🥋',t:'Your first cultivator',d:'Martial Cultivation for melee characters: mana, techniques you design, breakthroughs, sects and the Murim continent.',steps:[
+    {go:'classes',at:['#cultivation','#content'],t:'The path',b:'Any Barbarian, Fighter, Monk, Paladin, Ranger or Rogue can walk the path of Martial Cultivation beside their class. The rules are here on the Classes page: realms, mana, forms, aspects and effects.'},
+    {at:['#jianghu-ranks','#cultivation','#content'],t:'Ranks and cores',b:'The martial world ranks every fighter and every beast by level, from Third-rate up. Beasts carry mana cores a cultivator can absorb, with some impurity.'},
+    {go:'sheet',at:['.cu-box','#content'],t:'Walk the path',b:'On the character sheet, open the FAND page and press Walk the path. A melee character gains a mana pool: their level plus Constitution times their realm.'},
+    {at:['.cu-box','#content'],t:'Design a technique',b:'New technique opens the builder: a form (Strike, Palm, Light Step…), an aspect (Flame, Frost, Thunder…) and effects. Or describe it in your own words and FAND picks the parts.'},
+    {at:['.cu-box','#content'],t:'Break through',b:'At a new realm\'s first level, attempt the breakthrough: a Constitution save, helped by seclusion, a master or a pill. From Flowing River on, the heavens answer with a tribulation of lightning.'},
+    {at:['.cu-box','#content'],t:'A life in the martial world',b:'Further down the box: manuals learnt as arts, your sect and its notice board, pills refined from spirit herbs, your face from duels, your lineage, and bonds with sworn siblings.'},
+    {go:'library',at:['.lib-wing','#content'],t:'The Central Archives',b:'Everything about the path is also kept as books in the Central Archives, the Archives\' wing of the martial arts.'}]},
+  talisman:{icon:'📜',t:'Your first talisman',d:'The Talisman school of the Murim continent: study it there, inscribe talismans with your slots, and hand them to anyone.',steps:[
+    {go:'magic',at:['#content'],t:'A school of the Murim continent',b:'The Talisman school belongs to no class. A caster opens it only after studying on the Murim continent: at the Vermilion Ink Hall in Hwaseong, or with a talisman master there.'},
+    {go:'spells',at:['#ctrl','#content'],t:'The talismans',b:'Search the Spells page for Talisman: fifty-two of them, from a Spark Talisman to the Mandate of Heaven, for attack, wards, healing, binding, travel, formations and more.'},
+    {go:'sheet',at:['.tal-box','#content'],t:'Inscribe them ahead of time',b:'On a caster\'s sheet, the Talismans box: once the DM marks that you studied there, open the school, learn its talismans like any spell, and inscribe them with a spell slot and some ink.'},
+    {at:['.tal-box','#content'],t:'Tear one, or give it away',b:'A talisman waits until someone tears it as an action, at your save DC. Give them to the Fighter: anyone who carries one can use it.'},
+    {go:'library',at:['.lib-wing','#content'],t:'The Talisman book',b:'The Central Archives keep every talisman in its own book, by level.'}]},
   account:{icon:'⚙',t:'Your account and settings',d:'Sign in, change how FAND looks, and get help.',steps:[
     {go:'account',at:['#clEmail','#clGoogle','#content .page'],t:'Sign in',b:'Sign in to keep your characters on every device, join your DM\'s campaign, and share forged items in the Workshop.'},
     {go:'settings',at:['#content .page'],t:'Settings',b:'Light or dark (light is the Heaven Forge, dark the Hell Forge), text size, and more.'},
@@ -130,7 +144,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#qBox [data-go]'))clo
 var CL={on:typeof CLOUD!=='undefined'&&!!(CLOUD&&CLOUD.url&&CLOUD.key),sb:null,user:null,avatars:{},ready:null,signing:null,camps:[],members:{},
   dirty:new Set(),cdirty:new Set(),cgone:[],timer:0,ctimer:0,rtimer:0,pushing:false,cpushing:false,err:'',last:0,touched:false,chan:null,step:'',email:'',hc:false,later:false};
 // kept on each device only: appearance, screen state (filters, searches, recently viewed), and the hidden-class locks
-const CL_LOCAL=new Set(['dmpad','dmpadui','livecamp','recentq','theme','wakelock','tooltab','viewmode','charwiz','jedit','clsfocus','placefocus','diceanim','recent','spells','hc','hclv','jq','magic','rmap','dpool','hcpat','hcpin','hcqm','hcguard','hclog','anthropicKey','groqKey','groqModel']);
+const CL_LOCAL=new Set(['rollshare','rollsecret','dice3d','dmpad','dmpadui','livecamp','recentq','theme','wakelock','tooltab','viewmode','charwiz','jedit','clsfocus','placefocus','diceanim','recent','spells','hc','hclv','jq','magic','rmap','dpool','hcpat','hcpin','hcqm','hcguard','hclog','anthropicKey','groqKey','groqModel']);
 const clSkip=k=>!k||k.startsWith('__')||CL_LOCAL.has(k);
 // A Home Screen app on an iPhone is often closed and restarted while you switch to Mail to read the code, which lost the
 // "type your code" step. The email waiting for a code is kept on this device for an hour (as long as the code lasts).
@@ -823,4 +837,9 @@ if(SITE&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('upd').hidden=false});
+  // the site moves between pages without reloading, so an open tab asks for a new version itself: every 30 minutes, and
+  // when the tab comes back into view (at most every 5 minutes). A new version downloads in the background and the
+  // banner offers it.
+  let swAt=Date.now();const swCheck=force=>{if(!force&&Date.now()-swAt<5*60e3)return;swAt=Date.now();navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})};
+  setInterval(()=>swCheck(true),30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swCheck(false)});window.swCheck=swCheck;
 }

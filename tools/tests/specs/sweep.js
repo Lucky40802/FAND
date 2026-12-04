@@ -1,12 +1,16 @@
 // Every page on desktop and phone: no script errors, no sideways scroll, no duplicate ids.
 const fs = require('fs'), path = require('path');
-const PAGES = fs.readdirSync(path.join(__dirname, '..', '..', '..', 'site')).filter(f => f.endsWith('.html')).map(f => f.replace(/\.html$/, ''));
+const SITE = path.join(__dirname, '..', '..', '..', 'site');
+const PAGES = fs.readdirSync(SITE).filter(f => f.endsWith('.html')).map(f => f.replace(/\.html$/, ''));
+// pages that stand on their own (the Dice Table) don't load the app: open them as they are, with the same checks
+const ALONE = new Set(PAGES.filter(pg => !/app\.js/.test(fs.readFileSync(path.join(SITE, pg + '.html'), 'utf8'))));
 const sweep = phone => async t => {
   const bad = [];
   for (const pg of PAGES) {
     const p = await t.ctx.newPage();
     try {
-      await t.open(pg, p);
+      if (ALONE.has(pg)) { const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(t.base + pg + '.html', { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(1500); errs.forEach(e => bad.push(pg + ': ' + e.split('\n')[0])); }
+      else await t.open(pg, p);
       const r = await p.evaluate(() => {
         const ids = {}; document.querySelectorAll('[id]').forEach(e => { ids[e.id] = (ids[e.id] || 0) + 1; });
         return { h: document.documentElement.scrollWidth > innerWidth + 1 ? document.documentElement.scrollWidth : 0, dup: Object.keys(ids).filter(k => ids[k] > 1) };
