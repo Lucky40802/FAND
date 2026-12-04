@@ -1590,7 +1590,7 @@ function arEditorHTML(it){const can=arCanEdit(it),v=it.kind==='map'?'map':(ARC.v
     :`<div class="dp-read ar-read" id="ar-read">${arMdHTML(it.body)||'<p class="note">Nothing written yet.</p>'}</div>`;
   const d=it.data||{},dis=can?'':' disabled',F=AR_FIELDS[it.kind]||[];
   const fields=it.kind==='npc'||it.kind==='quest'?`<div class="ar-fields">${it.kind==='npc'?`<label>Attitude to us<select class="sel" data-arfld="att"${dis}>${AR_ATT.map(a=>`<option${(d.att||'Unknown')===a?' selected':''}>${a}</option>`).join('')}</select></label>`:`<label>Status<select class="sel" data-arfld="status"${dis}>${AR_QST.map(a=>`<option${(d.status||'Open')===a?' selected':''}>${a}</option>`).join('')}</select></label>`}
-      ${F.map(([k,l,ph])=>`<label>${l}<input class="sel" data-arfld="${k}" maxlength="300" placeholder="${esc(ph)}" value="${esc(d[k]||'')}"${can?'':' readonly'}></label>`).join('')}</div>`:'';
+      ${F.map(([k,l,ph])=>`<label>${l}<input class="sel" data-arfld="${k}" maxlength="300" placeholder="${esc(ph)}" value="${esc(d[k]||'')}"${can?'':' readonly'}></label>`).join('')}${it.kind==='quest'&&can&&typeof jhCorePick==='function'?jhCorePick():''}</div>`:'';
   const tags=`<label class="ar-tags note">Tags <input class="sel" id="ar-tags" placeholder="clue, lore, #villain" value="${esc((Array.isArray(d.tags)?d.tags:[]).join(', '))}"${can?'':' readonly'}></label>`;
   return `<div class="ar-ed ar-k-${it.kind}"><div class="ar-top"><span class="ar-kind" title="${AR_KIND[it.kind][1]}">${AR_KIND[it.kind][0]}</span><input class="sel dp-title" id="ar-title" aria-label="Title" value="${esc(it.title||'')}"${can?'':' readonly'}><span class="dp-saved" id="ar-saved" aria-live="polite">${can?'':'Read only'}</span></div>
     ${fields}<div class="ar-row">${views}<span style="flex:1"></span>${arMine(it)&&it.kind!=='party'?'<button type="button" class="btn" data-ar="del">Delete</button>':''}</div>${tools}${main}${tags}${arShareHTML(it)}</div>`}
@@ -2112,6 +2112,7 @@ const MODAL={
       body:kv([['Realm',esc(m.realm)],m.land?['Land',esc(m.land)]:null,['Grade',m.g],m.cr?['Challenge',esc(m.cr)]:null,m.hab?['Habitat',esc(m.hab)]:null,realm?['Realm pressure',realm.pressure]:null])
         +`<div class="prose">${esc(m.txt||m.ds)}</div>`
         +(typeof monCoreHTML==='function'?blk('Rank and mana core',monCoreHTML(m)):'')
+        +(typeof dfLairHTML==='function'&&dfLairHTML(m)?blk('Lair',dfLairHTML(m)):'')
         +(m.gb?`<div class="note"><b>God-beast.</b> A creature on the level of the gods (CR 26+). Its corpse counts as level ${corpseLv(m)} for raising the dead, so only a necromancer near that level has a real chance. Fighting one is a campaign event: expect a lair, legendary actions, and a god who wants it bound or freed.</div>`:'')
         +((m.rel||[]).length?blk('Related',`<div class="mlist">${m.rel.map(n=>{const x=MON_IDX.get(lc(n)),g=!x&&godByKey(n);return x?`<button data-ref="${ref(x)}"><span class="sw" style="width:9px;height:9px;border-radius:50%;background:${rcol(x.realm)}"></span>${esc(x.n)} <span class="x">CR ${esc(x.cr||'?')} · ${esc(x.realm)}</span><span class="r">${x.gb?'God-beast':/spawn|young|calf|fledgling|whelp|brood/i.test(x.n)?'Spawn':'Kin'}</span></button>`:g?`<button data-ref="${ref(g)}"><span class="sw" style="width:9px;height:9px;border-radius:50%;background:var(--gold2)"></span>${esc(g.n)} <span class="x">God</span><span class="r">Bound by myth</span></button>`:`<button disabled>${esc(n)}</button>`}).join('')}</div><div class="note">Parents, spawn, kin and the gods tied to this creature in its myths.</div>`,m.rel.length+' links'):'')
         +(m.sb?`<div class="champ-pick" id="mon-champ-box">${champPickerHTML(m)}</div>`:'')
@@ -2285,6 +2286,7 @@ function libShelves(){const C=typeof CULTIVATION!=='undefined'?CULTIVATION:null,
       {k:'jh-land',n:'The Rivers and Lakes',color:'hsl(195 45% 24%)',per:4,first:2,pages:()=>[[J.name,J.intro]].concat(J.map&&SITE?[{t:J.map.title,html:`<img src="${J.map.img}" alt="${esc(J.map.title)}" loading="lazy" style="width:100%;height:auto;border-radius:4px"><p>Two continents, north up. See the Realms page for the map with every city and sect seat.</p>`,s:J.map.title}]:[],[['Where it lies',J.where],['The libraries of the Jianghu',J.librariesText]].concat((J.libraries||[]).map(l=>[`${l[2]} (${l[0]}, ${l[1]})`,`Holds: ${l[3]} Lacks: ${l[4]}`])))},
       {k:'jh-factions',n:'Alliances, Families and the Black Road',color:'hsl(0 45% 26%)',per:4,first:2,pages:()=>J.factions.map(x=>[x[0],`${({orthodox:'Orthodox',family:'A martial family',unorthodox:'Of the unorthodox Black Road',neutral:'Neutral ground'})[x[1]]||''}. Seat: ${x[2]}. Teaches: ${x[3]}. ${x[4]}`])},
       {k:'jh-masters',n:'Masters of the Jianghu',color:'hsl(40 45% 24%)',per:4,first:2,pages:()=>J.npcs.map(x=>{const r=J.ranks[x[3]-1];return [`${x[0]}, ${x[1]}`,`${r?r[1]+' master':'A master'} of ${x[2]} (${x[4]}). ${x[5]}. Wants ${x[6].charAt(0).toLowerCase()+x[6].slice(1)}.`]})},
+      {k:'jh-cores',n:'The Price of Mana Cores',color:'hsl(210 35% 24%)',per:4,first:2,pages:()=>J.ranks.map(r=>[`${r[4]} (${r[1]})`,`Carried by beasts of levels ${r[2]} to ${r[3]}. Worth ${gp(jhPrice(r,'clouded'))} clouded, ${gp(jhPrice(r,'clear'))} clear, ${gp(jhPrice(r,'flawless'))} flawless; a tainted core a quarter of that. Harvest: DC ${8+2*r[0]} Wisdom (Survival or Medicine). Set into a weapon, a clear one adds ${r[0]} damage; into armour, ${Math.max(1,Math.floor(r[0]/2))} AC.`])},
       {k:'jh-rumours',n:'Rumours of the Jianghu',color:'hsl(280 25% 24%)',per:4,first:2,pages:()=>J.hooks.map(h=>[h[0],h[1]])},
       {k:'jh-beasts',n:'Beasts of the Jianghu',color:'hsl(120 25% 22%)',items:()=>MONSTERS.filter(m=>m.jh)}
     ]:[]},
@@ -7032,10 +7034,11 @@ const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages
 const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
-  return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
+  return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a> · <button type="button" class="map-fsb" data-mapfs="${id}">Full screen, with zoom</button></p></div>
     <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
-      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}<div class="map-ov" data-ov="${id}">${typeof mapOvHTML==='function'?mapOvHTML(id):''}</div></div>
+    ${typeof mapToolsHTML==='function'?mapToolsHTML(id):''}
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
     ${extra||''}
     <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
@@ -7047,7 +7050,7 @@ function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU
 // ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
 const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
 function dfMapHTML(){const D=DFD();if(!D)return '';const seat=n=>D.quarters.find(q=>q[5]===n);
-  const extra=`<div class="df-lore" data-rgi="Dragonfall Island"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p>
+  const extra=`<div class="df-lore" data-rgi="Dragonfall Island"><p><b>${esc(D.where)}</b> ${esc(D.origin)}</p><p><b>Where dragonborn come from.</b> ${esc(D.dragonborn)}</p><p><b>${esc(D.heart[0])}.</b> ${esc(D.heart[1])}</p>${typeof dfStoriesHTML==='function'?dfStoriesHTML(D):''}
     ${D.borders?`<h4>Where the bloodlines mix</h4><p>${esc(D.mixText)}</p><div class="df-qs">${D.borders.map(b=>`<div class="panel df-q df-mixq" data-rgi="${esc(b[2].replace(' and ',' · '))}"><div class="df-qh"><span class="b df-el">${esc(b[0])} · ${esc(b[1])}</span><b>${esc(b[2])} dragons</b></div><p>${esc(b[3])}</p></div>`).join('')}${D.heartColours?`<div class="panel df-q df-mixq" data-rgi="${esc(D.heartColours[0].replace(' and ',' · '))}"><div class="df-qh"><span class="b df-el">The Fallen Heart · all four</span><b>${esc(D.heartColours[0])} dragons</b></div><p>${esc(D.heartColours[1])}</p></div>`:''}</div>`:''}</div>
     <div class="df-qs">${D.quarters.map(q=>`<div class="panel df-q" data-rgi="${esc(q[2])}" style="--el:${DF_EL[q[1]]||'var(--acc)'}"><div class="df-qh"><span class="b df-el">${esc(q[0])} · ${esc(q[1])}</span><b>${esc(q[2])}</b></div>
       <p>${esc(q[6])}</p><p><b>${esc(q[3])}</b>, led by ${esc(q[4])}, from ${esc(q[5])}. ${esc(q[7])}</p><p class="note" style="margin:0"><b>A dragonborn of this line:</b> ${esc(q[8])}</p></div>`).join('')}</div>`;
@@ -7078,8 +7081,12 @@ function trvHTML(){const P=trvPlaces();if(!P.length)return '';const opt=sel=>`<o
       <div><button class="btn" type="button" onclick="trvRoll()">🎲 Roll the journey</button></div><div id="trv-log" class="trv-log" aria-live="polite"></div></div>`:''}</div>`}
 function trvDraw(){const el=$('trv');if(el)el.outerHTML=trvHTML()}
 function trvRoll(){const R=trvCalc(),el=$('trv-log');if(!R||!el)return;const days=R.sea?R.ship:R.foot.normal,pool=l=>MONSTERS.filter(m=>l==='jianghu'?m.jh&&!m.master:l==='dragonfall'?m.df&&+m.lvl<60:m.realm==='Human'&&!m.jh&&!m.df&&!m.myth);
-  const hits=[];for(let d=1;d<=Math.min(days,60);d++){if(1+Math.floor(Math.random()*20)>=18){const L=pool(d<=days/2?R.la:R.lb);const m=L[Math.floor(Math.random()*L.length)];if(m)hits.push([d,m])}}
-  el.innerHTML=hits.length?`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road: ${hits.length} encounter${hits.length>1?'s':''}.</div><ul>${hits.map(([d,m])=>`<li>Day ${d}: ${refChip(m,esc(m.n))}${R.sea&&d>days/3&&d<days*2/3?' (at sea)':''}</li>`).join('')}</ul>`:`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road, and not one encounter.</div>`}
+  const rnd=Math.random,hits=[];for(let d=1;d<=Math.min(days,60);d++){if(1+Math.floor(rnd()*20)>=18){const land=d<=days/2?R.la:R.lb,atSea=R.sea&&d>days/3&&d<days*2/3;
+    if(land==='jianghu'&&!atSea&&rnd()<.5){const ev=jhTravelEvent(rnd);if(ev){hits.push([d,null,ev]);continue}}
+    const L=pool(land);const m=L[Math.floor(rnd()*L.length)];if(m)hits.push([d,m,'',atSea])}}
+  TRV.last={a:R.a[1],b:R.b[1],days,hits:hits.map(([d,m,ev,sea])=>`Day ${d}: ${m?m.n+(sea?' (at sea)':''):ev.replace(/<[^>]+>/g,'')}`)};
+  el.innerHTML=(hits.length?`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road: ${hits.length} encounter${hits.length>1?'s':''}.</div><ul>${hits.map(([d,m,ev,sea])=>`<li>Day ${d}: ${m?refChip(m,esc(m.n))+(sea?' (at sea)':''):ev}</li>`).join('')}</ul>`:`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road, and not one encounter.</div>`)
+    +`<div class="trv-sv"><button class="btn" type="button" onclick="trvSave()">Save the journey</button><small class="note" style="margin:0">${role()!=='player'?'to the journal, and drawn on the map for the party':'to the journal'}</small></div>`}
 
 // ── the sheet: a dragonborn's Dragonfall bloodline (c.dfLine). Pure lines come from the four clans; the colours from the
 // borderlands where two bloods mixed (gold and green from the Fallen Heart). Breath and resistance as the colours give them.
@@ -7170,6 +7177,97 @@ function mapDeclutter(box){if(!box||!box.getBoundingClientRect)return;const B=bo
     if(!best)best={ox:inX,oy:inY,c:{l:r.l+inX,t:r.t+inY,r:r.r+inX,b:r.b+inY}};
     if(best.ox||best.oy)e.style.translate=`${Math.round(best.ox)}px ${Math.round(best.oy)}px`;placed.push(best.c)})}
 let mapDeclT=0;window.addEventListener('resize',()=>{clearTimeout(mapDeclT);mapDeclT=setTimeout(()=>document.querySelectorAll('.mapx').forEach(mapDeclutter),150)});
+
+// ── the road in the Jianghu: besides beasts, the people of the rivers and lakes (its factions and named masters)
+function jhTravelEvent(rnd){const J=JHD();if(!J)return '';const pk=a=>a.length?a[Math.floor(rnd()*a.length)]:null,f=pk(J.factions),w=pk(J.npcs);
+  const sect=typeof CU==='function'&&CU()&&pk(CU().sects||[]),sn=sect?(sect.n||sect[0]):'',fn=f?f[0]:'a sect';
+  const E=[
+    ()=>`A patrol of ${esc(sn||fn)} stops the party at a ford and asks whose disciples they are. A wrong answer means a duel; the right one, a meal and a rumour.`,
+    ()=>`Bandits of the Black Road have strung a chain across the road and ask a toll: 1 gp a head, or a fight with their captain (Second-rate).`,
+    ()=>w?`A traveller sits by the road drinking alone: <b>${esc(w[0])}</b>, ${esc(w[1])}, of ${esc(w[2])}. Speak well and they share the road a day; speak badly and they remember.`:'',
+    ()=>`A notice nailed to a tree: the ${esc(fn)} holds a martial tournament in ten days. Prize: a manual of the First-rate grade, and a name in the Jianghu.`,
+    ()=>`A dying disciple of ${esc(sn||fn)} presses a sealed letter into a hand and asks that it reach their master. Whoever killed them is still close.`,
+    ()=>`Two sects are feuding over a bridge. Both sides ask the party to judge; neither will accept a judge who sides with the other.`,
+    ()=>`A herb-seller offers a Spirit Herb at half price. It is real, and it was stolen from ${esc(fn)}, who are three hours behind.`
+  ];
+  for(let i=0;i<6;i++){const t=pk(E)();if(t)return `<span class="b jh-ev">On the road</span> ${t}`}return ''}
+
+// ── full screen, with zoom and pan (wheel, the buttons, two fingers to pinch, drag to move). Markers stay clickable.
+let MAPFS=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mapfs]');if(!b)return;e.preventDefault();mapFull(b.dataset.mapfs)});
+function mapFull(id){const sec=$(id),src=sec&&sec.querySelector('.mapx');if(!src)return;mapFullClose();
+  const ov=document.createElement('div');ov.className='mapfs';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',(sec.querySelector('h3')||{}).textContent||'Map');
+  ov.innerHTML=`<div class="mapfs-bar"><b>${esc((sec.querySelector('h3')||{}).textContent||'Map')}</b><span style="flex:1"></span><button class="btn" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn primary" type="button" data-z="x">Close</button></div><div class="mapfs-vp"><div class="mapfs-in"></div></div>`;
+  document.body.appendChild(ov);const vp=ov.querySelector('.mapfs-vp'),inn=ov.querySelector('.mapfs-in'),cl=src.cloneNode(true);cl.removeAttribute('style');cl.style.position='relative';inn.appendChild(cl);
+  const img=cl.querySelector('img');img.removeAttribute('loading');img.removeAttribute('onload');
+  const S={k:1,x:0,y:0,ptr:new Map(),pinch:0,back:document.activeElement};MAPFS={ov,S};
+  const fit=()=>{const r=vp.getBoundingClientRect(),ar=(img.naturalHeight||1)/(img.naturalWidth||1),w=Math.min(r.width,r.height/ar);inn.style.width=w+'px';S.k=1;S.x=(r.width-w)/2;S.y=(r.height-w*ar)/2;draw();requestAnimationFrame(()=>mapDeclutter(cl))};
+  const draw=()=>{inn.style.transform=`translate(${S.x}px,${S.y}px) scale(${S.k})`};
+  const zoomAt=(f,cx,cy)=>{const k=Math.max(1,Math.min(8,S.k*f)),r=vp.getBoundingClientRect(),px=cx-r.left,py=cy-r.top;S.x=px-(px-S.x)*k/S.k;S.y=py-(py-S.y)*k/S.k;S.k=k;draw()};
+  ov.querySelector('.mapfs-bar').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;const v=z.dataset.z,r=vp.getBoundingClientRect();if(v==='x')mapFullClose();else if(v==='0')fit();else zoomAt(v==='1'?1.5:1/1.5,r.left+r.width/2,r.top+r.height/2)});
+  vp.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+  vp.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;vp.setPointerCapture(e.pointerId);S.ptr.set(e.pointerId,[e.clientX,e.clientY])});
+  vp.addEventListener('pointermove',e=>{if(!S.ptr.has(e.pointerId))return;const p=S.ptr.get(e.pointerId);
+    if(S.ptr.size===2){const [a,b]=[...S.ptr.values()],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);S.ptr.set(e.pointerId,[e.clientX,e.clientY]);const [c,d]=[...S.ptr.values()],d1=Math.hypot(c[0]-d[0],c[1]-d[1]);if(d0)zoomAt(d1/d0,(c[0]+d[0])/2,(c[1]+d[1])/2);return}
+    S.x+=e.clientX-p[0];S.y+=e.clientY-p[1];S.ptr.set(e.pointerId,[e.clientX,e.clientY]);draw()});
+  const up=e=>S.ptr.delete(e.pointerId);vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();mapFullClose()}else if(e.key==='+'||e.key==='='){ov.querySelector('[data-z="1"]').click()}else if(e.key==='-'){ov.querySelector('[data-z="-1"]').click()}});
+  if(img.complete&&img.naturalWidth)fit();else img.onload=fit;window.addEventListener('resize',fit);S.fit=fit;ov.querySelector('[data-z="x"]').focus()}
+function mapFullClose(){if(!MAPFS)return;const {ov,S}=MAPFS;window.removeEventListener('resize',S.fit);ov.remove();MAPFS=null;if(S.back&&S.back.focus)S.back.focus()}
+
+// ── the party on the map, the journey's trail, and places only the DM knows. Shared state lives on the characters (the
+// campaign shares characters, not settings): the party's place (c.mapAt), the last journey (c.mapTrail) and the places
+// the DM has revealed (c.mapSeen) are copied onto every character. The DM's unrevealed places stay on the DM's device.
+const mapDM=()=>role()!=='player';
+const mapNewest=k=>PARTY.map(c=>c&&c[k]).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
+function mapSeenAll(){const o=new Map();PARTY.forEach(c=>(c&&c.mapSeen||[]).forEach(p=>o.set(p.id,p)));return [...o.values()]}
+function mapToAll(k,v){PARTY.forEach(c=>{if(!c)return;if(typeof v==='function')v(c);else if(v==null)delete c[k];else c[k]=v});saveParty()}
+const MAPMODE={id:'',kind:''};
+function mapOvHTML(id){const P=mapNewest('mapAt'),T=mapNewest('mapTrail'),sec=store.get('mapsecrets',[]).filter(p=>p.map===id),seen=mapSeenAll().filter(p=>p.map===id);
+  const show=mapDM()?sec.map(p=>Object.assign({},p,{shown:seen.some(x=>x.id===p.id)})).concat(seen.filter(x=>!sec.some(p=>p.id===x.id)).map(p=>Object.assign({shown:1},p))):seen.map(p=>Object.assign({shown:1},p));
+  return (T&&T.map===id?`<svg class="map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${+T.ax}" y1="${+T.ay}" x2="${+T.bx}" y2="${+T.by}" vector-effect="non-scaling-stroke"/></svg>`:'')
+    +show.map(p=>`<button type="button" class="rmap-pin mk map-sec${p.shown?'':' map-hid'}" data-pin="${esc(p.n)}" title="${esc(p.n+(p.note?' · '+p.note:'')+(p.shown?'':' (hidden from the players)'))}" style="left:${+p.x}%;top:${+p.y}%">${mapMk('Dungeon')}<span>${esc(p.n)}</span></button>`).join('')
+    +(P&&P.map===id?`<span class="map-party" style="left:${+P.x}%;top:${+P.y}%" title="The party is here${P.at?': '+esc(P.at):''}"><span>The party</span></span>`:'')}
+function mapOvDraw(){document.querySelectorAll('.map-ov').forEach(o=>{o.innerHTML=mapOvHTML(o.dataset.ov)});document.querySelectorAll('.map-dm').forEach(o=>{o.outerHTML=mapToolsHTML(o.dataset.map)})}
+function mapToolsHTML(id){const sec=store.get('mapsecrets',[]).filter(p=>p.map===id),seen=new Set(mapSeenAll().map(p=>p.id)),P=mapNewest('mapAt'),mode=MAPMODE.id===id?MAPMODE.kind:'';
+  if(!mapDM())return P&&P.map===id?`<div class="map-dm note" data-map="${id}">The party is marked on the map${P.at?': '+esc(P.at):''}.</div>`:`<div class="map-dm" data-map="${id}" hidden></div>`;
+  return `<details class="fold map-dm" data-map="${id}"${mode||sec.length?' open':''}><summary><b>DM map tools</b> <small style="color:var(--muted)">mark the party, hide places, reveal them to the players</small></summary>
+    <div class="map-dmb"><button class="btn${mode==='party'?' primary':''}" type="button" onclick="mapMode('${id}','party')" aria-pressed="${mode==='party'}">${mode==='party'?'Click the map where the party is…':'Mark where the party is'}</button>
+      ${P&&P.map===id?`<button class="btn" type="button" onclick="mapToAll('mapAt',null);mapOvDraw()">Clear the party marker</button>`:''}
+      <button class="btn${mode==='secret'?' primary':''}" type="button" onclick="mapMode('${id}','secret')" aria-pressed="${mode==='secret'}">${mode==='secret'?'Click the map to place it…':'Add a hidden place'}</button>
+      ${mapNewest('mapTrail')&&mapNewest('mapTrail').map===id?`<button class="btn" type="button" onclick="mapToAll('mapTrail',null);mapOvDraw()">Clear the journey line</button>`:''}</div>
+    ${sec.length?`<ul class="map-secl">${sec.map(p=>`<li><span><b>${esc(p.n)}</b>${p.note?` <small class="note" style="margin:0">${esc(p.note)}</small>`:''} ${seen.has(p.id)?'<span class="b green">Revealed</span>':'<span class="b">Hidden</span>'}</span><span>${seen.has(p.id)?`<button class="btn" type="button" onclick="mapReveal('${p.id}',0)">Hide again</button>`:`<button class="btn primary" type="button" onclick="mapReveal('${p.id}',1)">Reveal to the players</button>`}<button class="btn" type="button" onclick="mapSecDel('${p.id}')" aria-label="Delete ${esc(p.n)}">Delete</button></span></li>`).join('')}</ul>`:'<div class="note" style="margin:6px 0 0">Hidden places show only to you, faded, until you reveal them; then every character in the party carries them.</div>'}</details>`}
+function mapMode(id,kind){if(MAPMODE.id===id&&MAPMODE.kind===kind){MAPMODE.id=MAPMODE.kind=''}else{MAPMODE.id=id;MAPMODE.kind=kind}document.querySelectorAll('.mapx').forEach(m=>m.classList.toggle('map-picking',!!MAPMODE.kind&&m.closest('section')&&m.closest('section').id===MAPMODE.id));mapOvDraw()}
+document.addEventListener('click',e=>{if(!MAPMODE.kind)return;const m=e.target.closest('.mapx');if(!m||m.closest('.mapfs'))return;const sec=m.closest('section');if(!sec||sec.id!==MAPMODE.id||e.target.closest('.rmap-pin,.jh-rlb'))return;
+  e.preventDefault();e.stopPropagation();const r=m.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10,id=sec.id,kind=MAPMODE.kind;mapMode(id,kind);
+  if(kind==='party'){const near=[...m.querySelectorAll('.rmap-pin')].map(p=>{const b=p.getBoundingClientRect();return [Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY),p.dataset.pin]}).sort((a,b)=>a[0]-b[0])[0];
+    mapToAll('mapAt',{map:id,x,y,at:near&&near[0]<40?near[1]:'',t:Date.now()});mapOvDraw();toast('The party is marked on the map'+(near&&near[0]<40?': '+near[1]:''));return}
+  const n=(prompt('Name of the hidden place','')||'').trim();if(!n)return;const note=(prompt('A note (only you see it until you reveal it)','')||'').trim();
+  const L=store.get('mapsecrets',[]);L.push({id:uid(),map:id,n:n.slice(0,80),note:note.slice(0,200),x,y});store.set('mapsecrets',L);mapOvDraw()},true);
+function mapReveal(pid,on){const p=store.get('mapsecrets',[]).find(x=>x.id===pid);if(!p)return;mapToAll('mapSeen',c=>{const L=(c.mapSeen||[]).filter(x=>x.id!==pid);if(on)L.push({id:p.id,map:p.map,n:p.n,note:p.note,x:p.x,y:p.y});c.mapSeen=L});mapOvDraw();toast(on?p.n+' is revealed to the party':p.n+' is hidden again')}
+function mapSecDel(pid){const L=store.get('mapsecrets',[]),p=L.find(x=>x.id===pid);if(!p||!confirm('Delete '+p.n+'?'))return;store.set('mapsecrets',L.filter(x=>x!==p));mapToAll('mapSeen',c=>{if(c.mapSeen)c.mapSeen=c.mapSeen.filter(x=>x.id!==pid)});mapOvDraw()}
+// save a rolled journey: to the journal, and (as the DM) drawn on the world map and the party moved to where it ends
+function trvSave(){const R=trvCalc(),L=TRV.last;if(!R||!L)return;const day=new Date().toISOString().slice(0,10),J=store.get('journal',[]);
+  J.push({t:`Journey: ${R.a[1]} to ${R.b[1]}`,d:day,body:`${fmt(R.miles)} miles, ${L.days} day${L.days>1?'s':''}${R.sea?' by sea':' on the road'}.\n`+(L.hits.length?L.hits.join('\n'):'No encounters.')});store.set('journal',J);
+  if(mapDM()){mapToAll('mapTrail',{map:'map-human',ax:R.a[3],ay:R.a[4],bx:R.b[3],by:R.b[4],t:Date.now()});mapToAll('mapAt',{map:'map-human',x:R.b[3],y:R.b[4],at:R.b[1],t:Date.now()});mapOvDraw()}
+  toast('The journey is in the journal'+(mapDM()?', and on the map':''))}
+
+// ── Dragonfall: adventures and the island's people, under its map; a tale of Dragonfall among the hooks
+function dfStoriesHTML(D){if(!D.hooks&&!D.npcs)return '';
+  return `<details class="fold df-st"><summary><b>Adventures on the island</b> <small style="color:var(--muted)">${(D.hooks||[]).length} hooks · ${(D.npcs||[]).length} people</small></summary>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px">${(D.hooks||[]).map(h=>`<div class="panel"><b>${esc(h[0])}</b><p style="margin:4px 0 0">${esc(h[1])}</p></div>`).join('')}</div>
+    <h4>People of the island</h4><ul class="df-ppl">${(D.npcs||[]).map(n=>`<li><b>${esc(n[0])}</b>, ${esc(n[1])} (${esc(n[2])}). ${esc(n[3].charAt(0).toUpperCase()+n[3].slice(1))}. Wants ${esc(n[4])}.${mapDM()?` <small class="note" style="margin:0">Secret: ${esc(n[5])}.</small>`:''}</li>`).join('')}</ul></details>`}
+function dfHook(R){const D=DFD();if(!D||!(D.hooks||[]).length)return null;const pk=a=>a[Math.floor(R()*a.length)],h=pk(D.hooks),n=pk(D.npcs||[[]]),m=pk(MONSTERS.filter(x=>x.df&&+x.lvl<60)||[]);
+  return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${n&&n[0]?` <span class="note">Someone who could be involved: <b>${esc(n[0])}</b>, ${esc(n[1])} (${esc(n[2])}).</span>`:''}${m?` <span class="note">A dragon of the island: ${refChip(m,esc(m.n))}.</span>`:''}`}}
+// the four elders' lairs: lair actions, regional effects, and the hoard (to the loot pool)
+function dfLairHTML(m){const D=DFD(),L=D&&(D.lairs||[]).find(x=>x[0]===m.n);if(!L)return '';
+  return `<div class="df-lair"><p class="note" style="margin:0 0 4px">In its lair, on initiative 20 (losing ties), it takes one lair action, never the same one two rounds running.</p><ul>${L[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <b>Regional effects</b><ul>${L[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>The hoard</b><p style="margin:4px 0">${esc(L[3])}</p>${mapDM()?`<button class="btn" type="button" onclick="dfHoard(${esc(JSON.stringify(m.n))})">Send the hoard to the loot pool</button>`:''}</div>`}
+function dfHoard(n){const D=DFD(),L=D&&(D.lairs||[]).find(x=>x[0]===n);if(!L)return;const g=+((/([\d,]+) gp/.exec(L[3])||[])[1]||'0').replace(/,/g,''),P=lootPool(),add=(k,q)=>{const r=P.items.find(y=>y.n===k);if(r)r.q+=q;else P.items.push({n:k,q})};
+  P.gp=Math.round((P.gp+g)*100)/100;add('Mana core: Star Core (Flawless)',1);add(`Shed scales of ${n.split(',')[0]}`,1);P.from=P.from||'the hoard of '+n;store.set('lootpool',P);toast(`${gp(g)}, a flawless Star Core and the shed scales are in the loot pool`)}
+// quest rewards and the Archives: a core picker for a quest's reward items
+function jhCorePick(){const J=JHD();if(!J)return '';return `<label class="jh-qcore">Add a mana core to the reward<select class="sel" onchange="jhCoreToQuest(this)"><option value="">Choose a core…</option>${J.ranks.map(r=>['Clouded','Clear','Flawless'].map(q=>`<option>Mana core: ${esc(r[4])} (${q})</option>`).join('')).join('')}</select></label>`}
+function jhCoreToQuest(sel){const v=sel.value;sel.value='';if(!v)return;const i=document.querySelector('[data-arfld="ritems"]');if(!i)return;i.value=(i.value.trim()?i.value.trim().replace(/[,;]$/,'')+', ':'')+v;i.dispatchEvent(new Event('input',{bubbles:true}))}
 // ── Encounters ────────────────────────────────────────────────
 const XP_TH=[null,[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 const DIFFS=['Easy','Medium','Hard','Deadly'];
@@ -7415,7 +7513,7 @@ function rollTreasure(rn,lv,sz,R){R=R||Math.random;const pk=a=>a[Math.floor(R()*
   const murim=typeof murimLoot==='function'?murimLoot(rn,lv,sz,R):[];
   return {start,gold,favor,grade,mats,items,murim,val:gold+mats.reduce((a,x)=>a+(x.m.price||0)*x.q,0)}}
 function rng32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane'],['jianghu','A tale of the Jianghu']];
+const HOOK_KINDS=[['contract','A god\'s contract'],['rival','A Rune feud'],['progenitor','A progenitor\'s remains'],['hunt','A hunt'],['craft','A commission'],['pact','A dark offer'],['inane','Signs of Inane'],['jianghu','A tale of the Jianghu'],['dragonfall','A tale of Dragonfall']];
 function hookRealms(level,realm){const k=stageOf(level);const rs=REALMS.filter(r=>realm?r.n===realm:tierStage(r.tier)<=k&&r.tier<=Math.max(2,bandOf(level)+1));return rs.length?rs:REALMS.filter(r=>r.tier===1)}
 function makeHook(kind,R,level,realm){
   const pk=a=>a.length?a[Math.floor(R()*a.length)]:null;
@@ -7436,6 +7534,7 @@ function makeHook(kind,R,level,realm){
   if(kind==='pact'){const e=pk([...DEMONS,...PATRONS].filter(e=>e.ds));if(!e)return null;
     return {g:null,text:`A stranger who speaks for ${a(e)} makes the party an offer: ${pk(['power now, and a favor named later','a cure for a dying friend','the location of a progenitor\'s remains','a way past a god\'s contract'])}. <span class="note">${esc(e.ds)}</span>`}}
   if(kind==='jianghu')return typeof jhHook==='function'?jhHook(R):null;
+  if(kind==='dragonfall')return typeof dfHook==='function'?dfHook(R):null;
   if(kind==='inane'){const pl=pk(['a village','a stretch of forest','a castle','an old road','a monastery','a lake']);
     return {g:null,text:`In the ${esc(r.n)} Realm, ${pl} is wearing away: stone crumbles, wood rots, and the people there remember less every day, as if centuries are passing in a few weeks. Scholars of the Runes whisper that this is how the gods' old world ended. Is it ${a(RUNE_IDX.get('destruction')||RUNES[0])} working on its own, or has someone found a way to call on Inane?`}}
   return null;

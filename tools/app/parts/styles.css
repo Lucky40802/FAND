@@ -1421,3 +1421,26 @@ body{font-size:calc(15px * var(--ts))}
 .jh-hvl{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
 .jh-hvl li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .jh-hvl li>span:last-child{display:flex;gap:6px}
+.map-fsb{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
+.mapfs{position:fixed;inset:0;z-index:1000;background:rgba(10,12,16,.92);display:flex;flex-direction:column}
+.mapfs-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--surf);color:var(--text);border-bottom:1px solid var(--line)}
+.mapfs-vp{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.mapfs-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.map-ov{position:absolute;inset:0;pointer-events:none}
+.map-ov>*{pointer-events:auto}
+.map-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-trail line{stroke:#b3261e;stroke-width:3;stroke-dasharray:8 6;stroke-linecap:round}
+.map-party{position:absolute;transform:translate(-50%,-100%);z-index:5;width:18px;height:18px;border-radius:50% 50% 50% 0;rotate:-45deg;background:#b3261e;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.map-party>span{position:absolute;left:50%;top:-4px;rotate:45deg;translate:-50% -100%;white-space:nowrap;font-size:.72rem;font-weight:700;background:#b3261e;color:#fff;border-radius:6px;padding:1px 6px}
+.map-hid{opacity:.45}
+.map-picking{cursor:crosshair;outline:3px dashed var(--gold);outline-offset:2px}
+.map-dm{margin-top:10px}
+.map-dmb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.map-secl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.map-secl li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.map-secl li>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.trv-sv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.jh-ev{background:var(--goldbg);color:var(--text)}
+.df-st{margin-top:10px}.df-ppl{padding-left:18px;line-height:1.6}
+.df-lair ul{margin:4px 0 8px;padding-left:18px}
+.jh-qcore{display:flex;flex-direction:column;gap:3px}

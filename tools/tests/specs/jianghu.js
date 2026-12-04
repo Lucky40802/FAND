@@ -124,5 +124,53 @@ module.exports = [
       return out; }, ids);
     t.ok(!bad.length, 'every name on the three maps is clear' + (bad.length ? ': ' + bad.join('; ') : ''));
   } },
+  { name: 'maps: full screen with zoom; the DM marks the party, hides and reveals places; a journey saved to the journal and the map', run: async t => {
+    let p = await t.open('realms'); await p.waitForTimeout(300);
+    await p.evaluate(() => { PARTY.length = 0; PARTY.push({ id: 'm1', name: 'Ara', gear: [], inv: [] }, { id: 'm2', name: 'Bo', gear: [], inv: [] }); saveParty(); store.set('mapsecrets', []); store.set('journal', []); setRole('dm'); renderRealms(); });
+    await p.waitForTimeout(300);
+    await p.click('[data-mapfs="map-human"]'); await p.waitForSelector('.mapfs'); await p.waitForFunction(() => /scale/.test(document.querySelector('.mapfs-in').style.transform));
+    const k0 = await p.evaluate(() => document.querySelector('.mapfs-in').style.transform); await p.click('.mapfs [data-z="1"]');
+    const k1 = await p.evaluate(() => document.querySelector('.mapfs-in').style.transform);
+    t.ok(/scale\(1\)/.test(k0) && /scale\(1\.5\)/.test(k1) && await p.$$eval('.mapfs .rmap-pin', x => x.length) >= 30, 'full screen: the whole map with its markers, and it zooms');
+    await p.keyboard.press('Escape'); t.eq(await p.$$eval('.mapfs', x => x.length), 0, 'Escape closes it');
+    await p.evaluate(() => { document.getElementById('map-human').scrollIntoView({ behavior: 'instant' }); mapMode('map-human', 'party'); }); await p.waitForTimeout(100);
+    const box = await p.evaluate(() => { const r = document.querySelector('#map-human .mapx').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await p.mouse.click(box[0] + box[2] * .2, box[1] + box[3] * .9); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => PARTY.every(c => c.mapAt && c.mapAt.map === 'map-human') && !!document.querySelector('#map-human .map-party')), 'the party\'s place goes on every character and shows on the map');
+    await p.evaluate(() => { window.prompt = q => /Name/.test(q) ? 'The Hollow Barrow' : 'a lich sleeps here'; mapMode('map-human', 'secret'); });
+    await p.mouse.click(box[0] + box[2] * .15, box[1] + box[3] * .85); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => store.get('mapsecrets').length === 1 && !!document.querySelector('#map-human .map-hid') && !PARTY.some(c => (c.mapSeen || []).length)), 'a hidden place shows faded to the DM, and no character knows it');
+    await p.click('#map-human .map-secl button:has-text("Reveal")'); await p.waitForTimeout(100);
+    await p.evaluate(() => { setRole('player'); renderRealms(); }); await p.waitForTimeout(300);
+    t.ok(await p.evaluate(() => { const b = document.querySelector('#map-human .map-sec'); return !!b && !b.classList.contains('map-hid') && !document.querySelector('#map-human .map-secl'); }), 'revealed, the players see it on their map (and not the DM\'s tools)');
+    await p.evaluate(() => { setRole('dm'); renderRealms(); }); await p.waitForTimeout(300);
+    await p.selectOption('#trv-a', 'Blossom Shire'); await p.selectOption('#trv-b', 'Hwaseong'); await p.click('#trv button:has-text("Roll the journey")'); await p.click('#trv button:has-text("Save the journey")'); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => /Journey: Blossom Shire to Hwaseong/.test(store.get('journal')[0].t) && !!document.querySelector('#map-human .map-trail line') && PARTY[0].mapAt.at === 'Hwaseong'), 'a saved journey goes in the journal, its line on the map, and the party to its end');
+    t.ok(await p.evaluate(() => /On the road/.test(jhTravelEvent(() => 0.1))), 'the Jianghu\'s road has people as well as beasts');
+  } },
+  { name: 'dragonfall: tales among the hooks, the island\'s people, lairs and hoards; cores in quests and the Archives', run: async t => {
+    let p = await t.open('realms'); await p.waitForTimeout(300);
+    t.ok(await p.evaluate(() => HOOK_KINDS.some(k => k[0] === 'dragonfall') && /Someone who could be involved/.test(makeHook('dragonfall', rng32(3), 5, 'Human').text)), 'a tale of Dragonfall among the hooks');
+    const st = await p.evaluate(() => { const d = document.querySelector('#map-dragonfall .df-st'); d.open = true; return d.innerText; });
+    t.ok(/The Trial of Embers/.test(st) && /Harbourmaster Ysolde Venn/.test(st), 'adventures and people under the island\'s map');
+    await p.evaluate(() => { setRole('dm'); store.set('lootpool', {}); location.hash = '#/bestiary/mon/' + encodeURIComponent('Vyrathax, the Cinder Queen'); }); await p.waitForFunction(() => /Regional effects/.test((document.getElementById('modal') || {}).innerText || ''), null, { timeout: 8000 });
+    const m = await p.innerText('#modal');
+    t.ok(/lair/i.test(m) && /Magma erupts/.test(m) && /Regional effects/.test(m) && /The Ember Hoard/.test(m), 'an elder\'s page has its lair actions, regional effects and hoard');
+    await p.click('#modal button:has-text("Send the hoard")'); await p.waitForTimeout(100);
+    t.eq(await p.evaluate(() => [lootPool().gp, lootPool().items.map(x => x.n)]), [40000, ['Mana core: Star Core (Flawless)', 'Shed scales of Vyrathax']], 'the hoard goes to the loot pool');
+    await p.keyboard.press('Escape');
+    t.eq(await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<input data-arfld="ritems" value="200 gp">' + jhCorePick()); const s = document.querySelector('.jh-qcore select'); s.value = 'Mana core: Spirit Core (Clear)'; jhCoreToQuest(s); return [s.options.length, document.querySelector('[data-arfld="ritems"]').value]; }), [25, '200 gp, Mana core: Spirit Core (Clear)'], 'a quest\'s reward can carry any core');
+    t.eq(await p.evaluate(() => libShelves().find(s => s.k === 'jianghu').books.find(b => b.k === 'jh-cores').pages().length), 8, 'the Archives have the price of every core');
+  } },
+  { name: 'phone: the travel planner, map tools, crystal market, Forge core and harvest list fit the screen', phone: true, run: async t => {
+    const fits = p => p.evaluate(() => { const W = innerWidth, bad = [...document.querySelectorAll('.trv,.map-dm,.jh-mkt,.jh-fc,.jh-hv,.mapx')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > W + 1); }).map(e => e.className); return { over: document.scrollingElement.scrollWidth - W, bad }; });
+    let p = await t.open('realms'); await p.evaluate(() => { setRole('dm'); PARTY.length = 0; PARTY.push({ id: 'h1', name: 'Ara', cls: 'Ranger', level: 5, abil: { wis: 14 }, coins: { gp: 900 }, gear: [], inv: [['Mana core: Murky Core (Clear)', 1]] }); saveParty(); TRV.a = 'Blossom Shire'; TRV.b = 'Hwaseong'; renderRealms(); }); await p.waitForTimeout(300);
+    let r = await fits(p); t.ok(r.over <= 1 && !r.bad.length, 'Realms: ' + JSON.stringify(r));
+    p = await t.open('shop', p); await p.evaluate(() => { HC = []; SHOPST = null; store.set('shop', { size: 4 }); renderShop(); }); await p.waitForTimeout(200);
+    r = await fits(p); t.ok(r.over <= 1 && !r.bad.length, 'Shop: ' + JSON.stringify(r));
+    p = await t.open('forge', p); await p.evaluate(() => { document.querySelector('.jh-fc').open = true; }); r = await fits(p); t.ok(r.over <= 1 && !r.bad.length, 'Forge: ' + JSON.stringify(r));
+    p = await t.open('combat', p); await p.evaluate(() => { store.set('corequeue', []); jhQueueCores([MONSTERS.find(m => m.n === 'Mist-Walker Tiger')]); renderCombat(); }); await p.waitForTimeout(150);
+    r = await fits(p); t.ok(r.over <= 1 && !r.bad.length && await p.$$eval('.jh-hvl li', x => x.length) === 1, 'Combat: ' + JSON.stringify(r));
+  } },
 ];
 

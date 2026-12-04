@@ -63,3 +63,11 @@ impurity are in `JIANGHU.cores`.
 1. Search these files for the name first: a sect, beast or place may already exist under another session's work.
 2. Prefer extending an existing list over a new parallel one.
 3. Keep the owner's decisions above unless the owner changes them.
+
+## Map state at the table (this site's maps)
+
+- The party's place (`c.mapAt`), the last saved journey (`c.mapTrail`) and the places the DM has revealed (`c.mapSeen`)
+  are copied onto every party character, so players see them (the same rule as the sect board). Unrevealed hidden
+  places stay on the DM's device (`store 'mapsecrets'`). Code: `mapOvHTML` / `mapToolsHTML` in `jianghu.js`.
+- Dragonfall's hooks, people and the elders' lairs are in `data/dragonfall.js` (`hooks`, `npcs`, `lairs`).
+
