@@ -35,6 +35,7 @@ Every nation file uses the same headings so the archive can be searched and comp
 |---|---|
 | Continental charters (7) | Written in this batch |
 | Nations, batch 1 (10) | Written in this batch: United States, Germany, France, United Kingdom, India, Japan, China, Brazil, South Africa, Australia |
-| Nations, remaining (about 190) | Not started. To be added in later batches, one continent at a time |
+| Nations, batch 2, Africa (11) | Written: Nigeria, Kenya, Ghana, Ethiopia, Egypt, Morocco, Algeria, Tunisia, Rwanda, Democratic Republic of the Congo, Tanzania. Entries marked "verify" need the official text checked before use |
+| Nations, remaining (about 180) | Not started. Africa has about 43 more states; then Asia, Europe, the Americas and Oceania |
 
 Full coverage of all sovereign states is a multi-batch job. Each batch is committed separately so the work can be reviewed in pieces.
