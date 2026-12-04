@@ -6,25 +6,6 @@ The key thing to note: **pure magic classes get noticeably more at level 1 than 
 
 ---
 
-## Schools of magic and the specialist bonus
-A caster's slots don't depend on how many schools of magic they hold: the tables below apply whether they keep to one school or open several. *(Changed 2026-12-04: extra schools used to cost 1 slot at every spell level.)* Opening a school still has a cost, since the school point spent on it isn't spent on mastery, and mastery sets the highest spell level a school gives (half its mastery, rounded up).
-
-**Specialist bonus.** A caster who holds **only one school** gets **1 extra slot at their highest slot level**. Opening a second school ends the bonus.
-
-- **Warlocks don't get it**, and neither does any character with Warlock levels (a Wizard/Warlock, say): pact slots already come back on a short rest.
-- A **Sorcerer** keeps to one school for good, so they always have it.
-- **Half casters** get it once they have slots (level 2).
-- It adds to the class-change slots; NPC stat blocks don't get it.
-
-| Level 9 Full Caster | Slots (1st–5th) |
-| --- | --- |
-| One school (specialist) | 4 · 3 · 3 · 3 · **2** |
-| Two or more schools | 4 · 3 · 3 · 3 · 1 |
-
-*(Campaign owner's choice, 2026-12-04.)*
-
----
-
 ## Full Casters (pure magic classes)
 [[FAND/Atrious/Classes/Bard|Bard]], [[FAND/Atrious/Classes/Cleric|Cleric]], [[FAND/Atrious/Classes/Druid|Druid]], [[FAND/Atrious/Classes/Sorcerer|Sorcerer]], [[FAND/Atrious/Classes/Wizard|Wizard]]
 
@@ -113,6 +94,22 @@ Not on the same track as the tables above. Warlock slots are always cast at the 
 [[FAND/Atrious/Classes/Barbarian|Barbarian]], [[FAND/Atrious/Classes/Fighter|Fighter]], [[FAND/Atrious/Classes/Monk|Monk]], [[FAND/Atrious/Classes/Rogue|Rogue]]
 
 No spell slots from the base class. Two subclasses graft a Third Caster progression on top of these (Eldritch Knight for Fighter, Arcane Trickster for Rogue) — those follow yet another table, sitting between Half Caster and no casting at all, and only reach 4th-level slots by character level 20.
+
+---
+
+## Schools of magic and the specialist bonus
+A caster's slots don't depend on how many schools of magic they hold: the tables above apply whether they keep to one school or open several. *(Changed 2026-12-04: extra schools used to cost 1 slot at every spell level.)* Opening a school still has a cost, since the school point spent on it isn't spent on mastery, and mastery sets the highest spell level a school gives (half its mastery, rounded up).
+
+**Specialist bonus.** A caster who holds **only one school** gets **1 extra slot at their highest slot level**. Opening a second school ends the bonus.
+
+- **Warlocks don't get it**, and neither does any character with Warlock levels (a Wizard/Warlock, say): pact slots already come back on a short rest.
+- A **Sorcerer** keeps to one school for good, so they always have it.
+- **Half casters** get it once they have slots (level 2).
+- It adds to the class-change slots; NPC stat blocks don't get it.
+
+For example, a level 9 Full Caster has 4 · 3 · 3 · 3 · **2** slots (1st to 5th) with one school, and 4 · 3 · 3 · 3 · 1 with two or more.
+
+*(Campaign owner's choice, 2026-12-04.)*
 
 ---
 

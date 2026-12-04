@@ -331,5 +331,46 @@ Mud Dragon of the Delta|18|dragon|A dragon that sleeps in silt and floods the de
     'An inheritance cave has opened; its light was seen at night from the nearest town.',
     'A merchant house hires cultivators to guard a shipment of crystals across the Western Waste.'
   ],
+  // ── the technique builder's extra options (2026-12-04, the campaign owner's request: "more options, like the Forge") ──
+  // a second aspect (from Core Formation, +1 mana): both riders apply, and some pairs make a combo
+  combos: [
+    ['flame', 'wind', 'Wildfire', 'The fire spreads: one other creature within 5 feet of the target takes half the extra damage.'],
+    ['flame', 'frost', 'Steam Burst', 'A burst of steam: the target makes a Constitution save or is blinded until the start of its next turn.'],
+    ['frost', 'thunder', 'Shatter', 'The target has disadvantage on its next Constitution save before the end of its next turn.'],
+    ['thunder', 'wind', 'Storm Front', 'The technique\'s range or area grows by 10 feet.'],
+    ['frost', 'wind', 'Blizzard', 'Creatures within 5 feet of the target also lose 10 feet of speed until the end of their next turn.'],
+    ['void', 'blood', 'Devouring', 'When the technique hits, you regain 1 mana.'],
+    ['radiance', 'void', 'Eclipse', 'The target can\'t regain hit points until the start of your next turn.'],
+    ['blood', 'flame', 'Boiling Blood', 'The burn deals 1d4 more, and you regain hit points equal to it.'],
+    ['radiance', 'thunder', 'Judgement', 'Fiends and undead have disadvantage on the technique\'s saves.'],
+    ['iron', 'flame', 'Molten Iron', 'The damage ignores resistance to fire.'],
+    ['iron', 'frost', 'Cold Iron', 'Fey and shapechangers take the technique\'s extra damage twice.'],
+    ['iron', 'thunder', 'Lightning Rod', 'A target wearing metal armour makes its saves against the technique with disadvantage.'],
+    ['iron', 'void', 'Formless Edge', 'The technique\'s damage ignores 2 more points of Armor Class.'],
+    ['wind', 'blood', 'Crimson Gale', 'You may move 10 feet after the technique, and you regain 2 hit points for each creature it hits.'],
+    ['radiance', 'flame', 'Sunfire', 'The target sheds bright light and has disadvantage on Dexterity (Stealth) checks for a minute.'],
+    ['frost', 'blood', 'Frozen Veins', 'The bleed or burn on the target also halves its speed.']
+  ],
+  // the shape of an area technique (Sweep and Palm): [key, name, extra mana, what it does]
+  shapes: [['arc', 'Arc', 0, 'A 10-foot arc in front of you (Sweep), or one creature (Palm).'], ['line', 'Line', 0, 'A line 30 feet long and 5 feet wide.'], ['cone', 'Cone', 0, 'A 15-foot cone.'], ['burst', 'Burst', 1, 'Every creature within 10 feet of you (+1 mana).']],
+  // a technique's mastery grows as it is used: [uses, name, what it adds]
+  mastery: [[0, 'Novice', ''], [10, 'Practised', '+1 to its save DC'], [30, 'Mastered', '+1 power die'], [75, 'Perfected', '+1 power die more, and it costs 1 mana less (minimum 1)']],
+  // the look of a technique's qi
+  colours: ['Crimson', 'Azure', 'Golden', 'Jade', 'Violet', 'Silver', 'Black', 'White'],
+  // templates to start from: [name, form, aspect, second aspect, effects, shape, what it is]
+  templates: [
+    ['Crimson Lotus Strike', 'strike', 'flame', '', ['power', 'power'], '', 'A burning blow: simple, strong, cheap.'],
+    ['Thunderclap Palm', 'palm', 'thunder', '', ['power', 'stun'], '', 'A palm of lightning that locks the target in place.'],
+    ['Falling Leaf Sweep', 'sweep', 'wind', '', ['power', 'push'], 'arc', 'A whirling cut that throws a crowd back.'],
+    ['Frost Lotus Guard', 'guard', 'frost', '', ['counter', 'barrier'], '', 'A cold guard that answers every blow.'],
+    ['Shadow Step Lunge', 'lunge', 'void', '', ['power', 'swift', 'pierce'], '', 'A dash through the enemy\'s guard.'],
+    ['Thousand Needle Rain', 'needle', 'void', '', ['power', 'bleed'], '', 'Hidden needles from the sleeve.'],
+    ['Iron Mountain Breath', 'breath', 'iron', '', ['barrier', 'barrier'], '', 'The body turns to iron for a minute.'],
+    ['Wildfire Palm', 'palm', 'flame', 'wind', ['power', 'power', 'reach'], 'cone', 'A spreading fire (Wildfire combo). Core Formation and up.'],
+    ['Steam Dragon Sweep', 'sweep', 'flame', 'frost', ['power', 'power', 'prone'], 'line', 'A line of scalding steam (Steam Burst combo). Core Formation and up.'],
+    ['Pressure Point Strike', 'strike', 'iron', '', ['seal', 'mute'], '', 'No damage: it shuts down a caster.'],
+    ['Light Body Step', 'step', 'wind', '', ['swift', 'swift', 'power'], '', 'Qinggong: across the rooftops and down on the enemy.'],
+    ['Heaven-Splitting Storm', 'sweep', 'thunder', 'wind', ['power', 'power', 'power', 'reach'], 'burst', 'A storm all around you (Storm Front combo). Core Formation and up.']
+  ],
   advice: 'Building a technique: pick one form, one aspect and up to your realm\'s number of effects. Its mana cost is the form, plus the aspect, plus each effect. A technique can never cost more than twice your realm plus 2. Name it: a technique is yours, and naming it is part of the path. Retraining: you can swap one technique for a new one at the end of a long rest.'
 };

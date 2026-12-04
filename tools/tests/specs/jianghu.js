@@ -58,14 +58,14 @@ module.exports = [
     const r = await p.evaluate(() => document.getElementById('content').innerText);
     t.ok(/Hwaseong/.test(r) && /Blackwater/.test(r) && /Saltwell/.test(r), 'the city libraries are among the Human Realm\'s places');
     const m = await p.evaluate(() => { const s = document.getElementById('map-jianghu'); return s && { pins: s.querySelectorAll('.rmap-pin').length, regs: s.querySelectorAll('.jh-rl:not(.jh-sea)').length, img: s.querySelector('img').getAttribute('src'), txt: s.innerText }; });
-    t.ok(m && m.pins === 32 && m.regs === 8 && /jianghu\.jpg/.test(m.img), 'the Realms page has the map of the Jianghu: 8 regions and 32 places (' + (m && m.pins) + ')');
+    t.ok(m && m.pins === 32 && m.regs === 8 && /jianghu(-clean)?\.jpg/.test(m.img), 'the Realms page has the map of the Jianghu: 8 regions and 32 places (' + (m && m.pins) + ')');
     const keys = await p.$$eval('#map-jianghu .mk-key .chip', x => x.map(e => e.textContent.trim()));
     t.ok(['Capital', 'Town / city', 'Village', 'Port city', 'Major mine', 'Dungeon / tower', 'Sect seat'].every(k => keys.includes(k)), 'its key follows the owner\'s: ' + keys.join(', '));
     const df = await p.evaluate(() => { const s = document.getElementById('map-dragonfall'); return s && { pins: s.querySelectorAll('.rmap-pin').length, q: s.querySelectorAll('.df-q:not(.df-mixq)').length, txt: s.innerText }; });
     t.ok(df && df.pins === 9 && df.q === 4 && /drop of a true-blooded dragon/.test(df.txt) && /Clan Ashkarr/.test(df.txt) && /Fire/.test(df.txt) && /Wind/.test(df.txt), 'Dragonfall Island: four quarters (north fire, east earth, south water, west wind), a clan in each, and where dragonborn come from');
     t.ok(/Where the bloodlines mix/.test(df.txt) && /Red and Brass dragons/.test(df.txt) && /White and Silver dragons/.test(df.txt) && /Gold and Green dragons/.test(df.txt) && await p.$$eval('#map-dragonfall .jh-mix', x => x.length) === 5, 'no rigid borders: where the quarters meet, the bloodlines mix into the dragon colours');
     const wm = await p.evaluate(() => { const s = document.getElementById('map-human'); return s && { img: s.querySelector('img').getAttribute('src'), pins: s.querySelectorAll('.rmap-pin').length, txt: s.innerText }; });
-    t.ok(wm && /world\.jpg/.test(wm.img) && wm.pins >= 30 && /PANGEA/.test(wm.txt) && /THE JIANGHU/.test(wm.txt) && /Dragonfall Island/.test(wm.txt), 'the Human Realm\'s map is the world sheet: Pangea, Dragonfall and the Jianghu (' + (wm && wm.pins) + ' places)');
+    t.ok(wm && /world(-clean)?\.jpg/.test(wm.img) && wm.pins >= 30 && /PANGEA/.test(wm.txt) && /THE JIANGHU/.test(wm.txt) && /Dragonfall Island/.test(wm.txt), 'the Human Realm\'s map is the world sheet: Pangea, Dragonfall and the Jianghu (' + (wm && wm.pins) + ' places)');
     t.ok(/Blossom Shire\s*a town of the new map, made the capital/.test(wm.txt) && /Dungeon of Calm/.test(wm.txt), 'the first map\'s places are on it, a town made the capital where a capital had no circle');
     t.ok(/Rumour:/.test(m.txt) && /Held by:/.test(m.txt), 'with each region\'s description, holders and rumour');
     await p.click('#map-jianghu [data-pinfind="Blackwater"]'); await p.waitForTimeout(300);
