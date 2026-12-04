@@ -15,17 +15,27 @@ const cultDC=c=>8+profBonus(+c.level||1)+abMod(c,'con')-(typeof jhPen==='functio
 const cultCap=c=>2*cultRealm(c)+2;
 const cultPart=(k,list)=>(CU()[list]||[]).find(x=>x[0]===k);
 // a technique's cost: form + aspect + each effect
-function cultCost(t){const f=cultPart(t.form,'forms'),a=cultPart(t.aspect,'aspects');return (f?f[2]:0)+(a?a[2]:0)+(t.fx||[]).reduce((s,k)=>s+((cultPart(k,'effects')||[0,0,0])[2]),0)}
+function cultCost(t){const f=cultPart(t.form,'forms'),a=cultPart(t.aspect,'aspects'),a2=t.aspect2&&cultPart(t.aspect2,'aspects'),sh=t.shape&&(CU().shapes||[]).find(x=>x[0]===t.shape);
+  return (f?f[2]:0)+(a?a[2]:0)+(a2?a2[2]+1:0)+(sh?sh[2]:0)+(t.fx||[]).reduce((s,k)=>s+((cultPart(k,'effects')||[0,0,0])[2]),0)}
+// a technique's mastery grows with its uses (t.uses): 0 Novice, 1 Practised (+1 DC), 2 Mastered (+1 die), 3 Perfected (+2 dice, 1 mana less)
+const cultMastery=t=>{const M=CU().mastery||[];let i=0;M.forEach((m,k)=>{if((+(t&&t.uses)||0)>=m[0])i=k});return i};
+// a bound catalyst: a mana core adds a power die; a herb of the technique's element makes it 1 mana cheaper, any other herb +1 DC
+const cultCatMatch=t=>!!(t.cat&&t.cat.k==='herb'&&new RegExp('\\b('+[t.aspect,t.aspect2].filter(Boolean).join('|')+')\\b','i').test(t.cat.use||''));
+const cultTDC=(c,t)=>cultDC(c)+(t&&cultMastery(t)>=1?1:0)+(t&&t.cat&&t.cat.k==='herb'&&!cultCatMatch(t)?1:0);
 // the dice a technique rolls: one power die per Power effect, at the realm's die ("2d8" counts as two dice)
 // Power by realm (campaign owner's choice, 2026-11-30): each Power effect rolls the realm's die once for every realm reached,
 // so a technique keeps pace with the weapons of its level (a full-power Transcendence technique is about one hit)
-function cultDice(c,t){const n=(t.fx||[]).filter(k=>k==='power').length;if(!n)return '';const d=cultR(c)[3],m=/^(\d*)d(\d+)$/.exec(d),k=(+m[1]||1)*n*cultRealm(c);return k+'d'+m[2]}
+function cultDice(c,t){const n=(t.fx||[]).filter(k=>k==='power').length;if(!n)return '';const d=cultR(c)[3],m=/^(\d*)d(\d+)$/.exec(d),mi=t.art?0:cultMastery(t),ex=(t.cat&&t.cat.k==='core'?1:0)+(mi>=3?2:mi>=2?1:0),k=(+m[1]||1)*(n*cultRealm(c)+ex);return k+'d'+m[2]}
 function cultText(c,t){const f=cultPart(t.form,'forms'),a=cultPart(t.aspect,'aspects'),dice=cultDice(c,t),counts={};(t.fx||[]).forEach(k=>counts[k]=(counts[k]||0)+1);
   const fx=Object.entries(counts).filter(([k])=>k!=='power').map(([k,n])=>{const e=cultPart(k,'effects');return e?`${e[1]}${n>1?' ×'+n:''}: ${e[3]}`:''}).filter(Boolean);
-  return [f?f[3]:'',dice?`It deals ${dice} extra ${a?a[3]:''} damage.`:'',a&&a[4]?`${a[1]}: ${a[4]}`:''].concat(fx).filter(Boolean).join(' ')}
+  const a2=t.aspect2&&cultPart(t.aspect2,'aspects'),cb=cultCombo(t),sh=t.shape&&(CU().shapes||[]).find(x=>x[0]===t.shape&&x[0]!=='arc'),mi=t.art?0:cultMastery(t),M=CU().mastery||[];
+  return [f?f[3]:'',sh?`Shape: ${sh[1]}, ${lc(sh[3])}`:'',dice?`It deals ${dice} extra ${a?a[3]:''}${a2?' and '+a2[3]:''} damage.`:'',a&&a[4]?`${a[1]}: ${a[4]}`:'',a2&&a2[4]?`${a2[1]}: ${a2[4]}`:'',cb?`Combo, ${cb[2]}: ${cb[3]}`:'',t.wpn?`Channelled through ${t.wpn}.`:'',t.cat?`Bound ${t.cat.k==='core'?'mana core':'herb'}: ${t.cat.n} (${t.cat.k==='core'?'+1 power die':cultCatMatch(t)?'1 mana less':'+1 save DC'}).`:'',mi?`${M[mi][1]}: ${M[mi][2]}.`:''].concat(fx).filter(Boolean).join(' ')}
+const cultCombo=t=>t.aspect2?(CU().combos||[]).find(x=>(x[0]===t.aspect&&x[1]===t.aspect2)||(x[1]===t.aspect&&x[0]===t.aspect2))||null:null;
 function cultCheck(c,t){const R=cultR(c),errs=[],fx=t.fx||[];if(!t.name||!t.name.trim())errs.push('Name it');if(!cultPart(t.form,'forms'))errs.push('Choose a form');if(!cultPart(t.aspect,'aspects'))errs.push('Choose an aspect');
   if(fx.length>R[4])errs.push(`${R[0]} allows ${R[4]} effects`);const counts={};fx.forEach(k=>counts[k]=(counts[k]||0)+1);Object.entries(counts).forEach(([k,n])=>{const e=cultPart(k,'effects');if(e&&n>e[4])errs.push(`${e[1]} at most ${e[4]}×`)});
   if(fx.includes('counter')&&t.form!=='guard')errs.push('Counter needs the Guard form');if(fx.includes('reach')&&!['sweep','palm'].includes(t.form))errs.push('Reach needs Sweep or Palm');if(fx.includes('aura')&&!['strike','lunge','sweep','step'].includes(t.form))errs.push('Sword Aura needs Strike, Lunge, Sweep or Light Step');
+  if(t.aspect2){if(cultRealm(c)<3)errs.push('A second aspect needs Core Formation');else if(t.aspect2===t.aspect)errs.push('Choose a different second aspect')}
+  if(t.shape&&t.shape!=='arc'&&!['sweep','palm'].includes(t.form))errs.push('A shape needs Sweep or Palm');
   if(cultCost(t)>cultCap(c))errs.push(`costs ${cultCost(t)}, more than ${cultCap(c)} (twice your realm + 2)`);return errs}
 // ── the rules, on the Classes page ──
 function cultRulesHTML(){const C=CU();if(!C)return '';const runeLink=n=>{const r=typeof RUNES!=='undefined'&&RUNES.find(x=>x.n===n);return r?refChip(r,esc(n)):esc(n)};
@@ -60,7 +70,7 @@ function cultBoxHTML(c){if(!cultMelee(c)||SHEET_BLANK)return '';const C=CU();
     ${typeof jhBoxHTML==='function'?jhBoxHTML(c):''}
     ${murimTribBoxHTML(c)}
     ${reach>r&&next&&!c.cult.trib?`<div class="cu-break sh-noprint">You can attempt the breakthrough to <b>${esc(next[0])}</b>: a Constitution save, DC ${next[6]}, after a long rest spent meditating (seclusion or a mana crystal of the new realm's grade gives advantage, a master adds 1d6, a pill its bonus; fail by 5 or more and your qi deviates). <button class="btn primary" type="button" onclick="cultBreakOpen('${c.id}')">Attempt the breakthrough</button></div>`:''}
-    <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCostFor(c,t),dice=cultDice(c,t);return `<div class="cu-t"><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div></div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
+    <div class="cu-tech">${T.length?T.map((t,i)=>{const cost=cultCostFor(c,t),dice=cultDice(c,t);return `<div class="cu-t"${t.col?` style="--qi:${esc(cultQi(t.col))}"`:''}><div class="cu-th"><b>${esc(t.name)}</b> <span class="b">${cost} mana</span>${cultTags(t)}${dice?` <span class="b ghost">${esc(dice)}</span>`:''}<span class="sh-noprint cu-act"><button class="btn primary" type="button" onclick="cultUse('${c.id}',${i})"${left<cost?' disabled title="Not enough mana"':''}>Use</button><button class="btn" type="button" onclick="cultBuild('${c.id}',${i})" aria-label="Change ${esc(t.name)}">Edit</button></span></div><div class="cu-tx">${esc(cultText(c,t))}</div>${t.look||t.cry?`<div class="cu-look">${t.look?esc(t.look):""}${t.cry?` <b>“${esc(t.cry)}”</b>`:""}</div>`:""}</div>`}).join(''):'<div class="note">No techniques yet: design your first one.</div>'}</div>
     ${cultMoreHTML(c)}
     <div class="sh-noprint" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${T.length<R[5]?`<button class="btn" type="button" onclick="cultBuild('${c.id}')">＋ New technique</button>`:`<span class="note" style="margin:0">${esc(R[0])} holds ${R[5]} techniques; swap one at the end of a long rest.</span>`}<button class="btn" type="button" onclick="cultStop('${c.id}')">Leave the path</button></div></div>`}
 function cultSave(c){saveParty();if(TAB==='sheet')renderSheet()}
@@ -68,29 +78,89 @@ function cultStart(id){const c=PARTY.find(x=>x.id===id);if(!c||!clCanEdit(c))ret
 function cultStop(id){const c=PARTY.find(x=>x.id===id);if(!c||!confirm(`Leave the path? ${c.name||'Their'} techniques are kept, in case they return.`))return;const was=JSON.stringify(c.cult);c.cult.on=false;cultSave(c);undoToast('Left the path',()=>{c.cult=JSON.parse(was);cultSave(c)})}
 function cultSpend(id,n){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const u=+c.cult.used||0;c.cult.used=Math.max(Math.min(0,u),Math.min(cultMax(c),u+n));cultSave(c)}
 function cultUse(id,i,art){const c=PARTY.find(x=>x.id===id),t=c&&c.cult&&(art?cultArtTech((c.cult.arts||[])[i]):c.cult.tech[i]);if(!t)return;const cost=cultCostFor(c,t);if(cultLeft(c)<cost){toast(`Not enough mana: ${t.name} costs ${cost}, ${cultLeft(c)} left`);return}
-  const snap=JSON.stringify(c.cult);c.cult.used=(+c.cult.used||0)+cost;cultSave(c);const dice=cultDice(c,t),fx=t.fx||[],save=['sweep'].includes(t.form)||fx.some(k=>['prone','disarm','stun'].includes(k));
-  if(dice)rollShow(dice,t.name);undoToast(`${t.name}: ${cost} mana spent, ${cultLeft(c)} left${save?` · save DC ${cultDC(c)}`:''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
+  const snap=JSON.stringify(c.cult),m0=art?0:cultMastery(t);c.cult.used=(+c.cult.used||0)+cost;if(!art)t.uses=(+t.uses||0)+1;cultSave(c);const m1=art?0:cultMastery(t);if(m1>m0)setTimeout(()=>toast(`${t.name} is now ${CU().mastery[m1][1]}: ${CU().mastery[m1][2]}`),1800);const dice=cultDice(c,t),fx=t.fx||[],save=['sweep'].includes(t.form)||fx.some(k=>['prone','disarm','stun'].includes(k));
+  if(dice)rollShow(dice,t.name);undoToast(`${t.name}: ${cost} mana spent, ${cultLeft(c)} left${save?` · save DC ${cultTDC(c,t)}`:''}${t.cry?` · “${t.cry}”`:''}`,()=>{c.cult=JSON.parse(snap);cultSave(c)})}
 // rests: half the pool back on a short rest, all of it on a long rest
 function cultRest(c,kind){if(!cultOn(c))return;if(kind==='long'&&c.cult.dev){c.cult.dev--;if(c.cult.dev<=0)delete c.cult.dev}const max=cultMax(c);c.cult.used=kind==='long'?-murimDualExtra(c):Math.max(Math.min(0,+c.cult.used||0),(+c.cult.used||0)-Math.ceil(max/2))}
 // ── the technique builder ──
 var CUB=null;
-function cultBuild(id,i){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const t=i!=null?c.cult.tech[i]:null;CUB={id,i:i!=null?i:null,t:JSON.parse(JSON.stringify(t||{name:'',form:'strike',aspect:'flame',fx:['power']}))};openModal('<div id="cub"></div>');cubRender()}
-function cubRender(){const el=$('cub');if(!el||!CUB)return;const c=PARTY.find(x=>x.id===CUB.id),C=CU(),R=cultR(c),t=CUB.t,cost=cultCost(t),errs=cultCheck(c,t),counts={};(t.fx||[]).forEach(k=>counts[k]=(counts[k]||0)+1);
-  el.innerHTML=`<h3 style="margin:0 0 4px;font-family:var(--serif)">${CUB.i!=null?'Change':'Design'} a technique</h3><div class="note" style="margin:0 0 10px">${esc(c.name||'They')}: ${esc(R[0])}, power die ${esc(R[3])}, up to ${R[4]} effects and ${cultCap(c)} mana a technique. Save DC ${cultDC(c)}.</div>
-    <div class="cub-desc"><label class="cub-name">Describe it, and FAND picks the parts<textarea class="sel" id="cub-desc" rows="2" maxlength="300" placeholder="A palm strike that freezes the target and knocks it back">${esc(CUB.desc||'')}</textarea></label><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="cub-read">Read it</button>${typeof groqCall==='function'?'<button type="button" class="btn" id="cub-ai" title="Ask Groq (your key in Settings, or the site\'s when signed in)">Ask the AI</button>':''}</span></div>
-    <label class="cub-name">Name<input class="sel" id="cub-n" maxlength="60" value="${esc(t.name||'')}" placeholder="Crimson Lotus Palm"></label>
-    <div class="cub-sec"><b>Form</b><div class="chips">${C.forms.map(f=>`<button type="button" class="chip${t.form===f[0]?' on':''}" aria-pressed="${t.form===f[0]}" data-cf="${f[0]}" title="${esc(f[3])}">${esc(f[1])} <small>${f[2]}</small></button>`).join('')}</div></div>
-    <div class="cub-sec"><b>Aspect</b><div class="chips">${C.aspects.map(a=>`<button type="button" class="chip${t.aspect===a[0]?' on':''}" aria-pressed="${t.aspect===a[0]}" data-ca="${a[0]}" title="${esc(a[4])}">${esc(a[1])} <small>${a[2]}</small></button>`).join('')}</div></div>
-    <div class="cub-sec"><b>Effects</b> <small class="note" style="margin:0">${(t.fx||[]).length} of ${R[4]}</small><div class="cub-fx">${C.effects.map(e=>`<div class="cub-e"><span title="${esc(e[3])}"><b>${esc(e[1])}</b> <small>${e[2]} mana</small></span><span class="cub-q"><button type="button" class="btn" aria-label="Remove ${esc(e[1])}" data-cx="${e[0]}" ${counts[e[0]]?'':'disabled'}>−</button><b>${counts[e[0]]||0}</b><button type="button" class="btn" aria-label="Add ${esc(e[1])}" data-cp="${e[0]}">+</button></span></div>`).join('')}</div></div>
-    <div class="cub-sum"><div><b>${cost} mana</b>${cultDice(c,t)?` · ${esc(cultDice(c,t))} extra damage`:''}</div><div class="cu-tx">${esc(cultText(c,t))}</div>${errs.length?`<div class="cub-err">${errs.map(esc).join(' · ')}</div>`:''}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="cub-save"${errs.length?' disabled':''}>Save technique</button>${CUB.i!=null?'<button type="button" class="btn" id="cub-del">Forget it</button>':''}</div>`;
-  $('cub-n').oninput=e=>{CUB.t.name=e.target.value;const s=$('cub-save'),er=cultCheck(c,CUB.t);if(s)s.disabled=!!er.length;const box=el.querySelector('.cub-err');if(box)box.textContent=er.join(' · ');else if(er.length){}};
-  $('cub-n').onchange=()=>cubRender();
-  const dsc=$('cub-desc');if(dsc)dsc.oninput=()=>{CUB.desc=dsc.value};if($('cub-read'))$('cub-read').onclick=()=>{const T=murimReadTech(c,CUB.desc||'');if(!T){toast('Describe the technique first');return}CUB.t=T;cubRender();toast('Read as '+T.name)};if($('cub-ai'))$('cub-ai').onclick=()=>murimAskTech(c);
-  el.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{CUB.t.form=b.dataset.cf;cubRender()});el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{CUB.t.aspect=b.dataset.ca;cubRender()});
+function cultBuild(id,i){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const t=i!=null?c.cult.tech[i]:null;CUB={id,i:i!=null?i:null,t:JSON.parse(JSON.stringify(t||{name:'',form:'strike',aspect:'flame',fx:['power']})),cat0:t&&t.cat?t.cat.n:'',touched:false};openModal('<div id="cub"></div>');cubRender()}
+// why an effect can't be added right now (the + button is disabled with this as its title), or '' when it can
+function cubWhyNot(c,t,e){const R=cultR(c),n=(t.fx||[]).filter(k=>k===e[0]).length;
+  if(e[0]==='counter'&&t.form!=='guard')return 'Counter needs the Guard form';if(e[0]==='reach'&&!['sweep','palm'].includes(t.form))return 'Reach needs Sweep or Palm';if(e[0]==='aura'&&!['strike','lunge','sweep','step'].includes(t.form))return 'Sword Aura needs a weapon form';
+  if((t.fx||[]).length>=R[4])return `${R[0]} holds ${R[4]} effects`;if(n>=e[4])return `${e[1]} at most ${e[4]}×`;
+  if(cultCost(Object.assign({},t,{fx:(t.fx||[]).concat(e[0])}))>cultCap(c))return `It would cost more than ${cultCap(c)} mana`;return ''}
+// the stat spread: six bars from 0 to 10, worked out from the parts, beside the numbers that matter at the table
+const CUB_ACT={strike:'Part of an Attack',lunge:'Part of an Attack, after a 20 ft dash',sweep:'Action, an area',palm:'Action, 30 ft',guard:'Reaction',breath:'Bonus action, 1 minute',step:'Move, then an attack',needle:'Action, 60 ft'};
+function cultSpread(c,t){const fx=t.fx||[],n=k=>fx.filter(x=>x===k).length,R=cultR(c),r=cultRealm(c),m=/^(\d*)d(\d+)$/.exec(R[3]),per=(+m[1]||1)*((+m[2]+1)/2),d=cultDice(c,t),dm=/^(\d+)d(\d+)$/.exec(d||''),avg=dm?+dm[1]*(+dm[2]+1)/2:0,full=R[4]*r*per;
+  const asp=[t.aspect,t.aspect2],cb=cultCombo(t),cost=cultCostFor(c,t),uses=Math.floor(cultMax(c)/Math.max(1,cost)),cl=v=>Math.max(0,Math.min(10,Math.round(v)));
+  return {avg:Math.round(avg),cost,uses,dc:cultTDC(c,t),act:CUB_ACT[t.form]||'',bars:[
+    ['Damage',cl(full?avg/full*10:0),'Extra damage against the most this realm allows'],
+    ['Control',cl(4*n('stun')+2*(n('prone')+n('disarm')+n('seal')+n('mute'))+n('push')+n('bleed')+(asp.includes('frost')?1:0)+(asp.includes('thunder')?1:0)+(cb&&/disadvantage|blinded|speed|prone/.test(cb[3])?1:0)),'Stuns, topples, seals and slows'],
+    ['Mobility',cl(2*n('swift')+({step:4,lunge:3}[t.form]||0)+(asp.includes('wind')?2:0)+(cb&&/move/.test(cb[3])?1:0)),'Moving you or the battle'],
+    ['Defence',cl(3*n('barrier')+({guard:3,breath:2}[t.form]||0)+2*n('counter')+(asp.includes('blood')?1:0)+(asp.includes('iron')?1:0)),'Keeping you standing'],
+    ['Reach',cl(({strike:1,lunge:3,sweep:4,palm:6,needle:8,step:3}[t.form]||0)+2*n('reach')+n('aura')+(t.shape&&t.shape!=='arc'?1:0)+(cb&&/range or area/.test(cb[3])?1:0)),'How far and how wide'],
+    ['Efficiency',cl(uses),'Uses from a full pool of mana']]}}
+function cultSpreadHTML(c,t){const S=cultSpread(c,t);
+  return `<div class="cub-spread" aria-label="Stat spread"><div class="cub-nums"><span><b>${S.cost}</b><small>mana</small></span><span><b>${S.avg||'—'}</b><small>avg. extra damage</small></span><span><b>${S.uses}</b><small>uses from full</small></span><span><b>${S.dc}</b><small>save DC</small></span><span class="cub-act"><b>${esc(S.act)}</b><small>to use</small></span></div>
+    <div class="cub-bars">${S.bars.map(([k,v,h])=>`<div class="cub-bar" title="${esc(h)}"><span>${k}</span><i style="--v:${v*10}%"></i><b>${v}</b></div>`).join('')}</div></div>`}
+// what a technique can start from: the templates, the arts it knows, and the manuals in its pack
+function cubStarts(c){const C=CU();return (C.templates||[]).map(x=>({k:'t:'+x[0],n:x[0],g:'Templates',d:x[6]})).concat((c.cult.arts||[]).concat(cultManualsHeld(c)).filter((v,i,a)=>a.indexOf(v)===i).map(n=>({k:'m:'+n,n,g:'Your manuals',d:(cultManual(n)||[])[7]||''})))}
+function cubStart(c,k){const C=CU();let t=null;if(k.startsWith('t:')){const x=(C.templates||[]).find(y=>y[0]===k.slice(2));if(x)t={name:x[0],form:x[1],aspect:x[2],aspect2:cultRealm(c)>=3?x[3]||'':'',fx:x[4].slice(),shape:x[5]||''}}
+  else if(k.startsWith('m:')){const M=cultManual(k.slice(2));if(M)t={name:M[0]+' (my own)',form:M[4],aspect:M[5],fx:M[6].slice()}}if(!t)return;
+  const keep=CUB.t;['wpn','cat','col','look','cry','uses'].forEach(f=>{if(keep[f]!=null)t[f]=keep[f]});cubTrim(c,t);CUB.t=t;cubRender();toast('Started from '+k.slice(2)+(cultCheck(c,t).length?': adjust it to your realm':''))}
+const cubWeapons=c=>(c.gear||[]).filter(b=>typeof gearKind!=='function'||gearKind(b)==='weapon').map(b=>b.design&&b.design.name||b.n).filter(Boolean);
+function cubCats(c){const H=typeof murimHerbsHeld==='function'?murimHerbsHeld(c).map(h=>({k:'herb',n:h.n,use:((CU().herbs.find(x=>x[0]===h.name)||[])[2]||'')})):[];
+  const Co=(c.inv||[]).map(([n])=>String(n)).filter(n=>/mana core|^Core: /i.test(n)).map(n=>({k:'core',n}));return H.concat(Co)}
+function cubRender(){const el=$('cub');if(!el||!CUB)return;const c=PARTY.find(x=>x.id===CUB.id),C=CU(),R=cultR(c),r=cultRealm(c),t=CUB.t,errs=cultCheck(c,t),counts={};(t.fx||[]).forEach(k=>counts[k]=(counts[k]||0)+1);
+  const show=CUB.touched?errs:errs.filter(e=>e!=='Name it'),starts=cubStarts(c),wpns=cubWeapons(c),cats=cubCats(c),cb=cultCombo(t),M=C.mastery||[],mi=cultMastery(t),chip=(on,attr,label,small,title,dis)=>`<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" ${attr}${title?` title="${esc(title)}"`:''}${dis?' disabled':''}>${label}${small!=null&&small!==''?` <small>${small}</small>`:''}</button>`;
+  el.innerHTML=`<h3 style="margin:0 0 4px;font-family:var(--serif)">${CUB.i!=null?'Change':'Design'} a technique</h3><div class="note" style="margin:0 0 10px">${esc(c.name||'They')}: ${esc(R[0])}, power die ${esc(R[3])} × ${r}, up to ${R[4]} effects and ${cultCap(c)} mana a technique.${CUB.i!=null?` ${esc(M[mi][1])}, used ${+t.uses||0} times.`:''}</div>
+    <div class="cub-top"><label class="cub-name">Start from<select class="sel" id="cub-start"><option value="">A template or a manual…</option>${['Templates','Your manuals'].map(g=>{const L=starts.filter(x=>x.g===g);return L.length?`<optgroup label="${g}">${L.map(x=>`<option value="${esc(x.k)}" title="${esc(x.d)}">${esc(x.n)}</option>`).join('')}</optgroup>`:''}).join('')}</select></label>
+      <div class="cub-desc"><label class="cub-name">Or describe it, and FAND picks the parts<textarea class="sel" id="cub-desc" rows="2" maxlength="300" placeholder="e.g. a palm strike that freezes the target and knocks it back">${esc(CUB.desc||'')}</textarea></label><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="cub-read">Read it</button>${typeof groqCall==='function'?'<button type="button" class="btn" id="cub-ai" title="Ask Groq (your key in Settings, or the site\'s when signed in)">Ask the AI</button>':''}</span></div></div>
+    <label class="cub-name">Name<span style="display:flex;gap:6px"><input class="sel" id="cub-n" maxlength="60" value="${esc(t.name||'')}" placeholder="e.g. Crimson Lotus Palm"><button type="button" class="btn" id="cub-sug" title="Suggest a name from its parts">Suggest</button></span></label>
+    <div class="cub-sec"><b>Form</b> <small class="note" style="margin:0">${esc((cultPart(t.form,'forms')||[])[3]||'')}</small><div class="chips cub-chips">${C.forms.map(f=>chip(t.form===f[0],`data-cf="${f[0]}"`,esc(f[1]),f[2],f[3])).join('')}</div></div>
+    ${['sweep','palm'].includes(t.form)?`<div class="cub-sec"><b>Shape</b><div class="chips cub-chips">${(C.shapes||[]).map(x=>chip((t.shape||'arc')===x[0],`data-cs="${x[0]}"`,esc(x[1]),x[2]?'+'+x[2]:'',x[3])).join('')}</div></div>`:''}
+    <div class="cub-sec"><b>Aspect</b><div class="chips cub-chips">${C.aspects.map(a=>chip(t.aspect===a[0],`data-ca="${a[0]}"`,esc(a[1]),a[2],a[4])).join('')}</div></div>
+    <div class="cub-sec"><b>Second aspect</b> <small class="note" style="margin:0">${r>=3?'+1 mana and its own cost; some pairs make a combo':'opens at Core Formation'}</small><div class="chips cub-chips">${chip(!t.aspect2,'data-c2=""','None','')}${C.aspects.filter(a=>a[0]!==t.aspect).map(a=>{const x=(C.combos||[]).find(y=>(y[0]===t.aspect&&y[1]===a[0])||(y[1]===t.aspect&&y[0]===a[0]));return chip(t.aspect2===a[0],`data-c2="${a[0]}"`,esc(a[1])+(x?' ✦':''),a[2]+1,x?x[2]+': '+x[3]:a[4],r<3)}).join('')}</div>${cb?`<div class="cub-combo">✦ <b>${esc(cb[2])}</b>: ${esc(cb[3])}</div>`:''}</div>
+    <div class="cub-sec"><b>Effects</b> <small class="note" style="margin:0">${(t.fx||[]).length} of ${R[4]}</small><div class="cub-fx">${C.effects.map(e=>{const why=cubWhyNot(c,t,e);return `<div class="cub-e${counts[e[0]]?' on':''}"><span title="${esc(e[3])}"><b>${esc(e[1])}</b> <small>${e[2]} mana</small></span><span class="cub-q"><button type="button" class="btn" aria-label="Remove ${esc(e[1])}" data-cx="${e[0]}" ${counts[e[0]]?'':'disabled'}>−</button><b>${counts[e[0]]||0}</b><button type="button" class="btn" aria-label="Add ${esc(e[1])}" data-cp="${e[0]}"${why?` disabled title="${esc(why)}"`:''}>+</button></span></div>`}).join('')}</div></div>
+    <details class="cub-more"${t.wpn||t.cat||t.col||t.look||t.cry?' open':''}><summary><b>At the anvil</b> <small class="note" style="margin:0">a weapon to channel, a bound catalyst, how it looks</small></summary><div class="cub-grid">
+      ${['strike','lunge','sweep','step'].includes(t.form)?`<label class="cub-name">Channelled through<select class="sel" id="cub-wpn"><option value="">Any weapon (or bare hands)</option>${wpns.map(n=>`<option${t.wpn===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+      <label class="cub-name">Bound catalyst <small>used up when you save</small><select class="sel" id="cub-cat"><option value="">None</option>${t.cat&&!cats.some(x=>x.n===t.cat.n)?`<option value="${esc(t.cat.n)}" selected>${esc(t.cat.n)} (bound)</option>`:''}${cats.map(x=>`<option value="${esc(x.n)}"${t.cat&&t.cat.n===x.n?' selected':''}>${esc(x.n)}${x.k==='core'?' · +1 power die':' · a herb'}</option>`).join('')}</select><small>A mana core adds a power die; a herb of its element makes it 1 mana cheaper, any other herb +1 save DC.</small></label>
+      <label class="cub-name">Colour of its qi<select class="sel" id="cub-col"><option value="">—</option>${(C.colours||[]).map(x=>`<option${t.col===x?' selected':''}>${x}</option>`).join('')}</select></label>
+      <label class="cub-name">How it looks<input class="sel" id="cub-look" maxlength="120" value="${esc(t.look||'')}" placeholder="e.g. petals of fire trail the blade"></label>
+      <label class="cub-name">Battle cry<input class="sel" id="cub-cry" maxlength="60" value="${esc(t.cry||'')}" placeholder="e.g. Bloom!"></label>
+    </div></details>
+    ${cultSpreadHTML(c,t)}
+    <div class="cub-sum"><div class="cu-tx">${esc(cultText(c,t))}</div>${show.length?`<div class="cub-err">${show.map(esc).join(' · ')}</div>`:''}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="cub-save"${errs.length?` disabled title="${esc(errs.join(' · '))}"`:''}>Save technique</button>${CUB.i!=null?'<button type="button" class="btn" id="cub-del">Forget it</button>':''}</div>`;
+  const nm=$('cub-n');nm.oninput=e=>{CUB.t.name=e.target.value;CUB.touched=true;const s=$('cub-save'),er=cultCheck(c,CUB.t);if(s){s.disabled=!!er.length;s.title=er.join(' · ')}const box=el.querySelector('.cub-err');if(box)box.textContent=er.join(' · ')};
+  nm.onchange=()=>cubRender();$('cub-sug').onclick=()=>{CUB.t.name=cubName(CUB.t);CUB.touched=true;cubRender()};
+  const dsc=$('cub-desc');if(dsc)dsc.oninput=()=>{CUB.desc=dsc.value};if($('cub-read'))$('cub-read').onclick=()=>{const T=murimReadTech(c,CUB.desc||'');if(!T){toast('Describe the technique first');return}['wpn','cat','col','look','cry','uses'].forEach(f=>{if(CUB.t[f]!=null)T[f]=CUB.t[f]});CUB.t=T;cubRender();toast('Read as '+T.name)};if($('cub-ai'))$('cub-ai').onclick=()=>murimAskTech(c);
+  $('cub-start').onchange=e=>{if(e.target.value)cubStart(c,e.target.value)};
+  el.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{CUB.t.form=b.dataset.cf;if(!['sweep','palm'].includes(CUB.t.form))delete CUB.t.shape;if(!['strike','lunge','sweep','step'].includes(CUB.t.form))delete CUB.t.wpn;cubRender()});
+  el.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{CUB.t.shape=b.dataset.cs==='arc'?'':b.dataset.cs;cubRender()});
+  el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{CUB.t.aspect=b.dataset.ca;if(CUB.t.aspect2===CUB.t.aspect)delete CUB.t.aspect2;cubRender()});
+  el.querySelectorAll('[data-c2]').forEach(b=>b.onclick=()=>{if(b.dataset.c2)CUB.t.aspect2=b.dataset.c2;else delete CUB.t.aspect2;cubRender()});
   el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{CUB.t.fx=(CUB.t.fx||[]).concat(b.dataset.cp);cubRender()});el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{const L=CUB.t.fx||[],k=L.lastIndexOf(b.dataset.cx);if(k>=0)L.splice(k,1);cubRender()});
-  $('cub-save').onclick=()=>{const c=PARTY.find(x=>x.id===CUB.id);CUB.t.name=CUB.t.name.trim();if(cultCheck(c,CUB.t).length)return;c.cult.tech=c.cult.tech||[];if(CUB.i!=null)c.cult.tech[CUB.i]=CUB.t;else c.cult.tech.push(CUB.t);openModal();cultSave(c);toast(`${CUB.t.name} is ready: ${cultCost(CUB.t)} mana`)};
+  const W=$('cub-wpn');if(W)W.onchange=()=>{if(W.value)CUB.t.wpn=W.value;else delete CUB.t.wpn;cubRender()};
+  $('cub-cat').onchange=e=>{const v=e.target.value,x=cats.find(y=>y.n===v);if(!v)delete CUB.t.cat;else if(x)CUB.t.cat={k:x.k,n:x.n,use:x.use||''};cubRender()};
+  $('cub-col').onchange=e=>{if(e.target.value)CUB.t.col=e.target.value;else delete CUB.t.col;cubRender()};
+  ['look','cry'].forEach(f=>{const i=$('cub-'+f);i.onchange=()=>{const v=i.value.trim();if(v)CUB.t[f]=v;else delete CUB.t[f]}});
+  $('cub-save').onclick=()=>{const c=PARTY.find(x=>x.id===CUB.id);CUB.t.name=(CUB.t.name||'').trim();CUB.touched=true;if(cultCheck(c,CUB.t).length){cubRender();return}
+    // a newly bound catalyst leaves the pack
+    if(CUB.t.cat&&CUB.t.cat.n!==CUB.cat0&&typeof murimUse==='function'&&!murimUse(c,CUB.t.cat.n)){toast('The '+CUB.t.cat.n+' is no longer in the pack');return}
+    c.cult.tech=c.cult.tech||[];if(CUB.i!=null)c.cult.tech[CUB.i]=CUB.t;else c.cult.tech.push(CUB.t);openModal();cultSave(c);toast(`${CUB.t.name} is ready: ${cultCostFor(c,CUB.t)} mana`)};
   if($('cub-del'))$('cub-del').onclick=()=>{const c=PARTY.find(x=>x.id===CUB.id),was=JSON.stringify(c.cult);c.cult.tech.splice(CUB.i,1);openModal();cultSave(c);undoToast('Technique forgotten',()=>{c.cult=JSON.parse(was);cultSave(c)})}}
+// a template or manual too big for the realm loses effects from the end (and its second aspect below Core Formation)
+function cubTrim(c,t){if(cultRealm(c)<3)delete t.aspect2;let k=0;while(cultCheck(c,Object.assign({},t,{name:t.name||'x'})).some(e=>/allows|costs|at most/.test(e))&&t.fx.length&&k++<20)t.fx.pop();return t}
+// the sheet's tags for a technique: its mastery, its combo, its colour
+const CULT_QI={Crimson:'#c0392b',Azure:'#2e86de',Golden:'#d4a017',Jade:'#27ae60',Violet:'#8e44ad',Silver:'#95a5a6',Black:'#2d3436',White:'#dfe6e9'};
+const cultQi=n=>CULT_QI[n]||'var(--gold)';
+function cultTags(t){const mi=cultMastery(t),M=CU().mastery||[],cb=cultCombo(t);return `${mi?` <span class="b gold" title="${esc(M[mi][2])}">${esc(M[mi][1])}</span>`:''}${cb?` <span class="b" title="${esc(cb[3])}">✦ ${esc(cb[2])}</span>`:''}${t.cat?` <span class="b ghost" title="Bound catalyst">${esc(t.cat.n)}</span>`:''}`}
+// a name from the parts: the colour or aspect, an image, and the form
+function cubName(t){const C=CU(),p=a=>a[Math.floor(Math.random()*a.length)],img=['Lotus','Dragon','Crane','Tiger','Moon','Plum Blossom','Serpent','Phoenix','Willow','Thunderbolt','Mountain','Cloud'];
+  const first=t.col||((cultPart(t.aspect,'aspects')||[])[1])||p(C.epithet.a),form={strike:'Strike',lunge:'Lunge',sweep:'Sweep',palm:'Palm',guard:'Guard',breath:'Breath',step:'Step',needle:'Needle'}[t.form]||'Art';
+  return `${first} ${p(img)} ${form}`}
 
 // ════════════════════════════════════════════════════════════════
 //  Murim (campaign owner's request, 2026-11-30): martial ranks and epithets, body tempering and the inner/outer focus,
@@ -105,7 +175,7 @@ function cultAC(c){if(!cultOn(c))return 0;const B=cultBody(c),f=cultFocus(c),L=m
 const cultManual=n=>(CU().manuals||[]).find(m=>m[0]===n);
 const cultArtTech=n=>{const M=cultManual(n);return M?{name:M[0],form:M[4],aspect:M[5],fx:M[6].slice(),art:true}:null};
 // a technique's mana: an art learnt from a manual costs 1 less, and so does everything for an inner focus from Jade Body
-function cultCostFor(c,t){const B=cultBody(c),L=murimLin(c);return Math.max(1,cultCost(t)-(t.art?1:0)-(cultFocus(c)==='inner'&&B&&B.i>=2?1:0)-(L&&(L.aspect===t.aspect||L.aspect2===t.aspect)?1:0))}
+function cultCostFor(c,t){const B=cultBody(c),L=murimLin(c);return Math.max(1,cultCost(t)-(t.art?1:0)-(cultFocus(c)==='inner'&&B&&B.i>=2?1:0)-(L&&(L.aspect===t.aspect||L.aspect2===t.aspect)?1:0)-(!t.art&&cultMastery(t)>=3?1:0)-(cultCatMatch(t)?1:0))}
 const cultArtsMax=c=>cultRealm(c);
 // the strongest round a technique adds (the Party check counts one a turn while there is mana)
 function cultBest(c){if(!cultOn(c)||cultLeft(c)<1)return 0;const T=(c.cult.tech||[]).concat((c.cult.arts||[]).map(cultArtTech).filter(Boolean));let best=0;

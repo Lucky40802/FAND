@@ -22,6 +22,8 @@ ok(Math.abs(K2.f-1.5)<1e-9&&K2.hp>K1.hp&&K2.txt,'the DM sets its strength to 150
 await p.fill('#adm-up',mats[1]);await p.click('#art-forge button:has-text("＋ Upgrade")');const up=await p.evaluate(()=>PARTY[0].construct.ups.length);ok(up===1,'an upgrade past the level\'s slots (level 4 has none)');
 // a construct for a non-Artificer
 await p.evaluate(()=>{artSet('who','f1')});await p.fill('#adm-frame',mats[0]);await p.fill('#adm-core',mats[1]);await p.fill('#adm-arm',mats[0]);await p.click('#art-forge button:has-text("Build (DM)")');
+// wait for the build to land (under a busy machine the click's work can trail the next line)
+await p.waitForFunction(()=>!!artNow(PARTY[1]),null,{timeout:10000}).catch(()=>{});
 const bo=await p.evaluate(()=>({N:!!artNow(PARTY[1]),r:charRound(PARTY[1],'Mysterious',0).how}));ok(bo.N&&/Steel Defender|Eldritch Cannon|Homunculus/.test(bo.r),'the DM gives a Fighter a construct, and it counts in the Party check: '+bo.r);
 // restore all
 const rs=await p.evaluate(()=>{const c=PARTY[0];c.infLocked=true;c.construct.dead=true;artDmRestAll();return {open:!c.infLocked,back:!c.construct.dead}});ok(rs.open&&rs.back,'Restore every Artificer acts as a long rest');

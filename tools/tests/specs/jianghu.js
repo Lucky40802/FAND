@@ -114,4 +114,15 @@ module.exports = [
     const d = await p.innerText('.df-box');
     t.ok(/piercing/.test(d) && /4d6/.test(d) && /DC 14/.test(d) && /Clan Gravhorn/.test(d), 'a Gravhorn line: stone shards, 4d6 at level 11, DC 8 + 4 + 2');
   } },
+  { name: 'maps: no name sits on a marker or another name, and none runs off the picture', run: async t => {
+    const p = await t.open('realms'); await p.waitForTimeout(300); const ids = ['map-human', 'map-jianghu', 'map-dragonfall'];
+    for (const id of ids) { await p.evaluate(id => document.getElementById(id).scrollIntoView({ behavior: 'instant' }), id); await p.waitForFunction(id => { const i = document.querySelector('#' + id + ' img'); return i.complete && i.naturalWidth > 0; }, id); }
+    await p.waitForTimeout(300);
+    const bad = await p.evaluate(ids => { const out = [], ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      ids.forEach(id => { const s = document.getElementById(id), W = s.querySelector('img').getBoundingClientRect(), L = [...s.querySelectorAll('.jh-rl')].map(e => [e.textContent, e.getBoundingClientRect()]), P = [...s.querySelectorAll('.rmap-pin')].map(e => [e.dataset.pin, e.getBoundingClientRect()]);
+        L.forEach(([n, a], i) => { L.slice(i + 1).forEach(([m, b]) => ov(a, b) && out.push(n + ' on ' + m)); P.forEach(([m, b]) => ov(a, b) && out.push(n + ' on ' + m)); if (a.left < W.left - 1 || a.right > W.right + 1) out.push(n + ' off the edge'); }); });
+      return out; }, ids);
+    t.ok(!bad.length, 'every name on the three maps is clear' + (bad.length ? ': ' + bad.join('; ') : ''));
+  } },
 ];
+
