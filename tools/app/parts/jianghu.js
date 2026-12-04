@@ -81,7 +81,7 @@ const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy">
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}</div>
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
@@ -201,3 +201,20 @@ function jhForgeCoreSet(){const n=($('fc-n')||{}).value,k=($('fc-k')||{}).value,
   const snap=JSON.stringify(c),row=c.inv.find(z=>z[0]===n);row[1]=(+row[1]||0)-1;c.inv=c.inv.filter(z=>(+z[1]||0)>0);
   const note=`${item}: set with a ${p.q.toLowerCase()} ${p.tainted?'tainted ':''}${p.r[4]} (${jhForgeCoreBonus(p,k)}${p.tainted?', and a curse':''})`;c.notes=(c.notes?c.notes+'\n':'')+note;saveParty();if(TAB==='forge')renderForge();
   undoToast(`${c.name||'They'}: ${note}. It is written in their notes.`,()=>{const o=JSON.parse(snap);Object.keys(c).forEach(k=>{if(!(k in o))delete c[k]});Object.assign(c,o);saveParty();if(TAB==='forge')renderForge()})}
+
+// ── map names never sit on a marker or on each other: once the picture has its size (and on every resize), each name is
+// nudged to the nearest clear spot inside the picture. The names are placed in order, so the first ones keep their place.
+function mapDeclutter(box){if(!box||!box.getBoundingClientRect)return;const B=box.getBoundingClientRect();if(!B.width||!B.height)return;
+  const L=[...box.querySelectorAll('.jh-rl')];L.forEach(e=>e.style.translate='');
+  const rel=r=>({l:r.left-B.left,t:r.top-B.top,r:r.right-B.left,b:r.bottom-B.top});
+  const pins=[...box.querySelectorAll('.rmap-pin')].map(p=>{const r=rel(p.getBoundingClientRect());return {l:r.l-2,t:r.t-2,r:r.r+2,b:r.b+2}}),placed=[];
+  const hit=(a,b)=>{const x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);return x>0&&y>0?x*y:0};
+  L.forEach(e=>{const r=rel(e.getBoundingClientRect()),w=r.r-r.l,h=r.b-r.t;
+    const inX=r.l<0?-r.l:r.r>B.width?B.width-r.r:0,inY=r.t<0?-r.t:r.b>B.height?B.height-r.b:0;let best=null;
+    for(const dy of [0,-.7,.7,-1.4,1.4,-2.1,2.1,-2.8,2.8,-3.5,3.5])for(const dx of [0,-.35,.35,-.7,.7,-1.05,1.05]){
+      const ox=inX+dx*w,oy=inY+dy*h,c={l:r.l+ox,t:r.t+oy,r:r.r+ox,b:r.b+oy};if(c.l<0||c.t<0||c.r>B.width||c.b>B.height)continue;
+      const cost=pins.reduce((a,p)=>a+hit(c,p),0)+placed.reduce((a,p)=>a+hit(c,p)*3,0),d=Math.hypot(ox,oy),sc=cost*100+d;
+      if(!best||sc<best.sc)best={sc,ox,oy,c};if(!cost&&!dx&&!dy)break}
+    if(!best)best={ox:inX,oy:inY,c:{l:r.l+inX,t:r.t+inY,r:r.r+inX,b:r.b+inY}};
+    if(best.ox||best.oy)e.style.translate=`${Math.round(best.ox)}px ${Math.round(best.oy)}px`;placed.push(best.c)})}
+let mapDeclT=0;window.addEventListener('resize',()=>{clearTimeout(mapDeclT);mapDeclT=setTimeout(()=>document.querySelectorAll('.mapx').forEach(mapDeclutter),150)});
