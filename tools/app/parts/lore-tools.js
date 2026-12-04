@@ -245,11 +245,12 @@ function mcSlots(c,L1,L2){const list=[[c.cls,L1],[c.cls2,L2]].filter(([k,l])=>k&
   const np=list.filter(([k])=>CASTER[k]!=='pact');if(!np.length)return slotsFor(list[0][0],list[0][1]);if(np.length===1)return slotsFor(np[0][0],np[0][1]);
   const CL=np.reduce((a,[k,l])=>a+(CASTER[k]==='full'?l:CASTER[k]==='arti'?Math.ceil(l/2):Math.floor(l/2)),0);return slotsFor('Wizard',CL)}
 // Specialist bonus (campaign owner's rule, 2026-12-04): a caster who holds exactly one school of magic gets 1 more slot at
-// their highest slot level. Warlocks are left out (pact slots get no bonus). Opening a second school ends it. A Sorcerer, who never opens a
+// their highest slot level. Warlocks are left out, multiclass ones too: any Warlock levels end it, as does opening a second school. A Sorcerer, who never opens a
 // second school, always has it. Use charSlots for a character's real slots: the sheet, slot tracking and Tower Cards.
 function specialistSlots(slots,nSchools){if(!slots||nSchools!==1||slots.pact)return slots;
   const top=slots.slots.reduce((a,v,i)=>v?i:a,-1);if(top<0)return slots;const s=slots.slots.slice();s[top]++;return Object.assign({},slots,{slots:s,spec:top+1})}
-const charSlots=(c,L1,L2)=>specialistSlots(mcSlots(c,L1,L2),(c.schools||[]).filter(x=>x&&x.n).length);
+const hasWarlock=(c,L1,L2)=>(c.cls==='Warlock'&&L1>0)||(c.cls2==='Warlock'&&L2>0);
+const charSlots=(c,L1,L2)=>{const s=mcSlots(c,L1,L2);return hasWarlock(c,L1,L2)?s:specialistSlots(s,(c.schools||[]).filter(x=>x&&x.n).length)};
 function realmOpts(sel,filter){return REALMS.filter(filter||(()=>true)).map(r=>`<option value="${esc(r.n)}"${r.n===sel?' selected':''}>T${r.tier} · ${esc(r.n)}</option>`).join('')}
 /*__SBGEN__*/
 // ════════════════════════════════════════════════════════════════
