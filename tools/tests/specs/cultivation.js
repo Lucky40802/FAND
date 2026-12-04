@@ -17,10 +17,9 @@ module.exports = [
     await p.click('.cu-box button:has-text("New technique")'); await p.waitForTimeout(150);
     await p.fill('#cub-n', 'Crimson Lotus Strike'); await p.dispatchEvent('#cub-n', 'change');
     await p.click('#cub [data-cp="power"]'); await p.waitForTimeout(80);
-    t.ok(/4 mana/.test(await p.innerText('.cub-sum')) && /2d6 extra fire damage/.test(await p.innerText('.cub-sum')), 'Strike + Flame + 2 Power: 4 mana, 2d6 fire');
-    await p.click('#cub [data-cp="stun"]'); await p.waitForTimeout(80);
-    t.ok(/Tempered Body allows 2 effects/.test(await p.innerText('.cub-err')) && await p.isDisabled('#cub-save'), 'a third effect is too many for Tempered Body');
-    await p.click('#cub [data-cx="stun"]'); await p.waitForTimeout(80);
+    t.ok(/\b4\s*mana/.test(await p.innerText('.cub-spread')) && /2d6 extra fire damage/.test(await p.innerText('.cub-sum')), 'Strike + Flame + 2 Power: 4 mana (in the stat spread), 2d6 fire');
+    // the builder stops at the realm's limit (2026-12-04): a third effect can't be added, and the button says why
+    t.ok(await p.isDisabled('#cub [data-cp="stun"]') && /Tempered Body holds 2 effects/.test(await p.getAttribute('#cub [data-cp="stun"]', 'title')), 'a third effect is too many for Tempered Body');
     await p.click('#cub-save'); await p.waitForTimeout(150);
     t.ok(/Crimson Lotus Strike/.test(await p.innerText('.cu-box')), 'saved on the sheet');
     await p.click('.cu-box button:has-text("Use")'); await p.waitForTimeout(200);
