@@ -555,7 +555,7 @@ function renderCombat(){
       <span class="cb-row2"><button class="btn" onclick="pvOpen()" title="A view to show the players: turn order and how hurt everyone looks, no monster numbers">👁 Player view</button>${liveBtnHTML()}<button class="btn primary" onclick="openTable('init')" title="A full-screen view for the table">🎲 Table screen</button><button class="btn" onclick="cbEndFight()" title="Save how the fight went (rounds, who dropped, damage) next to what the Party check predicted, then clear the tracker">📋 End fight</button></span>
     </div>
     ${cbSummonHTML()}
-    ${typeof cbDuelHTML==='function'?cbDuelHTML():''}
+    ${typeof cbDuelHTML==='function'?cbDuelHTML():''}${typeof cbClashHTML==='function'?cbClashHTML():''}
     ${cbStripHTML()}
     <div class="tablewrap" style="margin-top:14px"><table class="t cbt"><thead><tr><th class="num">Init</th><th>Combatant</th><th class="num">AC</th><th class="num" title="Rolled against an attacker's Accuracy: higher roll wins">Dodge</th><th>HP</th><th>Damage / heal / temp</th><th>Conditions</th><th></th></tr></thead><tbody>
     ${CB.list.length?CB.list.map((x,i)=>{const m=x.mon&&MON_IDX.get(lc(x.mon)),pct=x.max?Math.max(0,Math.min(100,x.hp/x.max*100)):0,down=x.hp<=0;

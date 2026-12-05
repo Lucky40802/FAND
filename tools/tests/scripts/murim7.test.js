@@ -24,7 +24,7 @@ const tr=await p.evaluate(()=>{CB.list=[{id:'e1',name:'Masked Swordsman',init:0,
 ok(tr.btns>=1&&/Masked Swordsman/.test(tr.log),'in the combat tracker an enemy\'s techniques are buttons that roll: '+tr.log);
 // the talisman maker
 await p.goto('file://'+path.resolve(process.argv[2],'sheet.html'));await p.waitForSelector('#sh-who');await p.waitForTimeout(800);
-const tm=await p.evaluate(()=>{HC=HC||[];PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[],talisman:true,schools:[{n:'Talisman',m:1}],spells:{}},f={id:'f',name:'Bo',cls:'Fighter',level:9,gear:[],inv:[]};PARTY.push(w,f);saveParty();SHEET_ID='w';SHEET_TAB='fand';renderSheet();
+const tm=await p.evaluate(()=>{HC=HC||[];PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[['Talisman Paper',5],['Cinnabar Ink',5]],talisman:true,schools:[{n:'Talisman',m:1}],spells:{}},f={id:'f',name:'Bo',cls:'Fighter',level:9,gear:[],inv:[]};PARTY.push(w,f);saveParty();SHEET_ID='w';SHEET_TAB='fand';renderSheet();
   const out={btn:!!document.querySelector('.tal-box button[onclick^="talDesignOpen"]')};talDesignOpen('w');const n=document.getElementById('td-n');n.value='Nine Dragons Fire';n.dispatchEvent(new Event('input'));document.getElementById('td-p').value='blast';document.getElementById('td-p').dispatchEvent(new Event('change'));
   document.getElementById('td-lv').value='3';document.getElementById('td-lv').dispatchEvent(new Event('change'));document.getElementById('td-save').click();const d=(w.talCustom||[])[0];out.d=d&&[d.n,d.lv,d.dmg].join(' | ');
   out.lv9=talDesignMake({n:'x',p:'strike',el:'lightning',lv:9}).dmg;out.seal=talDesignMake({n:'x',p:'seal',lv:1}).lv;

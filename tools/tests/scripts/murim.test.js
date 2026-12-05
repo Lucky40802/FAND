@@ -12,7 +12,7 @@ const r=await p.evaluate(()=>{PARTY.length=0;const org=MATS.find(m=>m.realm==='H
   cultStudy('m','Light Body Art');out.arts=c.cult.arts;out.artCost=cultCostFor(c,cultArtTech('Light Body Art'))<cultCost(cultArtTech('Light Body Art'));
   out.best=cultBest(c);const before=charRound(c,'Abyss',10).v;c.cult.on=false;const without=charRound(c,'Abyss',10).v;c.cult.on=true;out.round=[Math.round(before),Math.round(without)];
   out.aura=cultCheck(c,{name:'x',form:'palm',aspect:'iron',fx:['aura']}).some(e=>/Sword Aura/.test(e));
-  SHEET_ID='m';renderSheet();const box=document.querySelector('.cu-box');out.box=box&&box.textContent;
+  SHEET_ID='m';SHEET_TAB='fand';renderSheet();const box=document.querySelector('.cu-box');out.box=box&&box.textContent;
   document.getElementById('cu-pt-m').value='Calming Pill';document.getElementById('cu-pm-m').value=org;cultRefine('m');out.pills=c.cult.pills.length;
   c.cult.dev=1;const half=cultMax(c);delete c.cult.dev;out.devHalves=half<cultMax(c);c.cult.dev=2;charRest(c,'long');out.devLeft=c.cult.dev;cultPill('m',0);out.calmed=!c.cult.dev;
   c.cult.title='';cultSet('m','title',cultEpithet());out.title=c.cult.title;

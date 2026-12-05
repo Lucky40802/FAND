@@ -18,7 +18,7 @@ ok(rf.shop.length&&rf.shop.every(Boolean),'an alchemist\'s spirit herbs are the 
 // the Talisman school
 const t=await p.evaluate(()=>{const out={};out.n=SP.filter(x=>x.sc==='Talisman').length;out.lv=[...new Set(SP.filter(x=>x.sc==='Talisman').map(x=>x.lv))].sort((a,b)=>a-b).join('');out.cls=SP.filter(x=>x.sc==='Talisman').every(x=>!(x.cls||[]).length);
   out.info=!!SCHOOL_INFO.Talisman&&MAGIC_TOWERS.Talisman[1]==='Human'&&/Murim continent/.test(MAGIC_TOWERS.Talisman[2]);
-  PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[],schools:[{n:'Evocation',m:1}],spells:{0:[],1:[],3:[]}},f={id:'f',name:'Bo',cls:'Fighter',level:9,abil:{},gear:[],inv:[]};PARTY.push(w,f);saveParty();
+  PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[['Talisman Paper',5],['Cinnabar Ink',5]],schools:[{n:'Evocation',m:1}],spells:{0:[],1:[],3:[]}},f={id:'f',name:'Bo',cls:'Fighter',level:9,abil:{},gear:[],inv:[]};PARTY.push(w,f);saveParty();
   out.before=schoolsAllowed(w).set.has('Talisman');w.talisman=true;f.talisman=true;out.after=schoolsAllowed(w).set.has('Talisman');out.fighter=schoolsAllowed(f).set.has('Talisman');delete w.talisman;
   SHEET_ID='w';SHEET_TAB='fand';renderSheet();out.gate=/taught only on the Murim continent/.test((document.querySelector('.tal-box')||{}).textContent||'');
   HC=HC||[];talLearn('w');talOpen('w');out.open=talHasSchool(w);w.spells[3]=['Five Thunders Talisman'];w.spells[1]=['Healing Talisman'];renderSheet();
