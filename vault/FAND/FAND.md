@@ -36,4 +36,4 @@ The visual database app for all of the above (spells, blueprints, subclasses, go
 ## Patch Notes
 See the [[FAND/Development Summary|Development Summary]] for a one-page overview of everything built so far.
 
-Every change to the vault is logged in [[Patch Notes]] and its [[FAND/Patch Notes/Patch Notes.base|database]] (current version 1.24).
+Every change to the vault is logged in [[Patch Notes]] and its [[FAND/Patch Notes/Patch Notes.base|database]] (current version 1.25).

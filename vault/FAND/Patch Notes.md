@@ -1,12 +1,13 @@
 # Patch Notes
 
-Every change to the vault, newest first. **Current version: 1.24**.
+Every change to the vault, newest first. **Current version: 1.25**.
 
 Each version is its own note with the full details, collected in the [[FAND/Patch Notes/Patch Notes.base|Patch Notes database]]. Use its views to filter by area (Materials, Gods, Bestiary, and so on).
 
 ![[FAND/Patch Notes/Patch Notes.base]]
 
 ## All versions
+- [[FAND/Patch Notes/Patch v1.25|v1.25]] (2026-12-04): Schools of magic: no slot cost, specialist bonus
 - [[FAND/Patch Notes/Patch v1.24|v1.24]] (2026-10-04): Development Summary
 - [[FAND/Patch Notes/Patch v1.23|v1.23]] (2026-10-04): Blueprint cleanup, Scavenging refocus, specialty rules, stat variants, support spells, FAND.html Blueprint sync
 - [[FAND/Patch Notes/Patch v1.22|v1.22]] (2026-10-04): Party removed from FAND.html

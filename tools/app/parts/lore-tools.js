@@ -234,8 +234,8 @@ function slotsFor(cls,lv){const T=slotTables(),k=CASTER[cls];if(!T||!k)return nu
 // Schools of magic (campaign owner's rule): a caster starts with ONE school and learns spells only from the schools they hold.
 // Every level gives one school point: progress (+1 mastery in a school you hold) or open a new school (mastery 1). The highest
 // spell level you can take from a school is half its mastery, rounded up (within what your class can cast), so a caster who
-// stays in one school keeps the usual progression. Every school beyond the first costs 1 slot at each spell level (never
-// below 1 at a level you have). Cantrips come from any school you hold.
+// stays in one school keeps the usual progression. Extra schools cost no spell slots (changed
+// 2026-12-04 on the players' feedback); a caster who keeps to one school gets the specialist bonus below. Cantrips come from any school you hold.
 // Choosing a school opens every spell in it, whatever class it lists (campaign rule: a spell's classes are only suggestions).
 // Personal Signature schools belong to one character and are not offered.
 const allSchools=()=>{const n={};SP.forEach(s=>{if(!/^Signature/.test(s.sc))n[s.sc]=(n[s.sc]||0)+1});return Object.entries(n)};
@@ -244,8 +244,13 @@ const schoolMax=(cls,m,slots)=>{const cap=slots?(slots.pact?({'1st':1,'2nd':2,'3
 function mcSlots(c,L1,L2){const list=[[c.cls,L1],[c.cls2,L2]].filter(([k,l])=>k&&l>0&&CASTER[k]);if(!list.length)return null;
   const np=list.filter(([k])=>CASTER[k]!=='pact');if(!np.length)return slotsFor(list[0][0],list[0][1]);if(np.length===1)return slotsFor(np[0][0],np[0][1]);
   const CL=np.reduce((a,[k,l])=>a+(CASTER[k]==='full'?l:CASTER[k]==='arti'?Math.ceil(l/2):Math.floor(l/2)),0);return slotsFor('Wizard',CL)}
-function schoolSlots(slots,nSchools){const pen=Math.max(0,(nSchools||1)-1);if(!slots||!pen)return slots;
-  if(slots.pact)return Object.assign({},slots,{n:Math.max(1,slots.n-pen),pen});return Object.assign({},slots,{slots:slots.slots.map(v=>v?Math.max(1,v-pen):0),pen})}
+// Specialist bonus (campaign owner's rule, 2026-12-04): a caster who holds exactly one school of magic gets 1 more slot at
+// their highest slot level. Warlocks are left out, multiclass ones too: any Warlock levels end it, as does opening a second school. A Sorcerer, who never opens a
+// second school, always has it. Use charSlots for a character's real slots: the sheet, slot tracking and Tower Cards.
+function specialistSlots(slots,nSchools){if(!slots||nSchools!==1||slots.pact)return slots;
+  const top=slots.slots.reduce((a,v,i)=>v?i:a,-1);if(top<0)return slots;const s=slots.slots.slice();s[top]++;return Object.assign({},slots,{slots:s,spec:top+1})}
+const hasWarlock=(c,L1,L2)=>(c.cls==='Warlock'&&L1>0)||(c.cls2==='Warlock'&&L2>0);
+const charSlots=(c,L1,L2)=>{const s=mcSlots(c,L1,L2);return hasWarlock(c,L1,L2)?s:specialistSlots(s,(c.schools||[]).filter(x=>x&&x.n).length)};
 function realmOpts(sel,filter){return REALMS.filter(filter||(()=>true)).map(r=>`<option value="${esc(r.n)}"${r.n===sel?' selected':''}>T${r.tier} · ${esc(r.n)}</option>`).join('')}
 /*__SBGEN__*/
 // ════════════════════════════════════════════════════════════════
@@ -713,7 +718,7 @@ function renderTools(){
         <div class="enc" id="p-out"></div><div class="note">Strain is Pressure minus Attunement: 1 disadvantage on Constitution saves; 2 also 1 level of exhaustion per day; 3 also no benefit from long rests; 4+ 1 level of exhaustion every hour.</div></div>
 
       <div class="tool" id="t-slots"><h3>Spell slots</h3><div class="sub">From the vault's Spell Slots rules: full casters start with 3 first-level slots; half casters get none until level 2; Warlock slots return on a short rest.</div>
-        <div class="form"><label>Class<select id="ss-c">${Object.keys(CASTER).map(c=>`<option>${c}</option>`).join('')}</select></label><label>Level<input type="number" id="ss-l" value="5" min="1" max="100"></label><label>Schools held<input type="number" id="ss-s" value="1" min="1" max="20"></label></div>
+        <div class="form"><label>Class<select id="ss-c">${Object.keys(CASTER).map(c=>`<option>${c}</option>`).join('')}</select></label><label>Level<input type="number" id="ss-l" value="5" min="1" max="100"></label><label><input type="checkbox" id="ss-sp" checked> One school only (specialist)</label></div>
         <div class="out" id="ss-out"></div></div>
 
       ${sbToolHTML()}
@@ -730,8 +735,8 @@ function renderTools(){
   const clampG=g=>Math.min(10,Math.max(1,Math.round(g||1)));
   sbToolBind();
   // dice and spell slots
-  const slotsOut=()=>{const r=schoolSlots(slotsFor(v('ss-c'),n('ss-l')),n('ss-s')||1);$('ss-out').innerHTML=!r?'<div class="note">The vault\'s Spell Slots note isn\'t loaded.</div>':r.pact?`<div class="big">${r.n} × ${esc(r.lvl)}-level</div><div class="note">Pact Magic: always cast at this level; all slots return on a short rest.${r.pen?` −${r.pen} for extra schools.`:''}</div>`:r.slots.every(x=>!x)?'<div class="big">No slots yet</div><div class="note">Half casters gain their first slots at level 2.</div>':`<div class="kv">${r.slots.map((k,i)=>k?`<span>${['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'][i]}</span><span><b>${k}</b> ${'●'.repeat(k)}</span>`:'').join('')}</div>${r.pen?`<div class="note">−${r.pen} slot${r.pen>1?'s':''} at each level for holding ${r.pen+1} schools (never below 1).</div>`:''}`};
-  on(['ss-c','ss-l','ss-s'],slotsOut);
+  const slotsOut=()=>{const r=specialistSlots(slotsFor(v('ss-c'),n('ss-l')),$('ss-sp').checked?1:2);$('ss-out').innerHTML=!r?'<div class="note">The vault\'s Spell Slots note isn\'t loaded.</div>':r.pact?`<div class="big">${r.n} × ${esc(r.lvl)}-level</div><div class="note">Pact Magic: always cast at this level; all slots return on a short rest. Warlocks get no specialist bonus.</div>`:r.slots.every(x=>!x)?'<div class="big">No slots yet</div><div class="note">Half casters gain their first slots at level 2.</div>':`<div class="kv">${r.slots.map((k,i)=>k?`<span>${['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'][i]}</span><span><b>${k}</b> ${'●'.repeat(k)}</span>`:'').join('')}</div>${r.spec?`<div class="note">Includes the specialist's +1 slot at ${ORDN(r.spec)} level for keeping to one school.</div>`:''}`};
+  on(['ss-c','ss-l','ss-sp'],slotsOut);
   // merchant shop
   let shopSeed=(Math.random()*2**31)|0;
   const shop=()=>{const res=rollShop(v('s-realm'),v('s-kind'),+v('s-size'),shopSeed+v('s-realm').length*7+v('s-kind').length);const realm=v('s-realm');
