@@ -186,6 +186,8 @@ module.exports = [
     await p.evaluate(() => { document.getElementById('stand').open = true; }); await p.click('#stand button[aria-label="Raise standing with House Baek"]'); await p.click('#stand button[aria-label="Raise standing with House Baek"]'); await p.waitForTimeout(100);
     t.ok(await p.evaluate(() => standGet('House Baek') === 2 && PARTY.every(c => c.jhStand.s['House Baek'] === 2) && /Honoured/.test(document.getElementById('stand').innerText)), 'the DM raises it, on every character');
     t.ok(await p.evaluate(() => /wave it through/.test(standReact('House Baek'))), 'a patrol knows a friend');
+    await p.evaluate(() => { mapToAll('jhStand', c => { c.jhStand = { t: Date.now(), s: Object.assign({}, c.jhStand.s, { 'Mount Hollow Sect': -2 }) }; }); standDraw(); document.getElementById('stand').open = true; });
+    t.ok(await p.evaluate(() => /Sects[\s\S]*Mount Hollow Sect[\s\S]*Hostile/.test(document.getElementById('stand').innerText)), 'a sect\'s standing from Martial Cultivation shows too');
     await p.evaluate(() => { const it = { title: 'The White Sword', data: { ritems: 'Standing -1: house baek, 2 Potion of healing' } }; window.arQueue = () => {}; store.set('lootpool', {}); questPay(it); });
     t.ok(await p.evaluate(() => standGet('House Baek') === 1 && !lootPool().items.some(x => /Standing/.test(x.n)) && lootPool().items.length === 1), 'a quest\'s reward moves standing, and the rest goes to the pool');
     await p.click('#jh-tour button:has-text("Roll a tournament")'); await p.waitForTimeout(100);
