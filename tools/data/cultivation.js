@@ -20,7 +20,14 @@ module.exports = {
   // qi deviation: a breakthrough failed by 5 or more
   deviation: 'Qi deviation: your mana turns against you. Until it settles your mana pool is halved and you have disadvantage on Constitution saving throws. It settles after one long rest, or two if you failed by 10 or more. A master can settle it at once with a day of guidance, or a Calming Pill does.',
   // cultivation pills, refined from an organ or an essence: [name, what it does]; the bonus grows with the material's realm
-  pills: [['Breakthrough Pill', 'Adds its bonus to a breakthrough save (one pill an attempt).'], ['Calming Pill', 'Settles qi deviation at once.'], ['Restoring Pill', 'Brings back mana equal to its bonus times your realm.']],
+  // talisman supplies (2026-12-05): [name, grade, highest spell level it inscribes (0: paper, needed by every talisman), text]
+  talSupplies: [
+    ['Talisman Paper', 2, 0, 'Yellow paper pressed from mulberry bark and soaked in spirit water. One sheet carries one talisman; every talisman needs a sheet.'],
+    ['Cinnabar Ink', 3, 3, 'Ground cinnabar in pine-soot ink. Enough for one talisman of 1st to 3rd level.'],
+    ['Spirit Cinnabar Ink', 6, 6, 'Cinnabar ground with a 100-year herb and set under the moon. Enough for one talisman of up to 6th level.'],
+    ['Dragon-Blood Cinnabar Ink', 9, 9, 'Cinnabar mixed with the blood of a dragon-kin beast. Enough for one talisman of any level.'],
+  ],
+  pills: [['Breakthrough Pill', 'Adds its bonus to a breakthrough save (one pill an attempt).'], ['Calming Pill', 'Settles qi deviation at once.'], ['Restoring Pill', 'Brings back mana equal to its bonus times your realm.'], ['Marrow Cleansing Pill', 'Purges impurity equal to half its bonus (rounded up).'], ['Vitality Pill', 'Restores hit points equal to five times its bonus.']],
   // the martial ranks of the Murim world, one for each realm
   ranks: ['Third-rate', 'Second-rate', 'First-rate', 'Peak Master', 'Transcendent', 'Divine'],
   // epithet parts for a name the world gives a cultivator
@@ -333,6 +340,38 @@ Mud Dragon of the Delta|18|dragon|A dragon that sleeps in silt and floods the de
   ],
   // ── the technique builder's extra options (2026-12-04, the campaign owner's request: "more options, like the Forge") ──
   // a second aspect (from Core Formation, +1 mana): both riders apply, and some pairs make a combo
+  // a Murim starter adventure (2026-12-05): three acts, rolled for the party (the road in, the herb and its guardian, a
+  // tournament). {sect}, {rival}, {region}, {herb}, {town} are filled in.
+  adventure: {
+    towns: ['Hwaseong', 'Willow Ford', 'Three Bridges', 'Jade Gate', 'Red Lantern Town', 'Pine Wind Market'],
+    hooks: [
+      'A wounded courier of the {sect} presses a sealed letter into the party\'s hands: it must reach the elders at {town} before the {rival} learns what it says.',
+      'The {sect} pays travellers to clear the road to {town}: its disciples keep vanishing on it, and the {rival} swears it knows nothing.',
+      'An old herbalist of {town} hires the party as guards for the trip through {region}. She is carrying something the {rival} wants.'
+    ],
+    herbs: [
+      'In a gorge of {region} grows a {herb}. Every alchemist in {town} knows of it; none who went for it came back.',
+      'The herbalist\'s map marks a {herb} on a ledge in {region}, and a beast\'s den beneath it.',
+      'A dying hunter of {region} trades the place of a {herb} for a promise to bury him at home.'
+    ],
+    twists: [
+      'Disciples of the {rival} are waiting at the herb, and they would rather fight than share.',
+      'The beast is the herb\'s keeper: kill it and the herb withers in three days unless refined at once.',
+      'The {sect}\'s own envoy wants the herb taken to the sect, not sold, and offers contribution for it.'
+    ],
+    finales: [
+      'The {sect} holds a tournament at {town} to show its strength before the {rival}. The champion wins the prize, and a name in the Jianghu.',
+      'The lord of {town} calls a martial tournament to choose a captain of the guard. The {rival} has sent its best.',
+      'At the festival of {town}, a tournament is fought on the bridge. Whoever falls in the river loses.'
+    ]
+  },
+  // clashing techniques (2026-12-05): when both sides use a technique in the same round, an aspect beats another:
+  // [the stronger, the weaker, why]. The stronger technique gains a power die; the weaker one's extra damage is halved.
+  clash: [
+    ['frost', 'flame', 'Cold quenches fire'], ['flame', 'iron', 'Fire melts metal'], ['iron', 'wind', 'Steel splits the wind'],
+    ['wind', 'frost', 'Wind scatters the frost'], ['thunder', 'iron', 'Lightning runs through steel'], ['frost', 'thunder', 'Ice grounds the lightning'],
+    ['radiance', 'blood', 'Light burns away corruption'], ['blood', 'void', 'Life fills the void'], ['void', 'radiance', 'The void swallows light'],
+  ],
   combos: [
     ['flame', 'wind', 'Wildfire', 'The fire spreads: one other creature within 5 feet of the target takes half the extra damage.'],
     ['flame', 'frost', 'Steam Burst', 'A burst of steam: the target makes a Constitution save or is blinded until the start of its next turn.'],

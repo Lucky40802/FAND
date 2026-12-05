@@ -31,7 +31,7 @@ ok(String(tm.list)==='Yun,Mei'&&tm.panel&&tm.standing,'a match goes to the comba
 ok(tm.champ==='Yun'&&tm.face[0]===1&&tm.face[1]===-1&&tm.gone,'the win goes to the bracket, and each fighter\'s face moves (equal ranks: +1 and -1)');
 // the talisman's slot
 await p.goto('file://'+path.resolve(process.argv[2],'sheet.html'));await p.waitForSelector('#sh-who');await p.waitForTimeout(800);
-const ts=await p.evaluate(()=>{HC=HC||[];PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[],talisman:true,schools:[{n:'Talisman',m:1}],spells:{3:['Five Thunders Talisman']}},f={id:'f',name:'Bo',cls:'Fighter',level:9,gear:[],inv:[]};PARTY.push(w,f);saveParty();
+const ts=await p.evaluate(()=>{HC=HC||[];PARTY.length=0;const w={id:'w',name:'Lin',cls:'Wizard',level:9,abil:{int:18},gear:[],inv:[['Talisman Paper',5],['Cinnabar Ink',5]],talisman:true,schools:[{n:'Talisman',m:1}],spells:{3:['Five Thunders Talisman']}},f={id:'f',name:'Bo',cls:'Fighter',level:9,gear:[],inv:[]};PARTY.push(w,f);saveParty();
   SHEET_ID='w';SHEET_TAB='fand';renderSheet();document.getElementById('tal-pick-w').value='Five Thunders Talisman';talInscribe('w');talGive('w',0,'f');charRest(w,'long');const held=JSON.stringify(w.slotUsed);talTear('f',0);charRest(w,'long');return {held,after:JSON.stringify(w.slotUsed)}});
 ok(/"3":\{"0":true\}/.test(ts.held)&&ts.after==='{}','a slot spent on a talisman stays spent through a long rest while the Fighter carries it, and comes back once it is torn');
 // the Guide

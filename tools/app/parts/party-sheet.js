@@ -144,6 +144,10 @@ const mod=v=>Math.floor(((+v||10)-10)/2),sgn=n=>(n>=0?'+':'')+n;
 // Proficiency: the usual +2 to +6 through level 20, then +1 more with each class change (a website proposal).
 const profBonus=L=>(L=+L||1)<=20?2+Math.floor((L-1)/4):6+(stageOf(L)-1);
 let SHEET_ID=null,SHEET_TAB='core';
+const SH_PGS=['core','details','spells','gear','fand'];
+// the sheet's other pages, drawn when they are needed: to print, or by code that reads them
+function sheetFillAll(){if(TAB==='sheet'&&renderSheet._fill)renderSheet._fill()}
+window.addEventListener('beforeprint',sheetFillAll);
 // Print blank sheet: the sheet drawn for an empty character that is never saved, every field cleared, for the table
 let SHEET_BLANK=false;
 function sheetChar(){if(SHEET_BLANK)return sheetChar.blank||(sheetChar.blank={id:'blank',name:'',level:1,gear:[],inv:[],abil:{}});let c=PARTY.find(x=>x.id===SHEET_ID)||PARTY[0];if(!c){c={id:uid(),name:'',level:1,gear:[],inv:[]};PARTY.push(c);saveParty()}SHEET_ID=c.id;return c}
@@ -1009,25 +1013,27 @@ function renderSheet(){
       <div class="note" style="margin:6px 0 0"><a href="${pageUrl('magic')}" data-go="magic">Open the Magic Towers</a> to buy spells or take a tower's card.</div></div>`:''}
     <div class="sh-spells">${[0,1,2,3,4,5,6,7,8,9].map(spellLv).join('')}</div>
     <div class="note">Spells from a deeper realm than this character's stage are marked; slots come from the vault's Spell Slots rules${slots&&slots.extra?`, with +${slots.extra} from class changes`:''}${slots&&slots.spec?`, with +1 slot at ${ORDN(slots.spec)} level for keeping to one school`:''}.</div>`;
+  // only the page on screen is drawn (on a phone the other four took about a second each time the sheet redrew);
+  // printing fills in the rest first (sheetFillAll)
+  const PGH={core,details,spells,gear:gearPg,fand};
   $('content').innerHTML=`<div class="page sheet">
     <div class="sec-h pg-h" style="margin-top:4px"><h3 style="font-size:1.5rem">Character sheet</h3><p>The classic 5e sheet, adjusted for FAND: fill it in like paper, and bonuses, AC, slots, and attacks are worked out with FAND's rules. FAND's own boxes are on the FAND page.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px" class="sh-noprint"><select class="sel" id="sh-who" aria-label="Character">${(()=>{const o=x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name||'Unnamed')}${x.cls?' · '+esc(x.cls)+' '+(x.level||1):''}</option>`,L=campList();if(!L.length)return PARTY.map(o).join('');const g=(t,l)=>l.length?`<optgroup label="${esc(t)}">${l.map(o).join('')}</optgroup>`:'';return L.map(k=>g(k.name,PARTY.filter(x=>x.camp===k.id))).join('')+g('Not shared',PARTY.filter(x=>!x.camp||!L.some(k=>k.id===x.camp)))})()}</select><button class="btn primary" type="button" onclick="charWizard()" title="A step-by-step guide that fills in the whole sheet for you">✨ Build a character for me</button><button class="btn" id="sh-new">+ Blank character</button>
       <span class="chips sh-tabbar" style="margin-left:auto">${[['core','Page 1'],['details','Page 2: Details'],['spells','Page 3: Spells'],['gear','Equipment & Materials'],['fand','FAND']].map(([k,l])=>`<button class="chip${SHEET_TAB===k?' on':''}" data-shtab="${k}" style="${SHEET_TAB===k?'border-color:var(--gold);background:var(--goldbg)':''}">${l}</button>`).join('')}<button class="chip" id="sh-qnote" title="Jot down a name, a clue or a promise without leaving the sheet">📝 Quick note</button><details class="more-menu"><summary class="btn" aria-label="More: share, print, delete">⋯ More</summary><div class="more-pop" role="menu"><button class="btn" id="sh-share" type="button" title="Send this character to another phone or computer: a link or a QR code that carries the whole sheet">📱 Share this character</button><button class="btn" id="sh-print" type="button">🖨 Print all pages</button><button class="btn" type="button" onclick="sheetPDF()" title="A clean one-page summary: stats, gear and its powers, curses, inventory and coin. Choose Save as PDF when it prints">📄 Export as PDF</button><button class="btn" id="sh-blank" type="button" title="An empty FAND character sheet to fill in by hand">🖨 Print a blank sheet</button><a class="btn" href="${pageUrl('hidden')}" title="The hidden classes: unlocked through quests and the Towers">🗝 Hidden classes</a><button class="btn" type="button" onclick="sheetDelete()" title="Delete this character" style="color:var(--red)">🗑 Delete this character</button></div></details></span></div>
     ${shPlayCard(c,s,pb,M,speedPen)}${!PARTY.some(x=>x.cls)?`<div class="cw-next sh-noprint"><b>New to this?</b> Press <b>✨ Build a character for me</b>: answer five simple questions (no rulebook needed) and the whole sheet is filled in for you.</div>`:''}${campCharHTML(c)}${cwNextHTML(c)}
     ${head}
-    <div class="sh-page" data-pg="core" ${SHEET_TAB!=='core'?'hidden':''}>${core}</div>
-    <div class="sh-page" data-pg="details" ${SHEET_TAB!=='details'?'hidden':''}>${details}</div>
-    <div class="sh-page" data-pg="spells" ${SHEET_TAB!=='spells'?'hidden':''}>${spells}</div>
-    <div class="sh-page" data-pg="gear" ${SHEET_TAB!=='gear'?'hidden':''}>${gearPg}</div>
-    <div class="sh-page" data-pg="fand" ${SHEET_TAB!=='fand'?'hidden':''}>${fand}</div></div>`;
+    ${SH_PGS.map(k=>`<div class="sh-page" data-pg="${k}" ${SHEET_TAB!==k?'hidden':''}>${SHEET_TAB===k?PGH[k]:''}</div>`).join('')}</div>`;
   const C=$('content');
   // every box gets a name screen readers can say: from its placeholder, the label under it, or its field
   const SH_NAME={cls:'Class',level:'Level',insp:'Inspiration',hpMax:'Hit point maximum',hp:'Current hit points',tempHp:'Temporary hit points',traits:'Personality traits',ideals:'Ideals',bonds:'Bonds',flaws:'Flaws'};
-  C.querySelectorAll('[data-s]').forEach(el=>{if(el.getAttribute('aria-label')||(el.placeholder||'').trim()||(el.title||'').trim())return;const k=el.dataset.s,d=/^ds\.([sf])(\d)$/.exec(k);
+  const bind=R=>{
+  R.querySelectorAll('[data-s]').forEach(el=>{if(el.getAttribute('aria-label')||(el.placeholder||'').trim()||(el.title||'').trim())return;const k=el.dataset.s,d=/^ds\.([sf])(\d)$/.exec(k);
     const lab=SH_NAME[k]||(d?`Death save ${d[1]==='s'?'success':'failure'} ${+d[2]+1}`:k.split('.').pop().replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase()));el.setAttribute('aria-label',lab)});
-  C.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('change',()=>{const v=el.dataset.chk?el.checked:el.type==='number'?(el.value===''?'':+el.value):el.value;setP(c,el.dataset.s,v);if(el.dataset.s==='hpMax'&&(c.hp===''||c.hp==null)&&+v>0)c.hp=+v;if(el.dataset.s==='cls'){c.savesSet=false;c.sub=''}if(el.dataset.s==='prof'||el.dataset.s==='prof2'){if(el.dataset.s==='prof2'&&c.prof2&&!c.prof2Lv)c.prof2Lv=1;if(c.prof&&c.prof===c.prof2)c.prof2='';if(!c.prof&&c.prof2){c.prof=c.prof2;c.profLv=c.prof2Lv;c.prof2='';c.prof2Lv=''}specsKeep(c)}saveParty();sheetRedraw()}));
+  R.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('change',()=>{const v=el.dataset.chk?el.checked:el.type==='number'?(el.value===''?'':+el.value):el.value;setP(c,el.dataset.s,v);if(el.dataset.s==='hpMax'&&(c.hp===''||c.hp==null)&&+v>0)c.hp=+v;if(el.dataset.s==='cls'){c.savesSet=false;c.sub=''}if(el.dataset.s==='prof'||el.dataset.s==='prof2'){if(el.dataset.s==='prof2'&&c.prof2&&!c.prof2Lv)c.prof2Lv=1;if(c.prof&&c.prof===c.prof2)c.prof2='';if(!c.prof&&c.prof2){c.prof=c.prof2;c.profLv=c.prof2Lv;c.prof2='';c.prof2Lv=''}specsKeep(c)}saveParty();sheetRedraw()}));
   // passive Perception follows the Perception box as you type (the rest of the sheet redraws when you leave the box)
-  {const pin=C.querySelector('input[data-s="skillB.perception"]');if(pin)pin.addEventListener('input',()=>{const v=10+(+pin.value||0)+(s.gb.perception||0);C.querySelectorAll('.sh-pp').forEach(x=>{x.textContent=v})})}
+  {const pin=R.querySelector('input[data-s="skillB.perception"]');if(pin)pin.addEventListener('input',()=>{const v=10+(+pin.value||0)+(s.gb.perception||0);C.querySelectorAll('.sh-pp').forEach(x=>{x.textContent=v})})}
+  };bind(C);
+  renderSheet._fill=()=>{C.querySelectorAll('.sh-page').forEach(x=>{if(!x.childElementCount&&PGH[x.dataset.pg]){x.innerHTML=PGH[x.dataset.pg];bind(x)}})};
   C.querySelectorAll('[data-shtab]').forEach(b=>b.onclick=()=>{SHEET_TAB=b.dataset.shtab;renderSheet()});
   $('sh-who').onchange=e=>{SHEET_ID=e.target.value;renderSheet()};
   $('sh-new').onclick=()=>{const n={id:uid(),name:'',level:1,gear:[],inv:[],abil:{str:10,dex:10,con:10,int:10,wis:10,cha:10}};PARTY.push(n);saveParty();SHEET_ID=n.id;renderSheet()};
@@ -1035,7 +1041,7 @@ function renderSheet(){
   if($('ac-log')){$('ac-log').onclick=()=>{const d=$('ac-deed').value.trim();if(!d)return;c.log=(c.log||[]).concat({d:new Date().toISOString().slice(0,10),deed:d});saveParty();renderSheet()};$('ac-lvl').onclick=()=>{const d=$('ac-deed').value.trim();if(!d)return;levelUp(c,d);renderSheet()}}
   $('sh-share').onclick=shareChar;{const q=$('sh-qnote');if(q)q.onclick=()=>quickNote(c)}
   $('sh-blank').onclick=()=>{SHEET_BLANK=true;sheetChar.blank=null;renderSheet();const C2=$('content');C2.querySelector('.sheet').classList.add('blank');
-    C2.querySelectorAll('.sh-page').forEach(x=>x.hidden=false);
+    sheetFillAll();C2.querySelectorAll('.sh-page').forEach(x=>x.hidden=false);
     {const fp=C2.querySelector('.sh-page[data-pg="fand"]');if(fp)fp.innerHTML=blankFandHTML()}
     C2.querySelectorAll('input:not([type=checkbox]),textarea').forEach(x=>{x.value='';x.placeholder=''});C2.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);
     C2.querySelectorAll('select').forEach(x=>{const o=document.createElement('option');o.value='';o.textContent='';x.prepend(o);x.value=''});
@@ -1046,7 +1052,7 @@ function renderSheet(){
     C2.querySelectorAll('.sh-spells .sh-box .sh-row>span').forEach(x=>{if(/Slots/.test(x.textContent))x.textContent='Slots ____ · used ____ · write each spell\'s realm beside it'});
     const sp=C2.querySelector('.sh-spells');if(sp&&!C2.querySelector('.blank-realm')){const d=document.createElement('div');d.className='blank-realm';d.style.cssText='margin:0 0 10px;font-weight:600';d.textContent='Casting in (realm): ______________________   Magic works only in the realm where each spell was learnt.';sp.before(d)}
     window.print();setTimeout(()=>{SHEET_BLANK=false;renderSheet()},400)};
-  $('sh-print').onclick=()=>{C.querySelectorAll('.sh-page').forEach(x=>x.hidden=false);window.print();setTimeout(renderSheet,300)};
+  $('sh-print').onclick=()=>{sheetFillAll();C.querySelectorAll('.sh-page').forEach(x=>x.hidden=false);window.print();setTimeout(renderSheet,300)};
 }
 // Levelling by accomplishment (campaign rule): characters level up when they do something big, at the DM's pace; no XP.
 const DEEDS=['Conquered a Tower boss floor','Completed a task for their god','Rose a rank in a god contract','Passed a class change trial','Slew a named monster or a boss','Unlocked a hidden class','Crafted a Rare or better item','Survived a week in a deeper realm','Claimed or broke a contract at great cost','Saved a settlement or a temple','Found a progenitor\'s remains','Ended a feud between gods\' contractors'];

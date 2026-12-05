@@ -395,13 +395,15 @@ const rcol=n=>(REALM[n]||{}).color||'var(--muted)';
 // ── names for screen readers: any field without a label gets one from its placeholder (or its setting's name), and any
 // button that shows only a symbol gets a word; runs on whatever is drawn, so every page and window is covered ──
 const A11Y_SYM={'−':'Decrease','-':'Decrease','+':'Increase','×':'Remove','✕':'Remove','✖':'Remove','↩':'Undo','⋯':'More','…':'More','‹':'Previous','›':'Next','←':'Back','→':'Forward','▲':'Up','▼':'Down','★':'Pin','☆':'Pin'};
-function a11yName(root){(root||document).querySelectorAll('input:not([type=hidden]):not([aria-label]):not([aria-labelledby]),select:not([aria-label]):not([aria-labelledby]),textarea:not([aria-label]):not([aria-labelledby])').forEach(e=>{if(e.labels&&e.labels.length&&[...e.labels].some(l=>l.textContent.trim()))return;if(e.title&&e.title.trim())return;
+// (only the parts of the page that were just added: a whole-page pass after every change cost a phone about a second on the sheet)
+const A11Y_Q=(R,q)=>R.nodeType===1&&R.matches(q)?[R,...R.querySelectorAll(q)]:[...R.querySelectorAll(q)];
+function a11yName(root){A11Y_Q(root||document.body,'input:not([type=hidden]):not([aria-label]):not([aria-labelledby]),select:not([aria-label]):not([aria-labelledby]),textarea:not([aria-label]):not([aria-labelledby])').forEach(e=>{if(e.labels&&e.labels.length&&[...e.labels].some(l=>l.textContent.trim()))return;if(e.title&&e.title.trim())return;
     const ph=(e.getAttribute('placeholder')||'').trim(),key=e.dataset.s||e.dataset.f||e.dataset.mc||e.id||'',opt=e.tagName==='SELECT'&&e.options[0]&&!e.options[0].value?e.options[0].textContent.trim():'';
     const name=ph||opt||key.replace(/^.*[.:]/,'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').trim();if(name)e.setAttribute('aria-label',name.slice(0,80))});
-  (root||document).querySelectorAll('button:not([aria-label])').forEach(b=>{const t=(b.textContent||'').trim();if(/[A-Za-z]{2}/.test(t)||(b.title&&b.title.trim()))return;
+  A11Y_Q(root||document.body,'button:not([aria-label])').forEach(b=>{const t=(b.textContent||'').trim();if(/[A-Za-z]{2}/.test(t)||(b.title&&b.title.trim()))return;
     // number buttons say what they do: hit points, and the sheet's rolls
     if(b.dataset.hpd){const n=+b.dataset.hpd;b.setAttribute('aria-label',n<0?`Take ${-n} damage`:`Heal ${n}`);return}
     if(b.dataset.what){b.setAttribute('aria-label',`${b.dataset.what}: roll ${t.replace('−','-')}`);return}
     const sn=/^([−+-])\s?(\d+)$/.exec(t);if(sn){b.setAttribute('aria-label',(sn[1]==='+'?'Add ':'Subtract ')+sn[2]);return}
     const w=A11Y_SYM[t];if(w)b.setAttribute('aria-label',w)})}
-{let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;a11yName(document.body)})}).observe(document.documentElement,{childList:true,subtree:true})}
+{let pend=0;const Q=new Set();new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)Q.add(n)}));if(pend||!Q.size)return;pend=requestAnimationFrame(()=>{pend=0;const S=new Set(Q);Q.clear();S.forEach(n=>{if(!n.isConnected)return;for(let p=n.parentNode;p;p=p.parentNode)if(S.has(p))return;a11yName(n)})})}).observe(document.documentElement,{childList:true,subtree:true});if(document.body)a11yName(document.body)}
