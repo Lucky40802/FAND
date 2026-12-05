@@ -79,19 +79,26 @@ const MAP_MK={
 const MAP_PL={'Capital':'Capitals','Town':'Towns and cities','Village':'Villages','Port city':'Port cities','Major mine':'Major mines','Dungeon':'Dungeons and towers','Sect seat':'Sect seats','Clan seat':'Clan seats','Heart':'The heart of the island'};
 const mapMk=g=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${(MAP_MK[g]||MAP_MK.Town)[1]}</svg>`;
 const DF_EL={Fire:'#d2502a',Earth:'#8a6a2a',Water:'#2f78c0',Wind:'#4aa596'};
+// trade routes on a drawn map: a minimum spanning tree over the places in M.trade's kinds (minus M.tradeSkip), each edge a gentle curve
+// (the viewBox is 100 wide and 74.8 high, the picture's own shape, so the percentages line up with the pins)
+function mapTradeSVG(M){if(!M.trade)return '';const skip=M.tradeSkip||[],P=M.places.filter(p=>M.trade.includes(p[0])&&!skip.includes(p[1]));if(P.length<2)return '';
+  const d=(a,b)=>Math.hypot(a[3]-b[3],(a[4]-b[4])*0.748);const inT=[P[0]],left=P.slice(1),edges=[];
+  while(left.length){let best=Infinity,bi=null,bj=-1;inT.forEach(t=>left.forEach((l,j)=>{const x=d(t,l);if(x<best){best=x;bi=t;bj=j}}));const l=left.splice(bj,1)[0];edges.push([bi,l]);inT.push(l)}
+  return `<svg class="trade-routes" viewBox="0 0 100 74.8" preserveAspectRatio="none" aria-hidden="true">${edges.map(([a,b])=>{const dx=b[3]-a[3],dy=(b[4]-a[4])*0.748,L=Math.hypot(dx,dy)||1,k=L*0.12,mx=(a[3]+b[3])/2,my=(a[4]+b[4])*0.374;
+    return `<path d="M${a[3]} ${a[4]*0.748} Q${(mx-dy/L*k).toFixed(2)} ${(my+dx/L*k).toFixed(2)} ${b[3]} ${b[4]*0.748}"/>`}).join('')}</svg>`}
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a> · <button type="button" class="map-fsb" data-mapfs="${id}">Full screen, with zoom</button></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">${mapTradeSVG(M)}
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}<div class="map-ov" data-ov="${id}">${typeof mapOvHTML==='function'?mapOvHTML(id):''}</div></div>
     ${typeof mapToolsHTML==='function'?mapToolsHTML(id):''}
-    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}</div>
+    <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}${M.trade?'<span class="chip" style="cursor:default"><svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><path d="M1 6 Q14 0 27 6" fill="none" stroke="#5a3b1c" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/></svg> Trade route</span>':''}</div>
     ${extra||''}
     <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
       ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
     </div></section>`}
 function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
-  return mapSecHTML('map-jianghu',M,'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
+  return mapSecHTML('map-jianghu',Object.assign({},M,{trade:['Capital','Town','Village','Port city']}),'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
     `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n),key=lc(n.replace(/^The /,'')),bs=MONSTERS.filter(m=>m.jh&&!m.master&&lc(m.hab||'').includes(key));return `<li data-rgi="${esc(n)}"><b>${esc(n)}</b>${bs.length?` <small>Beasts: ${bs.map(m=>refChip(m,esc(m.n))).join(' ')}</small>`:''}${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
 // ── Dragonfall Island (tools/data/dragonfall.js): the island of the four true-blooded dragon clans, where dragonborn begin ──
 const DFD=()=>typeof DRAGONFALL!=='undefined'?DRAGONFALL:null;
@@ -264,7 +271,7 @@ function mapFullClose(){if(!MAPFS)return;const {ov,S}=MAPFS;window.removeEventLi
 // ── the party on the map, the journey's trail, and places only the DM knows. Shared state lives on the characters (the
 // campaign shares characters, not settings): the party's place (c.mapAt), the last journey (c.mapTrail) and the places
 // the DM has revealed (c.mapSeen) are copied onto every character. The DM's unrevealed places stay on the DM's device.
-const mapDM=()=>role()!=='player';
+const mapDM=()=>role()!=='player'&&dmUnlocked();
 const mapNewest=k=>PARTY.map(c=>c&&c[k]).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
 function mapSeenAll(){const o=new Map();PARTY.forEach(c=>(c&&c.mapSeen||[]).forEach(p=>o.set(p.id,p)));return [...o.values()]}
 function mapToAll(k,v){PARTY.forEach(c=>{if(!c)return;if(typeof v==='function')v(c);else if(v==null)delete c[k];else c[k]=v});saveParty()}
