@@ -88,15 +88,25 @@ function mapTradeSVG(M){if(!M.trade)return '';const skip=M.tradeSkip||[],P=M.pla
     return `<path d="M${a[3]} ${a[4]*0.748} Q${(mx-dy/L*k).toFixed(2)} ${(my+dx/L*k).toFixed(2)} ${b[3]} ${b[4]*0.748}"/>`}).join('')}</svg>`}
 function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const groups=Object.keys(MAP_MK).filter(g=>M.places.some(p=>p[0]===g));
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a> · <button type="button" class="map-fsb" data-mapfs="${id}">Full screen, with zoom</button></p></div>
-    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode)">${mapTradeSVG(M)}
+    <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode);mapFogPins()">${mapTradeSVG(M)}
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
       ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}<div class="map-ov" data-ov="${id}">${typeof mapOvHTML==='function'?mapOvHTML(id):''}</div></div>
     ${typeof mapToolsHTML==='function'?mapToolsHTML(id):''}
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}${M.trade?'<span class="chip" style="cursor:default"><svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><path d="M1 6 Q14 0 27 6" fill="none" stroke="#5a3b1c" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/></svg> Trade route</span>':''}</div>
-    ${extra||''}
-    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
+    ${M.close?'':mapCloseHTML(id,M)}${extra||''}
+    ${M.close?'':`<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px">${regions||''}
       ${groups.map(g=>{const L=M.places.filter(p=>p[0]===g);return `<div class="panel"><b>${esc(L.length>1?MAP_PL[g]:MAP_MK[g][0])}</b> <small style="color:var(--muted)">${L.length}</small><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${L.map(([,n,note])=>`<li><a href="#" data-pinfind="${esc(n)}">${esc(n)}</a>${note?` <small style="color:var(--muted)">${esc(note)}</small>`:''}</li>`).join('')}</ul></div>`}).join('')}
-    </div></section>`}
+    </div>`}</section>`}
+// ── close-ups: a part of a map drawn larger (a crop of the same sheet, tools/data/maps/close-*.jpg), with the places
+// inside it moved to the crop's own percentages. Its own id, so the DM can keep hidden places and fog on it as well.
+const MAP_CLOSE={'map-human':[['map-close-pangea','img/maps/close-pangea.jpg',[30,32,56,74],'Close-up: the heart of Pangea']],
+  'map-jianghu':[['map-close-plains','img/maps/close-plains.jpg',[40,20,80,50],'Close-up: the Central Plains around Hwaseong']],
+  'map-dragonfall':[['map-close-heart','img/maps/close-heart.jpg',[30,25,70,70],'Close-up: the Fallen Heart']]};
+function mapCloseM(M,img,box,title){const [x0,y0,x1,y1]=box,inb=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1,mx=x=>+((x-x0)/(x1-x0)*100).toFixed(2),my=y=>+((y-y0)/(y1-y0)*100).toFixed(2);
+  return {close:1,img,title,places:M.places.filter(p=>inb(p[3],p[4])).map(p=>[p[0],p[1],p[2],mx(p[3]),my(p[4])]),
+    regions:(M.regions||[]).filter(r=>inb(r[1],r[2])).map(r=>[r[0],mx(r[1]),my(r[2])]),labels:(M.labels||[]).filter(l=>inb(l[1],l[2])).map(l=>[l[0],mx(l[1]),my(l[2]),l[3]])}}
+function mapCloseHTML(id,M){const L=MAP_CLOSE[id];if(!L)return '';
+  return L.map(([cid,img,box,title])=>{const C=mapCloseM(M,img,box,title);return `<details class="fold map-close" data-close="${cid}"><summary><b>${esc(title)}</b> <small style="color:var(--muted)">${C.places.length} places, drawn larger</small></summary>${mapSecHTML(cid,C,'Part of the map above, drawn larger','','')}</details>`}).join('')}
 function jhMapHTML(){const J=JHD(),M=J&&J.map;if(!M)return '';const R=(typeof CU==='function'&&CU()&&CU().regions)||[],reg=n=>R.find(r=>r[0]===n);
   return mapSecHTML('map-jianghu',Object.assign({},M,{trade:['Capital','Town','Village','Port city']}),'The murim continent, east of Pangea: two continents drawn from the campaign owner\'s coastlines, in the style of the owner\'s map (brown for mountains, greens for forest by density, pencil roads)',
     `<div class="panel"><b>Regions</b> <small style="color:var(--muted)">${M.regions.length}</small><ul class="jh-regs">${M.regions.map(([n])=>{const r=reg(n),key=lc(n.replace(/^The /,'')),bs=MONSTERS.filter(m=>m.jh&&!m.master&&lc(m.hab||'').includes(key));return `<li data-rgi="${esc(n)}"><b>${esc(n)}</b>${bs.length?` <small>Beasts: ${bs.map(m=>refChip(m,esc(m.n))).join(' ')}</small>`:''}${r?` <small>${esc(r[1])} Held by: ${esc(r[2])}.</small><br><small style="color:var(--muted)">Rumour: ${esc(r[3])}</small>`:''}</li>`}).join('')}</ul></div>`)}
@@ -131,14 +141,33 @@ function trvHTML(){const P=trvPlaces();if(!P.length)return '';const opt=sel=>`<o
     <div class="trv-f"><label>From<select class="sel" id="trv-a" onchange="TRV.a=this.value;trvDraw()">${opt(TRV.a)}</select></label><label>To<select class="sel" id="trv-b" onchange="TRV.b=this.value;trvDraw()">${opt(TRV.b)}</select></label></div>
     ${R?`<div class="trv-r"><div><b>${fmt(R.miles)} miles</b> as the crow flies${R.sea?`, across the sea from ${esc(TRV_LAND[R.la])} to ${esc(TRV_LAND[R.lb])}`:`, about ${fmt(R.road)} by road`}.</div>
       ${R.sea?`<div>By sailing ship: <b>${R.ship} day${R.ship>1?'s':''}</b> (72 miles a day), plus the roads to the ports.</div>`:`<div>On foot: <b>${R.foot.normal} days</b> at a normal pace (${R.foot.slow} slow, stealthy; ${R.foot.fast} fast, −5 passive Perception) · on horseback: <b>${R.horse}</b> · by wagon: <b>${R.wagon}</b>${R.ship<R.foot.normal?` · by ship along the coast: <b>${R.ship}</b>`:''}</div>`}
+      <div class="note" style="margin:0">It is <b>${esc(calSeason()[0].toLowerCase())}</b> on the calendar (${esc(calSeason()[3])}): the season changes the days and the weather.</div>
       <div><button class="btn" type="button" onclick="trvRoll()">🎲 Roll the journey</button></div><div id="trv-log" class="trv-log" aria-live="polite"></div></div>`:''}</div>`}
 function trvDraw(){const el=$('trv');if(el)el.outerHTML=trvHTML()}
-function trvRoll(){const R=trvCalc(),el=$('trv-log');if(!R||!el)return;const days=R.sea?R.ship:R.foot.normal,pool=l=>MONSTERS.filter(m=>l==='jianghu'?m.jh&&!m.master:l==='dragonfall'?m.df&&+m.lvl<60:m.realm==='Human'&&!m.jh&&!m.df&&!m.myth);
+// ── seasons and weather on the road. The calendar's year is 360 days: spring from day 1, summer 91, autumn 181,
+// winter 271. The season slows land travel (mud, snow) and the sea (winter storms), and each day of a journey has a
+// 1 in 6 chance of weather worth telling, some of which cost time.
+const SEASONS=[['Spring',1.1,1,'thaw and mud'],['Summer',1,1,'long dry days'],['Autumn',1.05,1.1,'rain and early dark'],['Winter',1.5,1.25,'snow, ice and storms']];
+const calSeason=(d=(typeof calDay==='function'?calDay():1))=>SEASONS[Math.floor(((Math.max(1,d)-1)%360)/90)];
+const TRV_WX={Spring:[['A downpour turns the road to soup',.5],['Fog until noon; the party keeps to the road',0],['A river in flood: the ford is gone, and the way round costs a day',1],['A clear, warm day; spirits are high',0]],
+  Summer:[['A heatwave: each traveller makes a DC 10 Constitution save or gains a level of exhaustion without extra water',0],['A thunderstorm in the afternoon; the party shelters',.5],['Dust on the wind and dry wells',0],['A cool, starry night',0]],
+  Autumn:[['Cold rain all day',.5],['A gale strips the trees and blocks the road with a fallen trunk',.5],['Harvest on every farm: food is cheap and the inns are full',0],['Mist in the valleys at dawn',0]],
+  Winter:[['A blizzard: the party digs in and loses a day',1],['Ice on the road; mounts go slowly',.5],['Bitter cold: DC 10 Constitution saves without cold-weather gear',0],['Bright, still frost; the snow carries sound for miles',0]]};
+const TRV_WXL={jianghu:{Spring:'Plum blossom along the Central Plains; the sects hold their spring gatherings',Summer:'The monsoon rains over the southern rivers',Autumn:'The great river runs low; ferries are cheap',Winter:'Snow closes the high passes to all but masters of lightness skill'},
+  dragonfall:{Spring:'Steam from the Fallen Heart hangs over the island like a cloud',Summer:'The fire quarter\'s vents smoke; the air tastes of sulphur',Autumn:'Dragons fly high on the autumn winds; their shadows cross the road',Winter:'The water quarter\'s coast freezes, and the clans trade across the ice'},
+  sea:{Spring:'Good winds; the ship makes half a day',Summer:'Becalmed for a day',Autumn:'Heavy seas; everyone aboard is sick',Winter:'A storm at sea: the ship runs before it and loses a day'}};
+function trvRoll(){const R=trvCalc(),el=$('trv-log');if(!R||!el)return;const S=calSeason(),days=Math.max(1,Math.round((R.sea?R.ship*S[2]:R.foot.normal*S[1]))),pool=l=>MONSTERS.filter(m=>l==='jianghu'?m.jh&&!m.master:l==='dragonfall'?m.df&&+m.lvl<60:m.realm==='Human'&&!m.jh&&!m.df&&!m.myth);
   const rnd=Math.random,hits=[];for(let d=1;d<=Math.min(days,60);d++){if(1+Math.floor(rnd()*20)>=18){const land=d<=days/2?R.la:R.lb,atSea=R.sea&&d>days/3&&d<days*2/3;
     if(land==='jianghu'&&!atSea&&rnd()<.5){const ev=jhTravelEvent(rnd);if(ev){hits.push([d,null,ev]);continue}}
     const L=pool(land);const m=L[Math.floor(rnd()*L.length)];if(m)hits.push([d,m,'',atSea])}}
-  TRV.last={a:R.a[1],b:R.b[1],days,hits:hits.map(([d,m,ev,sea])=>`Day ${d}: ${m?m.n+(sea?' (at sea)':''):ev.replace(/<[^>]+>/g,'')}`)};
-  el.innerHTML=(hits.length?`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road: ${hits.length} encounter${hits.length>1?'s':''}.</div><ul>${hits.map(([d,m,ev,sea])=>`<li>Day ${d}: ${m?refChip(m,esc(m.n))+(sea?' (at sea)':''):ev}</li>`).join('')}</ul>`:`<div class="note" style="margin:4px 0">${days} day${days>1?'s':''} on the road, and not one encounter.</div>`)
+  const wx=[];let lost=0;for(let d=1;d<=Math.min(days,60);d++)if(rnd()<1/6){const land=d<=days/2?R.la:R.lb,atSea=R.sea&&d>days/3&&d<days*2/3,W=TRV_WXL[atSea?'sea':land];
+    if(W&&rnd()<.35){const t=W[S[0]];const cost=atSea?(S[0]==='Winter'?1:S[0]==='Summer'?1:S[0]==='Spring'?-.5:0):0;lost+=cost;wx.push([d,t,cost])}else{const w=TRV_WX[S[0]][Math.floor(rnd()*4)];lost+=w[1];wx.push([d,w[0],w[1]])}}
+  const all=Math.max(1,Math.round(days+lost));
+  TRV.last={a:R.a[1],b:R.b[1],days:all,season:S[0],wx:wx.map(([d,t])=>`Day ${d}: ${t}`),hits:hits.map(([d,m,ev,sea])=>`Day ${d}: ${m?m.n+(sea?' (at sea)':''):ev.replace(/<[^>]+>/g,'')}`)};
+  const lostTxt=lost>0?` The weather cost ${lost} day${lost>1?'s':''}.`:lost<0?' Good winds saved half a day.':'';
+  el.innerHTML=`<div class="note trv-wx" style="margin:4px 0"><b>${esc(S[0])}</b> (${esc(S[3])})${S[1]>1&&!R.sea?`: land travel takes ${Math.round((S[1]-1)*100)}% longer`:S[2]>1&&R.sea?`: sailing takes ${Math.round((S[2]-1)*100)}% longer`:''}.${lostTxt} ${all} day${all>1?'s':''} in all.</div>`
+    +(hits.length?`<div class="note" style="margin:4px 0">${hits.length} encounter${hits.length>1?'s':''}.</div><ul>${hits.map(([d,m,ev,sea])=>`<li>Day ${d}: ${m?refChip(m,esc(m.n))+(sea?' (at sea)':''):ev}</li>`).join('')}</ul>`:`<div class="note" style="margin:4px 0">Not one encounter.</div>`)
+    +(wx.length?`<div class="sh-lab" style="text-align:left">Weather</div><ul class="trv-wxl">${wx.map(([d,t,c])=>`<li>Day ${d}: ${esc(t)}${c>0?` <small>(+${c} day)</small>`:''}</li>`).join('')}</ul>`:'')
     +`<div class="trv-sv"><button class="btn" type="button" onclick="trvSave()">Save the journey</button><small class="note" style="margin:0">${role()!=='player'?'to the journal, and drawn on the map for the party':'to the journal'}</small></div>`}
 
 // ── the sheet: a dragonborn's Dragonfall bloodline (c.dfLine). Pure lines come from the four clans; the colours from the
@@ -159,6 +188,15 @@ function dfBoxHTML(c){const D=DFD();if(!D||!dfIsDragonborn(c)||SHEET_BLANK)retur
     <label class="df-pick sh-noprint">Line<select class="sel" onchange="dfSet('${c.id}',this.value)"><option value="">Choose the line</option>${DF_LINES.map(x=>`<option value="${x[0]}"${x[0]===k?' selected':''}>${esc(x[1])}</option>`).join('')}</select></label>
     ${L?`<div class="df-line"><div><b>Breath weapon:</b> ${esc(L[3])}, ${esc(L[2])} damage, <b>${dfBreathDice(lv)}</b>; DC ${dc} ${L[3].includes('cone')?'Constitution':'Dexterity'} save for half. <button class="btn" type="button" onclick="rollShow('${dfBreathDice(lv)}','Breath weapon (${esc(L[2])})')">Roll it</button></div>
       <div><b>Resistance:</b> ${esc(L[2])} damage.</div>${q?`<div class="note" style="margin:0"><b>${esc(q[3])}:</b> ${esc(q[8])}</div>`:b?`<div class="note" style="margin:0">${esc(b[3]||'')}</div>`:''}</div>`:'<div class="note" style="margin:6px 0 0">Choose the clan or the colour the line came from: it sets the breath and the resistance.</div>'}</div>`}
+// a drop of a clan's blood, given by a true-blooded dragon to someone who is not dragonborn (a reward the DM grants):
+// a small gift now, and every child after it is a dragonborn of that line
+const DF_DROP_GIFT={fire:'Your blood runs hot: resistance to fire damage, and you can\'t be harmed by ordinary cold weather.',piercing:'Your skin hardens in patches like hide: resistance to piercing damage from nonmagical attacks.',cold:'You can hold your breath for an hour and see through murky water: resistance to cold damage.',thunder:'The wind answers you: resistance to thunder damage, and you take no damage from falls of 30 feet or less.'};
+function dfDropHTML(c){const D=DFD();if(!D||dfIsDragonborn(c)||SHEET_BLANK)return '';const k=c.dfDrop||'',L=DF_LINES.slice(0,4).find(x=>x[0]===k),dm=role()!=='player'&&dmUnlocked();
+  if(!L&&!dm)return '';const q=L&&D.quarters.find(x=>lc(x[3]).includes(L[0]));
+  return `<div class="sh-box df-box df-drop"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>A dragon\'s drop</b><small class="note" style="margin:0">${L?'given a drop of a true-blooded dragon\'s blood: the first of a new dragonborn line':'a reward the DM can give: a clan elder\'s drop of blood, the start of a dragonborn line'}</small></div>
+    ${dm?`<label class="df-pick sh-noprint">Clan<select class="sel" onchange="dfDropSet('${c.id}',this.value)"><option value="">None</option>${DF_LINES.slice(0,4).map(x=>`<option value="${x[0]}"${x[0]===k?' selected':''}>${esc(x[1])}</option>`).join('')}</select></label>`:''}
+    ${L?`<div class="df-line"><div><b>The gift:</b> ${esc(DF_DROP_GIFT[L[2]]||'')}</div><div class="note" style="margin:0">Every child born to ${esc(c.name||'them')} after the drop is a dragonborn of ${esc(q?q[3]:L[1])}${q?`, and the clan at ${esc(q[5])} will know them by smell`:''}.</div></div>`:''}</div>`}
+function dfDropSet(id,v){const c=PARTY.find(x=>x.id===id);if(!c)return;c.dfDrop=v||undefined;saveParty();if(TAB==='sheet')renderSheet();if(v)toast((c.name||'They')+' has a dragon\'s drop')}
 function dfSet(id,v){const c=PARTY.find(x=>x.id===id);if(!c)return;c.dfLine=v||undefined;saveParty();if(TAB==='sheet')renderSheet()}
 
 // ── after a fight: the cores of the fallen, to harvest (store 'corequeue'). The harvester rolls d20 + their bonus (Wisdom,
@@ -232,10 +270,41 @@ function mapDeclutter(box){if(!box||!box.getBoundingClientRect)return;const B=bo
 let mapDeclT=0;window.addEventListener('resize',()=>{clearTimeout(mapDeclT);mapDeclT=setTimeout(()=>document.querySelectorAll('.mapx').forEach(mapDeclutter),150)});
 
 // ── the road in the Jianghu: besides beasts, the people of the rivers and lakes (its factions and named masters)
+// ── the party's standing with the Jianghu's factions and Dragonfall's clans, from −3 (blood enemies) to +3 (sworn
+// friends). Shared on the characters (c.jhStand = {t, s:{name:n}}). The DM moves it here, from a quest's reward
+// ("Standing +1: House Baek" among the reward items) and from events on the road; patrols on the road react to it.
+const STAND_W=['Blood enemies','Hostile','Wary','Unknown','Friendly','Honoured','Sworn friends'];
+const standAll=()=>{const J=JHD(),D=DFD();return [...(J&&J.factions||[]).map(f=>['jianghu',f[0]]),...(D&&D.quarters||[]).map(q=>['dragonfall',q[3]])]};
+const standGet=n=>{const S=mapNewest('jhStand');return Math.max(-3,Math.min(3,+(S&&S.s&&S.s[n])||0))};
+function standAdd(n,d,why){const S=mapNewest('jhStand'),o=Object.assign({},S&&S.s||{}),A=standAll(),hit=A.find(a=>lc(a[1])===lc(n))||A.find(a=>lc(a[1]).includes(lc(n)));if(!hit){toast('No faction or clan called '+n);return false}
+  o[hit[1]]=Math.max(-3,Math.min(3,(+o[hit[1]]||0)+d));mapToAll('jhStand',{t:Date.now(),s:o});const m=`Standing with ${hit[1]}: ${STAND_W[o[hit[1]]+3].toLowerCase()} (${o[hit[1]]>0?'+':''}${o[hit[1]]})${why?' · '+why:''}`;
+  const L=store.get('questlog',[]);L.unshift({at:Date.now(),t:m});store.set('questlog',L.slice(0,100));toast(m);standDraw();return true}
+function standHTML(){const A=standAll();if(!A.length)return '';const dm=role()!=='player'&&dmUnlocked(),row=([,n])=>{const v=standGet(n);return `<li class="stand-r"><span>${esc(n)}</span><span class="b${v>0?' green':v<0?' red':''}">${esc(STAND_W[v+3])}${v?` (${v>0?'+':''}${v})`:''}</span>${dm?`<span class="stand-b"><button class="btn" type="button" aria-label="Lower standing with ${esc(n)}" onclick="standAdd(${esc(JSON.stringify(n))},-1)">−</button><button class="btn" type="button" aria-label="Raise standing with ${esc(n)}" onclick="standAdd(${esc(JSON.stringify(n))},1)">+</button></span>`:''}</li>`};
+  return `<details class="fold stand" id="stand"><summary><b>The party's standing</b> <small style="color:var(--muted)">with the Jianghu's factions and Dragonfall's clans${dm?'; a quest reward of “Standing +1: House Baek” moves it too':''}</small></summary>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:8px"><div class="panel"><b>The Jianghu</b><ul class="stand-l">${A.filter(a=>a[0]==='jianghu').map(row).join('')}</ul></div><div class="panel"><b>Dragonfall's clans</b><ul class="stand-l">${A.filter(a=>a[0]==='dragonfall').map(row).join('')}</ul></div></div></details>`}
+function standDraw(){const el=$('stand');if(el){const o=el.open;el.outerHTML=standHTML();const n=$('stand');if(n)n.open=o}}
+const standReact=n=>{const v=standGet(n);return v>=2?` They know the party's name: they wave it through and share their fire.`:v===1?` They have heard good things of the party and let it pass with a nod.`:v<=-2?` They know the party's faces. Swords come out before any question is asked.`:v===-1?` They have heard of the party, and nothing good: the questions are sharp and the toll is double.`:''};
+// ── a martial tournament of the Jianghu: who hosts it, where, the prize, and a bracket of eight named fighters (the
+// world's masters and their disciples). The bracket goes to the Murim tracker (Martial Cultivation), where each bout
+// is fought in the combat tracker.
+const JH_TOUR={venues:['the Hall of Accord in Hwaseong','a stage of lashed boats on the great river','the courtyard of a ruined temple on Plum Peak','a ring of standing stones above the Waterfall Cave','the walls of a border fort, where the loser falls','an island in the river at Lotus Crossing, reached by stepping stones'],
+  prizes:['a manual of the First-rate grade','a Spirit Herb a hundred years old','a sword from a dead master\'s grave, with its name','the host\'s daughter\'s hand, which she has not agreed to','a seat on the Alliance\'s council for a year','a beast core of the Peak grade'],
+  twists:['One fighter is an assassin of the unorthodox sects, here to kill the host.','The host has bought the final: the champion is chosen already.','A masked fighter no one knows uses a technique thought lost.','Half the fighters are poisoned on the second night.','The prize is a fake, and the host knows it.','A spy of the unorthodox sects is among the judges.']};
+let JHT=null;
+function jhTourRoll(){const J=JHD();if(!J)return;const pk=a=>a[Math.floor(Math.random()*a.length)],f=pk(J.factions||[['A sect']]),N=(J.npcs||[]).slice().sort(()=>Math.random()-.5);
+  const names=N.slice(0,8).map(n=>`${n[0]} (${n[2]})`);while(names.length<8)names.push(`A disciple of ${pk(J.factions||[['a sect']])[0]}`);
+  JHT={host:f[0],venue:pk(JH_TOUR.venues),prize:pk(JH_TOUR.prizes),twist:pk(JH_TOUR.twists),names};const el=$('jh-tour');if(el)el.outerHTML=jhTourHTML()}
+function jhTourSend(){if(!JHT||typeof murimAdvance!=='function'){toast('The Murim tracker is not on this page');return}MURIM=store.get('murim',{});const R0=[];for(let i=0;i<JHT.names.length;i+=2)R0.push({a:JHT.names[i],b:JHT.names[i+1]||null,w:JHT.names[i+1]?null:JHT.names[i]});
+  MURIM.tour={names:JHT.names.slice(),rounds:[R0],title:`The ${JHT.host}'s tournament`};murimAdvance();murimSave();toast('The bracket is in the Murim tracker (Martial Cultivation, DM tools)')}
+function jhTourHTML(){if(!JHD()||!mapDM())return '';const T=JHT;
+  return `<div class="panel jh-tour" id="jh-tour"><b>A martial tournament</b> <small class="note" style="margin:0">a host, a stage, a prize, and eight fighters of the Jianghu</small>
+    <div style="margin:6px 0"><button class="btn" type="button" onclick="jhTourRoll()">🎲 ${T?'Another':'Roll a tournament'}</button>${T&&typeof murimAdvance==='function'?` <button class="btn primary" type="button" onclick="jhTourSend()">Send the bracket to the Murim tracker</button>`:''}</div>
+    ${T?`<p style="margin:4px 0"><b>${esc(T.host)}</b> holds it at ${esc(T.venue)}. Prize: <b>${esc(T.prize)}</b>.</p><p class="note" style="margin:0 0 6px"><b>For the DM:</b> ${esc(T.twist)}</p>
+      <ol class="jh-br">${[0,2,4,6].map(i=>`<li>${esc(T.names[i])} <i>against</i> ${esc(T.names[i+1])}</li>`).join('')}</ol>`:''}</div>`}
 function jhTravelEvent(rnd){const J=JHD();if(!J)return '';const pk=a=>a.length?a[Math.floor(rnd()*a.length)]:null,f=pk(J.factions),w=pk(J.npcs);
   const sect=typeof CU==='function'&&CU()&&pk(CU().sects||[]),sn=sect?(sect.n||sect[0]):'',fn=f?f[0]:'a sect';
   const E=[
-    ()=>`A patrol of ${esc(sn||fn)} stops the party at a ford and asks whose disciples they are. A wrong answer means a duel; the right one, a meal and a rumour.`,
+    ()=>`A patrol of ${esc(standGet(fn)||!sn?fn:sn)} stops the party at a ford and asks whose disciples they are. A wrong answer means a duel; the right one, a meal and a rumour.${standGet(fn)||!sn?standReact(fn):''}`,
     ()=>`Bandits of the Black Road have strung a chain across the road and ask a toll: 1 gp a head, or a fight with their captain (Second-rate).`,
     ()=>w?`A traveller sits by the road drinking alone: <b>${esc(w[0])}</b>, ${esc(w[1])}, of ${esc(w[2])}. Speak well and they share the road a day; speak badly and they remember.`:'',
     ()=>`A notice nailed to a tree: the ${esc(fn)} holds a martial tournament in ten days. Prize: a manual of the First-rate grade, and a name in the Jianghu.`,
@@ -280,19 +349,31 @@ function mapOvHTML(id){const P=mapNewest('mapAt'),T=mapNewest('mapTrail'),sec=st
   const show=mapDM()?sec.map(p=>Object.assign({},p,{shown:seen.some(x=>x.id===p.id)})).concat(seen.filter(x=>!sec.some(p=>p.id===x.id)).map(p=>Object.assign({shown:1},p))):seen.map(p=>Object.assign({shown:1},p));
   return (T&&T.map===id?`<svg class="map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${+T.ax}" y1="${+T.ay}" x2="${+T.bx}" y2="${+T.by}" vector-effect="non-scaling-stroke"/></svg>`:'')
     +show.map(p=>`<button type="button" class="rmap-pin mk map-sec${p.shown?'':' map-hid'}" data-pin="${esc(p.n)}" title="${esc(p.n+(p.note?' · '+p.note:'')+(p.shown?'':' (hidden from the players)'))}" style="left:${+p.x}%;top:${+p.y}%">${mapMk('Dungeon')}<span>${esc(p.n)}</span></button>`).join('')
+    +mapFogHTML(id)
     +(P&&P.map===id?`<span class="map-party" style="left:${+P.x}%;top:${+P.y}%" title="The party is here${P.at?': '+esc(P.at):''}"><span>The party</span></span>`:'')}
-function mapOvDraw(){document.querySelectorAll('.map-ov').forEach(o=>{o.innerHTML=mapOvHTML(o.dataset.ov)});document.querySelectorAll('.map-dm').forEach(o=>{o.outerHTML=mapToolsHTML(o.dataset.map)})}
+// fog of war: a 10 by 10 grid over a map; the DM covers it and clears it square by square as the party explores. Shared
+// on the characters (c.mapFog = {t, m:{mapId:[fogged squares]}}). Players see fog as solid, with the places under it hidden.
+const mapFogGet=id=>{const F=mapNewest('mapFog');return new Set(F&&F.m&&F.m[id]||[])};
+function mapFogSet(id,cells){const F=mapNewest('mapFog'),m=Object.assign({},F&&F.m||{});if(cells.length)m[id]=cells;else delete m[id];mapToAll('mapFog',{t:Date.now(),m});mapOvDraw()}
+const mapFogCell=(x,y)=>Math.min(9,Math.floor(y/10))*10+Math.min(9,Math.floor(x/10));
+function mapFogHTML(id){const F=mapFogGet(id);if(!F.size)return '';return `<div class="map-fog${mapDM()?' dm':''}" aria-hidden="true">${[...F].map(i=>`<i style="left:${i%10*10}%;top:${Math.floor(i/10)*10}%"></i>`).join('')}</div>`}
+function mapFogPins(){if(mapDM())return;document.querySelectorAll('.mapx').forEach(m=>{const sec=m.closest('section'),F=sec&&mapFogGet(sec.id);if(!F)return;
+  m.querySelectorAll('.rmap-pin,.jh-rl').forEach(p=>{const x=parseFloat(p.style.left),y=parseFloat(p.style.top);p.classList.toggle('map-fogged',!isNaN(x)&&F.has(mapFogCell(x,y)))})})}
+function mapOvDraw(){setTimeout(mapFogPins);document.querySelectorAll('.map-ov').forEach(o=>{o.innerHTML=mapOvHTML(o.dataset.ov)});document.querySelectorAll('.map-dm').forEach(o=>{o.outerHTML=mapToolsHTML(o.dataset.map)})}
 function mapToolsHTML(id){const sec=store.get('mapsecrets',[]).filter(p=>p.map===id),seen=new Set(mapSeenAll().map(p=>p.id)),P=mapNewest('mapAt'),mode=MAPMODE.id===id?MAPMODE.kind:'';
   if(!mapDM())return P&&P.map===id?`<div class="map-dm note" data-map="${id}">The party is marked on the map${P.at?': '+esc(P.at):''}.</div>`:`<div class="map-dm" data-map="${id}" hidden></div>`;
-  return `<details class="fold map-dm" data-map="${id}"${mode||sec.length?' open':''}><summary><b>DM map tools</b> <small style="color:var(--muted)">mark the party, hide places, reveal them to the players</small></summary>
+  return `<details class="fold map-dm" data-map="${id}"${mode||sec.length?' open':''}><summary><b>DM map tools</b> <small style="color:var(--muted)">mark the party, hide places, reveal them, fog of war</small></summary>
     <div class="map-dmb"><button class="btn${mode==='party'?' primary':''}" type="button" onclick="mapMode('${id}','party')" aria-pressed="${mode==='party'}">${mode==='party'?'Click the map where the party is…':'Mark where the party is'}</button>
       ${P&&P.map===id?`<button class="btn" type="button" onclick="mapToAll('mapAt',null);mapOvDraw()">Clear the party marker</button>`:''}
       <button class="btn${mode==='secret'?' primary':''}" type="button" onclick="mapMode('${id}','secret')" aria-pressed="${mode==='secret'}">${mode==='secret'?'Click the map to place it…':'Add a hidden place'}</button>
+      <button class="btn${mode==='fog'?' primary':''}" type="button" onclick="mapMode('${id}','fog')" aria-pressed="${mode==='fog'}">${mode==='fog'?'Click squares to clear or cover them… (click here when done)':'Fog of war: clear squares'}</button>
+      <button class="btn" type="button" onclick="mapFogSet('${id}',[...Array(100).keys()])">Cover the map in fog</button>${mapFogGet(id).size?`<button class="btn" type="button" onclick="mapFogSet('${id}',[])">Clear all the fog</button>`:''}
       ${mapNewest('mapTrail')&&mapNewest('mapTrail').map===id?`<button class="btn" type="button" onclick="mapToAll('mapTrail',null);mapOvDraw()">Clear the journey line</button>`:''}</div>
     ${sec.length?`<ul class="map-secl">${sec.map(p=>`<li><span><b>${esc(p.n)}</b>${p.note?` <small class="note" style="margin:0">${esc(p.note)}</small>`:''} ${seen.has(p.id)?'<span class="b green">Revealed</span>':'<span class="b">Hidden</span>'}</span><span>${seen.has(p.id)?`<button class="btn" type="button" onclick="mapReveal('${p.id}',0)">Hide again</button>`:`<button class="btn primary" type="button" onclick="mapReveal('${p.id}',1)">Reveal to the players</button>`}<button class="btn" type="button" onclick="mapSecDel('${p.id}')" aria-label="Delete ${esc(p.n)}">Delete</button></span></li>`).join('')}</ul>`:'<div class="note" style="margin:6px 0 0">Hidden places show only to you, faded, until you reveal them; then every character in the party carries them.</div>'}</details>`}
 function mapMode(id,kind){if(MAPMODE.id===id&&MAPMODE.kind===kind){MAPMODE.id=MAPMODE.kind=''}else{MAPMODE.id=id;MAPMODE.kind=kind}document.querySelectorAll('.mapx').forEach(m=>m.classList.toggle('map-picking',!!MAPMODE.kind&&m.closest('section')&&m.closest('section').id===MAPMODE.id));mapOvDraw()}
-document.addEventListener('click',e=>{if(!MAPMODE.kind)return;const m=e.target.closest('.mapx');if(!m||m.closest('.mapfs'))return;const sec=m.closest('section');if(!sec||sec.id!==MAPMODE.id||e.target.closest('.rmap-pin,.jh-rlb'))return;
-  e.preventDefault();e.stopPropagation();const r=m.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10,id=sec.id,kind=MAPMODE.kind;mapMode(id,kind);
+document.addEventListener('click',e=>{if(!MAPMODE.kind)return;const m=e.target.closest('.mapx');if(!m||m.closest('.mapfs'))return;const sec=m.closest('section');if(!sec||sec.id!==MAPMODE.id||MAPMODE.kind!=='fog'&&e.target.closest('.rmap-pin,.jh-rlb'))return;
+  e.preventDefault();e.stopPropagation();const r=m.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10,id=sec.id,kind=MAPMODE.kind;
+  if(kind==='fog'){const F=mapFogGet(id),c=mapFogCell(x,y);if(F.has(c))F.delete(c);else F.add(c);mapFogSet(id,[...F]);return}mapMode(id,kind);
   if(kind==='party'){const near=[...m.querySelectorAll('.rmap-pin')].map(p=>{const b=p.getBoundingClientRect();return [Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY),p.dataset.pin]}).sort((a,b)=>a[0]-b[0])[0];
     mapToAll('mapAt',{map:id,x,y,at:near&&near[0]<40?near[1]:'',t:Date.now()});mapOvDraw();toast('The party is marked on the map'+(near&&near[0]<40?': '+near[1]:''));return}
   const n=(prompt('Name of the hidden place','')||'').trim();if(!n)return;const note=(prompt('A note (only you see it until you reveal it)','')||'').trim();
@@ -301,9 +382,10 @@ function mapReveal(pid,on){const p=store.get('mapsecrets',[]).find(x=>x.id===pid
 function mapSecDel(pid){const L=store.get('mapsecrets',[]),p=L.find(x=>x.id===pid);if(!p||!confirm('Delete '+p.n+'?'))return;store.set('mapsecrets',L.filter(x=>x!==p));mapToAll('mapSeen',c=>{if(c.mapSeen)c.mapSeen=c.mapSeen.filter(x=>x.id!==pid)});mapOvDraw()}
 // save a rolled journey: to the journal, and (as the DM) drawn on the world map and the party moved to where it ends
 function trvSave(){const R=trvCalc(),L=TRV.last;if(!R||!L)return;const day=new Date().toISOString().slice(0,10),J=store.get('journal',[]);
-  J.push({t:`Journey: ${R.a[1]} to ${R.b[1]}`,d:day,body:`${fmt(R.miles)} miles, ${L.days} day${L.days>1?'s':''}${R.sea?' by sea':' on the road'}.\n`+(L.hits.length?L.hits.join('\n'):'No encounters.')});store.set('journal',J);
+  J.push({t:`Journey: ${R.a[1]} to ${R.b[1]}`,d:day,body:`${fmt(R.miles)} miles, ${L.days} day${L.days>1?'s':''}${R.sea?' by sea':' on the road'}, in ${(L.season||'').toLowerCase()||'fair weather'}.\n`+(L.hits.length?L.hits.join('\n'):'No encounters.')+(L.wx&&L.wx.length?'\nWeather:\n'+L.wx.join('\n'):'')});store.set('journal',J);
+  const clk=role()!=='player'&&typeof clockAdd==='function';if(clk)clockAdd(L.days*1440);
   if(mapDM()){mapToAll('mapTrail',{map:'map-human',ax:R.a[3],ay:R.a[4],bx:R.b[3],by:R.b[4],t:Date.now()});mapToAll('mapAt',{map:'map-human',x:R.b[3],y:R.b[4],at:R.b[1],t:Date.now()});mapOvDraw()}
-  toast('The journey is in the journal'+(mapDM()?', and on the map':''))}
+  toast('The journey is in the journal'+(mapDM()?', and on the map':'')+(clk?`; the calendar moves on ${L.days} day${L.days>1?'s':''}`:''))}
 
 // ── Dragonfall: adventures and the island's people, under its map; a tale of Dragonfall among the hooks
 function dfStoriesHTML(D){if(!D.hooks&&!D.npcs)return '';
@@ -315,7 +397,7 @@ function dfHook(R){const D=DFD();if(!D||!(D.hooks||[]).length)return null;const 
 // the four elders' lairs: lair actions, regional effects, and the hoard (to the loot pool)
 function dfLairHTML(m){const D=DFD(),L=D&&(D.lairs||[]).find(x=>x[0]===m.n);if(!L)return '';
   return `<div class="df-lair"><p class="note" style="margin:0 0 4px">In its lair, on initiative 20 (losing ties), it takes one lair action, never the same one two rounds running.</p><ul>${L[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-    <b>Regional effects</b><ul>${L[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>The hoard</b><p style="margin:4px 0">${esc(L[3])}</p>${mapDM()?`<button class="btn" type="button" onclick="dfHoard(${esc(JSON.stringify(m.n))})">Send the hoard to the loot pool</button>`:''}</div>`}
+    <b>Regional effects</b><ul>${L[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${mapDM()?`<b>The hoard</b><p style="margin:4px 0">${esc(L[3])}</p><button class="btn" type="button" onclick="dfHoard(${esc(JSON.stringify(m.n))})">Send the hoard to the loot pool</button>`:''}</div>`}
 function dfHoard(n){const D=DFD(),L=D&&(D.lairs||[]).find(x=>x[0]===n);if(!L)return;const g=+((/([\d,]+) gp/.exec(L[3])||[])[1]||'0').replace(/,/g,''),P=lootPool(),add=(k,q)=>{const r=P.items.find(y=>y.n===k);if(r)r.q+=q;else P.items.push({n:k,q})};
   P.gp=Math.round((P.gp+g)*100)/100;add('Mana core: Star Core (Flawless)',1);add(`Shed scales of ${n.split(',')[0]}`,1);P.from=P.from||'the hoard of '+n;store.set('lootpool',P);toast(`${gp(g)}, a flawless Star Core and the shed scales are in the loot pool`)}
 // quest rewards and the Archives: a core picker for a quest's reward items
