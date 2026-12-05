@@ -23,7 +23,7 @@ function murimSectHTML(c){const C=CU(),K=c.cult;if(!K.sect)return '';const R=C.s
 function murimPavilion(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const C=CU(),P=C.pavilion[+(($('cu-pv-'+id)||{}).value)||0],v=murimContrib(c);if(!P)return;
   if(P[1]>v){toast(`${P[0]} costs ${P[1]} contribution; ${v} earned`);return}
   if(P[2]==='manual'){const need=MURIM_MRANK.indexOf(P[3]);if(murimSectRank(c)<need){toast(`${P[3]} manuals open to a ${C.sectRanks[need][0]}`);return}
-    const known=new Set((c.cult.arts||[]).concat(cultManualsHeld(c))),pool=C.manuals.filter(m=>(m[1]===P[3]||(P[3]==='Peak'&&m[1]==='Peak'))&&!known.has(m[0])),own=pool.filter(m=>m[2]===c.cult.sect),M=(own.length?own:pool)[Math.floor(Math.random()*(own.length||pool.length))];
+    const known=new Set((c.cult.arts||[]).concat(cultManualsHeld(c))),pool=C.manuals.concat(murimWritten().filter(m=>m[2]===c.cult.sect)).filter(m=>m[1]===P[3]&&!known.has(m[0])),own=pool.filter(m=>m[2]===c.cult.sect),M=(own.length?own:pool)[Math.floor(Math.random()*(own.length||pool.length))];
     if(!M){toast(`No ${P[3]} manual left that ${c.name||'they'} lack${c.name?'s':''}`);return}invAdd(c,'Manual: '+M[0],1,false,true);c.cult.contrib=v-P[1];cultSave(c);toast(`The pavilion gives ${c.name||'them'} the ${M[0]} (${M[1]})`);return}
   if(P[2]==='pill')c.cult.pills=(c.cult.pills||[]).concat({t:P[3],b:1+cultRealm(c)});else if(P[2]==='chamber')c.cult.chamber=true;
   c.cult.contrib=v-P[1];cultSave(c);toast(P[2]==='chamber'?'A seclusion chamber is yours: the next breakthrough has advantage':`${P[0]} from the pavilion`)}
@@ -137,7 +137,7 @@ function murimDM2HTML(){if(!dmUnlocked()||!CU()||!CU().lineages)return '';const 
 
 // ── the combat tracker (2026-12-01): a cultivator's mana and techniques on their row, and a heavenly tribulation as a hazard
 // in the turn order (its lightning strikes on its turn; the waves left are its "HP") ──
-function cbCultHTML(x){if(x.trib)return cbTribRowHTML(x);if(!x.pc)return '';const c=PARTY.find(p=>p.id===x.pc);if(!c||!cultOn(c))return '';const left=cultLeft(c),max=cultMax(c);
+function cbCultHTML(x){if(x.trib)return cbTribRowHTML(x);if(!x.pc)return x.tech&&x.tech.length?cbEnemyTechHTML(x):'';const c=PARTY.find(p=>p.id===x.pc);if(!c||!cultOn(c))return '';const left=cultLeft(c),max=cultMax(c);
   const T=(c.cult.tech||[]).map((t,i)=>({t,i,art:0})).concat((c.cult.arts||[]).map((n,i)=>({t:cultArtTech(n),i,art:1})).filter(o=>o.t));
   return `<details class="cb-cu"><summary><span class="b blue" title="Mana">${left} / ${max} mana</span>${c.cult.trib?' <span class="b gold">Tribulation</span>':''}</summary><div class="cb-cub">
     ${T.map(o=>{const k=cultCostFor(c,o.t),d=cultDice(c,o.t);return `<button type="button" class="btn" onclick="cbCultUse('${c.id}',${o.i},${o.art})"${left<k?' disabled':''} title="${esc(cultText(c,o.t))}">${esc(o.t.name)} <small>${k}${d?' · '+esc(d):''}</small></button>`}).join('')||'<small class="note" style="margin:0">No techniques yet</small>'}
@@ -234,7 +234,9 @@ async function murimAskTech(c){const C=CU(),R=cultR(c),d=String(CUB&&CUB.desc||'
 // who has studied it (c.talisman, granted by the DM: the Vermilion Ink Hall in Hwaseong, or a talisman master of the
 // continent) can open the school; its spells are inscribed as talismans ahead of time with a spell slot, and anyone who
 // carries one tears it to release it at the inscriber's save DC. Held talismans: c.tal = [{n, lv, dc, atk, by}] ──
-const talSpells=c=>Object.values(c.spells||{}).flat().map(n=>typeof spByName==='function'&&spByName(n)).filter(x=>x&&x.sc==='Talisman');
+const talSpells=c=>Object.values(c.spells||{}).flat().map(n=>typeof spByName==='function'&&spByName(n)).filter(x=>x&&x.sc==='Talisman').concat(c.talisman?(c.talCustom||[]):[]);
+// a talisman by name: the Spells page's, or one of the party's own designs
+const talByName=n=>(typeof spByName==='function'&&spByName(n))||PARTY.reduce((a,x)=>a.concat(x.talCustom||[]),[]).find(x=>x.n===n)||null;
 const talCast=c=>{const k=[c.cls,c.cls2].find(x=>x&&CAST_ABIL[x]);if(!k)return null;const a=CAST_ABIL[k],m=Math.floor(((+((c.abil||{})[a])||10)-10)/2),pb=profBonus(+c.level||1);return {a,dc:8+pb+m,atk:pb+m}};
 const talMax=c=>2*profBonus(+c.level||1);
 const talHasSchool=c=>(c.schools||[]).some(x=>x&&x.n==='Talisman');
@@ -243,18 +245,19 @@ function talBoxHTML(c){if(SHEET_BLANK)return '';const K=talCast(c),H=c.tal||[],d
   return `<div class="sh-box tal-box"><div class="sh-row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><b>Talismans</b>${c.talisman?'<span class="b gold">Talisman school</span>':''}<small class="note" style="margin:0">${H.length} held${K?' · up to '+talMax(c)+' inscribed at once · DC '+K.dc:''}</small></div>
     ${K&&!c.talisman?`<p class="note" style="margin:6px 0">The Talisman school is taught only on the Murim continent: at the Vermilion Ink Hall in Hwaseong, or by a talisman master of the continent. ${dm?`<button class="btn sh-noprint" type="button" onclick="talLearn('${c.id}')">${esc(c.name||'They')} studied it there</button>`:'The DM marks it once you have studied there.'}</p>`:''}
     ${K&&c.talisman&&!talHasSchool(c)?`<p class="note" style="margin:6px 0">${esc(c.name||'They')} may open the Talisman school at the next level-up${dm?`, or <button class="btn sh-noprint" type="button" onclick="talOpen('${c.id}')">open it now</button>`:''}; its spells are then learned like any other school's.</p>`:''}
+    ${K&&c.talisman&&talHasSchool(c)?`<div class="sh-noprint" style="margin-top:6px"><button class="btn" type="button" onclick="talDesignOpen('${c.id}')">Design a talisman</button>${(c.talCustom||[]).length?` <small class="note" style="margin:0">Your own: ${(c.talCustom||[]).map(x=>esc(x.n)).join(', ')}</small>`:''}</div>`:''}
     ${K&&known.length?`<div class="sh-noprint cu-row" style="margin-top:6px"><select class="sel" id="tal-pick-${c.id}" aria-label="Talisman to inscribe">${known.map(x=>`<option value="${esc(x.n)}">${esc(x.n)} · ${x.lv?ORDN(x.lv):'cantrip'}</option>`).join('')}</select><button class="btn" type="button" onclick="talInscribe('${c.id}')" title="Spends a spell slot of its level or higher (a cantrip none), which stays spent until the talisman is torn, and an hour of writing">Inscribe</button><small class="note" style="margin:0">Ink: ${gp(5)} a level.</small></div>`:''}
     ${H.length?`<div class="tal-held">${H.map((t,i)=>{const sp=typeof spByName==='function'&&spByName(t.n);return `<span class="chip tal-chip" title="${esc(sp?sp.desc:'')}"><b>${esc(t.n)}</b> <small>${t.lv?ORDN(t.lv):'cantrip'} · DC ${t.dc}${t.by?' · by '+esc(t.by):''}</small><button type="button" class="btn sh-noprint" onclick="talTear('${c.id}',${i})">Tear</button>${PARTY.length>1?`<select class="sel sh-noprint" aria-label="Give ${esc(t.n)} to" onchange="talGive('${c.id}',${i},this.value)"><option value="">Give…</option>${PARTY.filter(x=>x.id!==c.id).map(x=>`<option value="${x.id}">${esc(x.name||'?')}</option>`).join('')}</select>`:''}</span>`}).join('')}</div>`:K&&c.talisman?'<small class="note">No talismans inscribed yet.</small>':''}
   </div>`}
 function talSave(c){saveParty();if(TAB==='sheet')renderSheet()}
 function talLearn(id){const c=PARTY.find(x=>x.id===id);if(!c||!dmUnlocked())return;c.talisman=true;talSave(c);toast(`${c.name||'They'} studied talismancy on the Murim continent: the school can be opened`)}
 function talOpen(id){const c=PARTY.find(x=>x.id===id);if(!c||!dmUnlocked()||!c.talisman)return;c.schools=(c.schools||[]).concat({n:'Talisman',m:1});talSave(c);toast('The Talisman school is open: choose its spells like any other school\'s')}
-function talInscribe(id){const c=PARTY.find(x=>x.id===id);if(!c||!c.talisman)return;const K=talCast(c),n=(($('tal-pick-'+id)||{}).value||''),sp=spByName(n);if(!K||!sp||sp.sc!=='Talisman')return;
+function talInscribe(id){const c=PARTY.find(x=>x.id===id);if(!c||!c.talisman)return;const K=talCast(c),n=(($('tal-pick-'+id)||{}).value||''),sp=talByName(n);if(!K||!sp||sp.sc!=='Talisman')return;
   if((c.tal||[]).filter(t=>t.by===c.name).length>=talMax(c)){toast(`${c.name||'They'} can keep ${talMax(c)} talismans inscribed at once`);return}
   let paid=0;if(sp.lv>0){const tot=slotTotals(c);c.slotUsed=c.slotUsed||{};for(const l of Object.keys(tot).map(Number).filter(l=>l>=sp.lv).sort((a,b)=>a-b)){const u=c.slotUsed[l]||{};for(let k=0;k<tot[l];k++)if(!u[k]){u[k]=true;c.slotUsed[l]=u;paid=l;break}if(paid)break}
     if(!paid){toast('No free slot of level '+sp.lv+' or higher is left');return}}
-  c.tal=(c.tal||[]).concat({n:sp.n,lv:Math.max(sp.lv,paid),dc:K.dc,atk:K.atk,by:c.name||''});talSave(c);toast(`${sp.n} inscribed${paid?' with a level '+paid+' slot':''}: ${gp(5*Math.max(1,sp.lv))} of ink`)}
-function talTear(id,i){const c=PARTY.find(x=>x.id===id),t=c&&(c.tal||[])[i];if(!t)return;const sp=spByName(t.n),was=JSON.stringify(c.tal);c.tal.splice(i,1);talSave(c);
+  c.tal=(c.tal||[]).concat(Object.assign({n:sp.n,lv:Math.max(sp.lv,paid),dc:K.dc,atk:K.atk,by:c.name||''},sp.custom?{def:{dmg:sp.dmg,desc:sp.desc}}:{}));talSave(c);toast(`${sp.n} inscribed${paid?' with a level '+paid+' slot':''}: ${gp(5*Math.max(1,sp.lv))} of ink`)}
+function talTear(id,i){const c=PARTY.find(x=>x.id===id),t=c&&(c.tal||[])[i];if(!t)return;const sp=talByName(t.n)||t.def,was=JSON.stringify(c.tal);c.tal.splice(i,1);talSave(c);
   const d=sp&&sp.dmg&&/\dd\d/.test(sp.dmg)?String(sp.dmg).replace(/^([\dd+ ]+).*$/,'$1').trim():'',k=sp&&t.lv>sp.lv&&sp.lv>0?t.lv-sp.lv:0;
   if(d)rollShow(k?d.replace(/(\d+)d(\d+)/,(m,a,b)=>(+a+k)+'d'+b):d,t.n);undoToast(`${c.name||'They'} tear${c.name?'s':''} the ${t.n}: save DC ${t.dc}, spell attack +${t.atk}${k?` (inscribed ${k} level${k>1?'s':''} higher: one more die)`:''}`,()=>{c.tal=JSON.parse(was);talSave(c)})}
 function talGive(id,i,to){const c=PARTY.find(x=>x.id===id),p=PARTY.find(x=>x.id===to),t=c&&(c.tal||[])[i];if(!t||!p)return;c.tal.splice(i,1);p.tal=(p.tal||[]).concat(t);talSave(c);toast(`${t.n} to ${p.name||'them'}: anyone can tear it`)}
@@ -303,7 +306,7 @@ function murimStarter(){const C=CU(),L=Math.max(1,Math.min(100,+(($('ms-lv')||{}
 // standing (or the DM's choice) wins the match, and party members gain or lose face by their ranks ──
 function murimFight(ri,mi){const T=MURIM.tour,m=T&&T.rounds[ri]&&T.rounds[ri][mi];if(!m||!m.a||!m.b)return;const C=store.get('combat',{round:1,turn:0,list:[]}),lv=PARTY.length?Math.round(PARTY.reduce((a,c)=>a+(+c.level||1),0)/PARTY.length):10;
   C.list=[];C.round=1;C.turn=0;[m.a,m.b].forEach((n,k)=>{const c=PARTY.find(x=>x.name===n);if(c)C.list.push({id:uid(),name:n,pc:c.id,init:0,dex:0,hp:hpNow(c),max:+c.hpMax||0,thp:+c.tempHp||0,ac:charStats(c).ac,dodge:charStats(c).dodge,cond:[]});
-    else{const S=sbMake({kind:'npc',cls:murimPick(CU().classes),level:lv,realm:'Human',seed:(Date.now()+k)>>>0,jh:true}).m.sb;C.list.push({id:uid(),name:n,init:0,dex:0,hp:+S.hp||10*lv,max:+S.hp||10*lv,ac:+S.ac||0,dodge:S.pb||2,cond:[]})}});
+    else{const S=sbMake({kind:'npc',cls:murimPick(CU().classes),level:lv,realm:'Human',seed:(Date.now()+k)>>>0,jh:true}).m.sb;C.list.push({id:uid(),name:n,init:0,dex:0,hp:+S.hp||10*lv,max:+S.hp||10*lv,ac:+S.ac||0,dodge:S.pb||2,cond:[],tech:murimEnemyTech(lv,Math.random)})}});
   C.duel={ri,mi,a:m.a,b:m.b};store.set('combat',C);if(typeof CB!=='undefined')CB=C;toast(m.a+' and '+m.b+' face each other in the combat tracker');if(TAB==='combat')renderCombat();else go('combat')}
 function cbDuelHTML(){const D=CB&&CB.duel;if(!D)return '';const down=n=>{const x=CB.list.find(y=>y.name===n);return x&&x.hp<=0},w=down(D.a)&&!down(D.b)?D.b:down(D.b)&&!down(D.a)?D.a:'';
   return `<div class="panel cb-duel" style="margin-top:12px;border-color:var(--gold)"><b style="font-family:var(--serif)">Tournament match: ${esc(D.a)} against ${esc(D.b)}</b> <span class="note" style="margin:0">${w?esc(w)+' is the last one standing.':'Fight it out; the one left standing wins.'}</span>
@@ -319,3 +322,65 @@ function cbDuelWin(n){const D=CB.duel;if(!D)return;MURIM=store.get('murim',{});c
 // slots). After a long rest, one slot of each held talisman's level stays marked, wherever in the party it is carried.
 function talBind(c){const mine=PARTY.reduce((a,x)=>a.concat((x.tal||[]).filter(t=>t.by&&t.by===c.name)),[]).filter(t=>t.lv>0);if(!mine.length||typeof slotTotals!=='function')return;
   const tot=slotTotals(c);c.slotUsed=c.slotUsed||{};mine.forEach(t=>{for(const l of Object.keys(tot).map(Number).filter(l=>l>=t.lv).sort((a,b)=>a-b)){const u=c.slotUsed[l]||{};let k=0;while(k<tot[l]&&u[k])k++;if(k<tot[l]){u[k]=true;c.slotUsed[l]=u;break}}})}
+
+// ── written manuals (2026-12-04): a cultivator writes a technique down as a manual. The manual lives on its author
+// (c.cult.written, shared with the campaign like every character) in the manuals' own form, a "Manual: …" copy goes into
+// the pack to give or sell, and the author's sect keeps a copy in its pavilion (the author earns contribution) ──
+function murimWritten(){return PARTY.reduce((a,c)=>a.concat(((c.cult||{}).written)||[]),[])}
+// the lowest realm that can hold a technique (effects, the mana cap, a second aspect)
+function murimNeeds(t){const C=CU();for(let r=1;r<=C.realms.length;r++){const R=C.realms[r-1];if((t.fx||[]).length<=R[4]&&cultCost(t)<=2*r+2&&(!t.aspect2||r>=3))return r}return C.realms.length}
+function murimWrite(id,i){const c=PARTY.find(x=>x.id===id),t=c&&c.cult&&(c.cult.tech||[])[i];if(!t)return;const C=CU(),name=t.name.trim();
+  if((C.manuals||[]).some(m=>lc(m[0])===lc(name))||murimWritten().some(m=>lc(m[0])===lc(name))){toast('A manual of that name already exists');return}
+  const need=murimNeeds(t),rank=MURIM_MRANK[Math.min(MURIM_MRANK.length,need)-1],ink=25*need;
+  if(!confirm(`Write ${name} down as a ${rank} manual? It takes a week of downtime and ${ink} gp of ink and paper. Anyone of ${C.realms[need-1][0]} or higher can learn it from the book.`))return;
+  const M=[name,rank,c.cult.sect||'',need,t.form,t.aspect,(t.fx||[]).slice(),'Written by '+(c.name||'a cultivator')+'.',{aspect2:t.aspect2||'',shape:t.shape||'',by:c.name||''}];
+  c.cult.written=(c.cult.written||[]).concat([M]);invAdd(c,'Manual: '+name,1,false,true);const pts=c.cult.sect?10*need:0;if(pts)c.cult.contrib=murimContrib(c)+pts;cultSave(c);
+  toast(`${name} is written: a ${rank} manual in ${c.name||'their'}'s pack${pts?`, a copy in the ${c.cult.sect}'s pavilion (+${pts} contribution)`:''}`)}
+// ── enemy techniques (2026-12-04): a designed technique or two for an enemy cultivator of a level, with combos and shapes ──
+function murimEnemyTech(L,R){const C=CU();if(!C||L<3)return [];R=R||Math.random;let r=1;C.realms.forEach((x,i)=>{if(L>=x[1])r=i+1});const c={id:'_e',name:'Enemy',cls:'Fighter',level:L,abil:{con:14},cult:{on:true,realm:r,used:0,tech:[]}},pk=a=>a[Math.floor(R()*a.length)],out=[];
+  for(let k=0;k<(L>=20?2:1);k++){const form=pk(C.forms)[0],aspect=pk(C.aspects)[0],t={name:'',form,aspect,fx:['power']};if(r>=3&&R()<.5){const a2=pk(C.aspects.filter(a=>a[0]!==aspect))[0];t.aspect2=a2}
+    if(['sweep','palm'].includes(form)&&R()<.6)t.shape=pk(C.shapes.filter(x=>x[0]!=='arc'))[0];const ctl=pk(['stun','prone','seal','bleed','push','swift','barrier']);if(cultCheck(c,Object.assign({},t,{name:'x',fx:t.fx.concat(ctl)})).length===0)t.fx.push(ctl);
+    while(t.fx.length<C.realms[r-1][4]&&cultCost(Object.assign({},t,{fx:t.fx.concat('power')}))<=cultCap(c))t.fx.push('power');t.name=cubName(t);const cb=cultCombo(t),d=cultDice(c,t),f=cultPart(form,'forms'),a=cultPart(aspect,'aspects'),a2=t.aspect2&&cultPart(t.aspect2,'aspects');
+    out.push({n:t.name,dice:d,dc:8+profBonus(L)+2,sum:[f&&f[1],[a&&a[1],a2&&a2[1]].filter(Boolean).join(' and '),d?'+'+d:'',cb?'combo '+cb[2]:'',t.shape?t.shape:'',t.fx.filter(x=>x!=='power').map(x=>(cultPart(x,'effects')||[,x])[1]).join(', ')].filter(Boolean).join(', '),text:cultText(c,t)})}
+  return out}
+function cbEnemyTechHTML(x){return `<details class="cb-cu"><summary><span class="b" title="Martial Cultivation">Techniques</span></summary><div class="cb-cub">${x.tech.map((t,i)=>`<button type="button" class="btn" title="${esc(t.text||t.sum)}" onclick="cbEnemyTech('${x.id}',${i})">${esc(t.n)}${t.dice?` <small>${esc(t.dice)}</small>`:''}</button>`).join('')}</div></details>`}
+function cbEnemyTech(id,i){const x=cbFind(id),t=x&&(x.tech||[])[i];if(!t)return;if(t.dice)rollShow(t.dice,x.name+': '+t.n);toast(`${x.name} uses ${t.n}: ${t.sum} · save DC ${t.dc}`)}
+// ── technique cards (2026-12-04): one card a technique with its stat spread, to print or show ──
+function murimCards(id){const c=PARTY.find(x=>x.id===id);if(!c||!cultOn(c))return;const T=(c.cult.tech||[]).concat((c.cult.arts||[]).map(cultArtTech).filter(Boolean));
+  openModal(`<div class="tc-head sh-noprint"><h3 style="margin:0;font-family:var(--serif)">${esc(c.name||'')}'s techniques</h3><button class="btn primary" type="button" onclick="murimPrintCards()">Print the cards</button></div>
+    <div class="tc-grid">${T.map(t=>{const S=cultSpread(c,t),cb=cultCombo(t),mi=t.art?0:cultMastery(t),M=CU().mastery||[];return `<article class="tc-card"${t.col?` style="--qi:${esc(cultQi(t.col))}"`:''}><header><b>${esc(t.name)}</b><span>${S.cost} mana</span></header>
+      <div class="tc-sub">${esc([(cultPart(t.form,'forms')||[])[1],[(cultPart(t.aspect,'aspects')||[])[1],t.aspect2&&(cultPart(t.aspect2,'aspects')||[])[1]].filter(Boolean).join(' + '),t.art?'Art':M[mi]&&mi?M[mi][1]:''].filter(Boolean).join(' · '))}${cb?` · ✦ ${esc(cb[2])}`:''}</div>
+      <div class="tc-nums"><span><b>${esc(cultDice(c,t)||'—')}</b><small>dice</small></span><span><b>${S.dc}</b><small>save DC</small></span><span><b>${S.uses}</b><small>uses</small></span></div>
+      <div class="tc-bars">${S.bars.map(([k,v])=>`<div><small>${k}</small><i style="--v:${v*10}%"></i></div>`).join('')}</div>
+      <p>${esc(cultText(c,t))}</p>${t.look||t.cry?`<p class="tc-look">${t.look?esc(t.look):''}${t.cry?` <b>“${esc(t.cry)}”</b>`:''}</p>`:''}<footer>${esc(S.act)}</footer></article>`}).join('')}</div>`)}
+function murimPrintCards(){document.body.classList.add('pcards');const off=()=>{document.body.classList.remove('pcards');window.removeEventListener('afterprint',off)};window.addEventListener('afterprint',off);window.print();setTimeout(off,60000)}
+// ── the talisman maker (2026-12-04): design a talisman from parts (a purpose, an element, a delivery, a level), kept on its
+// designer (c.talCustom) and inscribed like any talisman of the school; the numbers follow the school's written talismans ──
+const TAL_PURPOSE=[['strike','Strike','one creature: a ranged spell attack',1,0],['blast','Blast','an area: a Dexterity save for half',1,1],['ward','Ward','temporary hit points',0,0],['mend','Mend','healing',0,1],['bind','Bind','restrains: a Strength save',0,1],['seal','Seal','no spells, mana or techniques: a Constitution save',0,3],['move','Move','teleports the one who tears it',0,1],['summon','Summon','paper soldiers',0,2],['sense','Sense','sees the hidden and the flow of qi',0,0]];
+const TAL_ELEMENT=[['fire','Fire'],['lightning','Lightning'],['cold','Frost'],['thunder','Thunder'],['bludgeoning','Earth'],['radiant','Radiance'],['force','Void'],['necrotic','Blood']];
+const TAL_DELIVERY=[['burst','a 20-foot-radius burst within 150 feet'],['line','a line 60 feet long'],['cone','a 30-foot cone']];
+function talDesignMake(o){const lv=Math.max(0,Math.min(9,+o.lv||0)),P=TAL_PURPOSE.find(x=>x[0]===o.p)||TAL_PURPOSE[0],E=TAL_ELEMENT.find(x=>x[0]===o.el)||TAL_ELEMENT[0],lvx=Math.max(lv,P[4]),n=[1,3,4,6,7,9,11,12,14,16][lvx],ar=[2,2,3,5,6,8,10,12,14,16][lvx],dur=1+lvx;
+  const D={strike:[`${n}d10 ${E[1]}`,`The paper flies at one creature within 60 feet: a ranged spell attack; on a hit it takes ${n}d10 ${lc(E[1])} damage.`],
+    blast:[`${ar}d8 ${E[1]}`,`${(TAL_DELIVERY.find(x=>x[0]===o.dl)||TAL_DELIVERY[0])[1].replace(/^./,m=>m.toUpperCase())}: each creature there makes a Dexterity saving throw, taking ${ar}d8 ${lc(E[1])} damage on a failure or half on a success.`],
+    ward:['',`Paste it on a creature: it gains ${lvx+1}d10 temporary hit points${lvx>=5?' and resistance to '+lc(E[1])+' damage for a minute':''}.`],
+    mend:[`${lvx+1}d8 Healing`,`Paste it on a wound: the creature regains ${lvx+1}d8 hit points + the inscriber's spellcasting modifier.`],
+    bind:['',`Red threads wrap a creature within 30 feet: a Strength saving throw or it is restrained for ${dur} rounds (it repeats the save at the end of each of its turns).`],
+    seal:['',`Paste it on a creature (a melee spell attack): a Constitution saving throw or it can't cast spells, spend mana or use techniques for ${dur} rounds.`],
+    move:['',`Whoever tears it is carried up to ${30*(lvx+1)} feet to a place they can see.`],
+    summon:['',`The paper unfolds into ${Math.max(1,lvx-1)} paper soldier${lvx-1>1?'s':''} (AC 13, hit points 3 × the inscriber's level, a spear for 1d8 + 2) for an hour.`],
+    sense:['',`For ${10*(lvx+1)} minutes the one who burns it sees invisible creatures and the flow of qi within ${30*(lvx+1)} feet.`]}[P[0]];
+  return {n:String(o.n||'').trim().slice(0,60),sc:'Talisman',lv:lvx,dmg:D[0],desc:D[1],custom:true,parts:{p:P[0],el:E[0],dl:o.dl||'burst'}}}
+function talDesignOpen(id){const c=PARTY.find(x=>x.id===id);if(!c)return;const tot=typeof slotTotals==='function'?slotTotals(c):{},mx=Math.max(0,...Object.keys(tot).map(Number));TALD={id,o:{n:'',p:'strike',el:'fire',dl:'burst',lv:Math.min(1,mx)},mx};talDesignRender()}
+var TALD=null;
+function talDesignRender(){const D=TALD;if(!D)return;const o=D.o,t=talDesignMake(o),P=TAL_PURPOSE.find(x=>x[0]===o.p),sel=(id,L,v)=>`<select class="sel" id="${id}">${L.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  openModal(`<h3 style="margin:0 0 6px;font-family:var(--serif)">Design a talisman</h3><p class="note" style="margin:0 0 8px">A talisman of your own, written to the school's rules. You inscribe it like any talisman: a spell slot of its level, which stays spent until it is torn.</p>
+    <div class="cub-grid"><label class="cub-name">Name<input class="sel" id="td-n" maxlength="60" value="${esc(o.n)}" placeholder="e.g. Nine Dragons Fire Talisman"></label>
+    <label class="cub-name">Purpose${sel('td-p',TAL_PURPOSE.map(x=>[x[0],x[1]+' ('+x[2]+')']),o.p)}</label>
+    ${P[3]||o.p==='ward'?`<label class="cub-name">Element${sel('td-el',TAL_ELEMENT,o.el)}</label>`:''}
+    ${o.p==='blast'?`<label class="cub-name">Delivery${sel('td-dl',TAL_DELIVERY.map(x=>[x[0],x[1]]),o.dl)}</label>`:''}
+    <label class="cub-name">Level<select class="sel" id="td-lv">${Array.from({length:D.mx+1},(_,l)=>`<option value="${l}"${l===+o.lv?' selected':''}${l<P[4]?' disabled':''}>${l?ORDN(l):'Cantrip'}</option>`).join('')}</select></label></div>
+    <div class="cub-sum"><b>${esc(t.n||'A talisman')}</b> · ${t.lv?ORDN(t.lv):'cantrip'}${t.dmg?` · ${esc(t.dmg)}`:''}<div class="cu-tx">${esc(t.desc)}</div>${t.lv>D.mx?`<div class="cub-err">Your highest slot is ${ORDN(D.mx)} level</div>`:''}</div>
+    <div style="margin-top:10px"><button class="btn primary" type="button" id="td-save"${!t.n||t.lv>D.mx?' disabled':''}>Keep the design</button></div>`);
+  ['td-n','td-p','td-el','td-dl','td-lv'].forEach(i=>{const e=$(i);if(!e)return;e.oninput=e.onchange=()=>{const k={'td-n':'n','td-p':'p','td-el':'el','td-dl':'dl','td-lv':'lv'}[i];TALD.o[k]=i==='td-lv'?+e.value:e.value;if(i!=='td-n')talDesignRender();else{const s=$('td-save'),tt=talDesignMake(TALD.o);if(s)s.disabled=!tt.n||tt.lv>TALD.mx}}});
+  $('td-save').onclick=()=>{const c=PARTY.find(x=>x.id===TALD.id),t=talDesignMake(TALD.o);if(!c||!t.n)return;if(talByName(t.n)&&!(c.talCustom||[]).some(x=>x.n===t.n)){toast('A talisman of that name already exists');return}
+    c.talCustom=(c.talCustom||[]).filter(x=>x.n!==t.n).concat(t);openModal();saveParty();if(TAB==='sheet')renderSheet();toast(t.n+' is designed: inscribe it from the Talismans box')}}
