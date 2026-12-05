@@ -3,7 +3,7 @@
 This is the user's Obsidian vault for a homebrewed D&D campaign called **FAND** (the umbrella name; "Archive of the Lost" was the original name of the imported Atrious material). Read this first, then `FAND/Patch Notes.md` for what changed most recently.
 
 ## Standing rules from the user
-1. **Patch notes:** after any change to vault content, create a new version note `FAND/Patch Notes/Patch vX.XX.md` (copy the frontmatter of the latest one: version, date, title, areas, added/changed/fixed counts, tags: [patch]) with full Added / Changed / Fixed detail, add a one-line entry at the top of the "All versions" list in `FAND/Patch Notes.md` and bump its "Current version", and bump the version in the Patch Notes line of `FAND/FAND.md`. `Patch Notes.base` picks up new notes automatically. Current version: **1.24**.
+1. **Patch notes:** after any change to vault content, create a new version note `FAND/Patch Notes/Patch vX.XX.md` (copy the frontmatter of the latest one: version, date, title, areas, added/changed/fixed counts, tags: [patch]) with full Added / Changed / Fixed detail, add a one-line entry at the top of the "All versions" list in `FAND/Patch Notes.md` and bump its "Current version", and bump the version in the Patch Notes line of `FAND/FAND.md`. `Patch Notes.base` picks up new notes automatically. Current version: **1.25**.
 2. **Ask what's next** after finishing a chunk of work; don't assume direction. Use short option questions when scope is genuinely ambiguous.
 3. The user is decisive and often repeats a request until it's done. Act on clear requests; only stop for real ambiguity or a legal/content boundary (below).
 4. Auto-memory lives in `C:\Users\Lakshan Jagadeishan\.claude\projects\C--Users-Lakshan-Jagadeishan-OneDrive-FAND\memory\`.
