@@ -63,3 +63,22 @@ impurity are in `JIANGHU.cores`.
 1. Search these files for the name first: a sect, beast or place may already exist under another session's work.
 2. Prefer extending an existing list over a new parallel one.
 3. Keep the owner's decisions above unless the owner changes them.
+
+## Map state at the table (this site's maps)
+
+- The party's place (`c.mapAt`), the last saved journey (`c.mapTrail`) and the places the DM has revealed (`c.mapSeen`)
+  are copied onto every party character, so players see them (the same rule as the sect board). Unrevealed hidden
+  places stay on the DM's device (`store 'mapsecrets'`). Code: `mapOvHTML` / `mapToolsHTML` in `jianghu.js`.
+- Dragonfall's hooks, people and the elders' lairs are in `data/dragonfall.js` (`hooks`, `npcs`, `lairs`).
+
+Added on 2026-12-05:
+- Close-ups (`MAP_CLOSE` in jianghu.js) are crops of the owner's sheets in `tools/data/maps/close-*.jpg`, made by cropping a
+  percentage box and doubling the size. They are not repainted. A close-up's places come from its parent map, moved
+  into the box, so a place added to the parent shows on the close-up too.
+- Fog of war is shared on the characters as `c.mapFog = {t, m:{mapId:[squares]}}` (a 10 by 10 grid, squares 0 to 99).
+- Standing is shared on the characters as `c.jhStand = {t, s:{name:-3..3}}`. Martial Cultivation's own standing data
+  (`c.cult.contrib`, `face`, `sect`) is separate and stays with that page.
+- Seasons: a 360-day year, with spring from day 1, summer from 91, autumn from 181 and winter from 271 (`calSeason`).
+- A tournament from the Realms page writes `store 'murim'.tour` in the Murim tracker's own shape
+  (`{names, rounds:[[{a,b,w}]]}`), so it is fought there with `murimFight`.
+

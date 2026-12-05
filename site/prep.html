@@ -1467,6 +1467,35 @@ body{font-size:calc(15px * var(--ts))}
 .jh-hvl{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
 .jh-hvl li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .jh-hvl li>span:last-child{display:flex;gap:6px}
+.map-fsb{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
+.mapfs{position:fixed;inset:0;z-index:1000;background:rgba(10,12,16,.92);display:flex;flex-direction:column}
+.mapfs-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--surf);color:var(--text);border-bottom:1px solid var(--line)}
+.mapfs-vp{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.mapfs-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.map-ov{position:absolute;inset:0;pointer-events:none}
+.map-ov>*{pointer-events:auto}
+.map-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-trail line{stroke:#b3261e;stroke-width:3;stroke-dasharray:8 6;stroke-linecap:round}
+.map-party{position:absolute;transform:translate(-50%,-100%);z-index:5;width:18px;height:18px;border-radius:50% 50% 50% 0;rotate:-45deg;background:#b3261e;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.map-party>span{position:absolute;left:50%;top:-4px;rotate:45deg;translate:-50% -100%;white-space:nowrap;font-size:.72rem;font-weight:700;background:#b3261e;color:#fff;border-radius:6px;padding:1px 6px}
+.map-hid{opacity:.45}
+.map-picking{cursor:crosshair;outline:3px dashed var(--gold);outline-offset:2px}
+.map-dm{margin-top:10px}
+.map-dmb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.map-secl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.map-secl li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.map-secl li>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.trv-sv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.jh-ev{background:var(--goldbg);color:var(--text)}
+.df-st{margin-top:10px}.df-ppl{padding-left:18px;line-height:1.6}
+.df-lair ul{margin:4px 0 8px;padding-left:18px}
+.jh-qcore{display:flex;flex-direction:column;gap:3px}
+.map-fog{position:absolute;inset:0;pointer-events:none;z-index:2}
+.map-fog i{position:absolute;width:10.05%;height:10.05%;background:#d6c7a4}
+.map-fog.dm i{background:repeating-linear-gradient(45deg,rgba(60,48,32,.38) 0 6px,rgba(60,48,32,.16) 6px 12px)}
+.map-fogged{visibility:hidden}
+.map-close{margin:10px 0}
+.trv-wxl{margin:4px 0;padding-left:18px}
 </style>
 <script>
 // Before anything is drawn: the saved theme, text size, contrast, and motion (so a page never flashes the wrong look)
@@ -1545,8 +1574,8 @@ try{var d=document.documentElement,g=function(k){var v=localStorage.getItem('fan
   <div class="set" id="qBox" style="max-width:640px"></div>
 </div>
 
-<script>const SITE={page:"prep",v:"46ffe6fc72",b:"7a34ec9f"};const CLOUD={"url":"https://vppvpmwjqcgixtfxpukh.supabase.co","key":"sb_publishable_ghgNDfo7bBR1Tk73GP5MDA__aGhOWUo","google":false};</script>
-<script>(function(){var F=[["data/core.js?v=46ffe6fc72",9735880],["data/art.js?v=46ffe6fc72",698401],["data/vault.js?v=46ffe6fc72",1592420],["app.js?v=7a34ec9f",2321329]],T=0,G=0,bar,txt;F.forEach(function(f){T+=f[1]});function prog(){bar=bar||document.getElementById("bootbar");txt=txt||document.getElementById("boots");if(!bar)return;bar.parentNode.classList.add("on");bar.style.width=Math.min(100,G/T*100).toFixed(1)+"%";if(txt)txt.textContent=(G/1048576).toFixed(1)+" of "+(T/1048576).toFixed(1)+" MB"+(G<T*.98&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)?" · the first visit downloads the compendium; after that FAND opens at once, even offline":"")}function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);if(!r.body||!window.TextDecoder)return r.text().then(function(t){G+=t.length;prog();return t});var rd=r.body.getReader(),dec=new TextDecoder(),out=[];return rd.read().then(function pump(x){if(x.done){out.push(dec.decode());return out.join("")}G+=x.value.length;prog();out.push(dec.decode(x.value,{stream:true}));return rd.read().then(pump)})})}function run(c){var s=document.createElement("script");s.text=c;document.body.appendChild(s)}function ready(f){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f()}function start(){var a=document.getElementById("fand-app");if(a){run(a.textContent);a.textContent=""}}function tags(){var A=F.filter(function(f){return /^app\.js/.test(f[0])}),D=F.filter(function(f){return A.indexOf(f)<0}),n=0,bad=0;function tag(u,ok,no){var s=document.createElement("script");s.src=u;s.async=false;s.onload=ok;s.onerror=no;document.head.appendChild(s)}function again(u,ok){fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){run(t);ok()},function(){if(!bad++)fail()})}function app(){if(!A.length)return ready(start);tag(A[0][0],function(){ready(start)},function(){again(A[0][0],function(){ready(start)})})}function one(){if(++n===D.length&&!bad)app()}if(!D.length)app();D.forEach(function(f){tag(f[0],one,function(){again(f[0],one)})})}function fail(){ready(function(){var c=document.getElementById("content");if(c)c.innerHTML="<div class=\"loading\">FAND couldn’t load its data. Check your connection and <a href=\"\">try again</a>.</div>"})}var key=F.map(function(f){return f[0]}).join(),warm=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);try{warm=warm||localStorage.getItem("fand-loaded")===key}catch(e){}if(!window.fetch||!/^https?:$/.test(location.protocol)||warm)return tags();Promise.all(F.map(function(f){return get(f[0])})).then(function(cs){ready(function(){cs.forEach(run);start();try{localStorage.setItem("fand-loaded",key)}catch(e){}})},function(){tags()})})();</script>
+<script>const SITE={page:"prep",v:"06b5ea8957",b:"1914cd4b"};const CLOUD={"url":"https://vppvpmwjqcgixtfxpukh.supabase.co","key":"sb_publishable_ghgNDfo7bBR1Tk73GP5MDA__aGhOWUo","google":false};</script>
+<script>(function(){var F=[["data/core.js?v=06b5ea8957",9742478],["data/art.js?v=06b5ea8957",698401],["data/vault.js?v=06b5ea8957",1592420],["app.js?v=1914cd4b",2356392]],T=0,G=0,bar,txt;F.forEach(function(f){T+=f[1]});function prog(){bar=bar||document.getElementById("bootbar");txt=txt||document.getElementById("boots");if(!bar)return;bar.parentNode.classList.add("on");bar.style.width=Math.min(100,G/T*100).toFixed(1)+"%";if(txt)txt.textContent=(G/1048576).toFixed(1)+" of "+(T/1048576).toFixed(1)+" MB"+(G<T*.98&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)?" · the first visit downloads the compendium; after that FAND opens at once, even offline":"")}function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);if(!r.body||!window.TextDecoder)return r.text().then(function(t){G+=t.length;prog();return t});var rd=r.body.getReader(),dec=new TextDecoder(),out=[];return rd.read().then(function pump(x){if(x.done){out.push(dec.decode());return out.join("")}G+=x.value.length;prog();out.push(dec.decode(x.value,{stream:true}));return rd.read().then(pump)})})}function run(c){var s=document.createElement("script");s.text=c;document.body.appendChild(s)}function ready(f){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f()}function start(){var a=document.getElementById("fand-app");if(a){run(a.textContent);a.textContent=""}}function tags(){var A=F.filter(function(f){return /^app\.js/.test(f[0])}),D=F.filter(function(f){return A.indexOf(f)<0}),n=0,bad=0;function tag(u,ok,no){var s=document.createElement("script");s.src=u;s.async=false;s.onload=ok;s.onerror=no;document.head.appendChild(s)}function again(u,ok){fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){run(t);ok()},function(){if(!bad++)fail()})}function app(){if(!A.length)return ready(start);tag(A[0][0],function(){ready(start)},function(){again(A[0][0],function(){ready(start)})})}function one(){if(++n===D.length&&!bad)app()}if(!D.length)app();D.forEach(function(f){tag(f[0],one,function(){again(f[0],one)})})}function fail(){ready(function(){var c=document.getElementById("content");if(c)c.innerHTML="<div class=\"loading\">FAND couldn’t load its data. Check your connection and <a href=\"\">try again</a>.</div>"})}var key=F.map(function(f){return f[0]}).join(),warm=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);try{warm=warm||localStorage.getItem("fand-loaded")===key}catch(e){}if(!window.fetch||!/^https?:$/.test(location.protocol)||warm)return tags();Promise.all(F.map(function(f){return get(f[0])})).then(function(cs){ready(function(){cs.forEach(run);start();try{localStorage.setItem("fand-loaded",key)}catch(e){}})},function(){tags()})})();</script>
 
 </body>
 </html>
