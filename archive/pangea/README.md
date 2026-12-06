@@ -22,7 +22,7 @@ The constitutions of Pangea, the great continent of the Human Realm, and of each
 
 ## Open question
 
-None on races: each of the six capitals now has one people, with a different race in each capital except that The Empire is Human, as the owner assigned.
+All six capitals now have a different race, as the owner assigned.
 
 ## Status
 
