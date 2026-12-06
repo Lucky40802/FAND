@@ -81,4 +81,8 @@ Added on 2026-12-05:
 - Seasons: a 360-day year, with spring from day 1, summer from 91, autumn from 181 and winter from 271 (`calSeason`).
 - A tournament from the Realms page writes `store 'murim'.tour` in the Murim tracker's own shape
   (`{names, rounds:[[{a,b,w}]]}`), so it is fought there with `murimFight`.
+- Past journeys are shared on the characters as `c.mapTrails` (the last 12 legs). A saved journey also clears the fog of
+  war along its line.
+- Festivals (`FESTS` in jianghu.js) fall on fixed days of each season, for each land.
+- A Shop can name the faction whose town it is (`shop.fac`); its price change then follows the party's standing there.
 
