@@ -1,45 +1,45 @@
 # The Mound
 
-*The constitution of The Mound, capital of the Dragonborn, in south-centre Pangea, nearest the Dragon Strait and Dragonfall Island.*
+*The constitution of The Mound, capital of the Beastmen, in south-centre Pangea, nearest the Dragon Strait and Dragonfall Island.*
 
-**People:** Dragonborn (from [[Dragonfall Island]], whose dragon's blood ran into its four quarters; see `tools/data/dragonfall.js`, and the vault's Dragon rune: "neither Animal nor Beastman nor quite a Devil")
+**People:** Beastmen (caught between the Animal and the mortal; closer to one or the other depending on the bloodline; see `vault/FAND/Runes/Beastman.md`)
 **Seat:** south-centre of Pangea, on the owner's sheet; a town made the capital
-**Law that holds the people together:** [[Inheritance]] of the dragon's blood, read through the quarter each family belongs to
+**Law that holds the people together:** [[Inheritance]], handed down through the bloodline and the Mound's dead
 **Status:** Draft name on the owner's sheet
 
 ## Preamble
 
-We carry a dragon's blood in us, and a dragon does not ask permission. The Mound was raised over the first of our dead, and we keep their bones in it so that the blood stays with the people who will need it. This law is how we decide who speaks for the blood.
+We are not one beast and not one man. Some of us are nearer the wild, some nearer the hearth, and the law must hold both. The Mound was raised over our first dead, and we keep their bones in it so that the bloodline stays with the people who will need it. This law is how we decide who speaks for the blood.
 
-## Article 1: The Blood and the Quarters
+## Article 1: The Kin and the Mound
 
-1. The people are divided into the four quarters of the dragon's blood (Fire, Earth, Water and Wind), and each family belongs to one quarter by birth.
-2. Each quarter sends a Blood-Elder to the Mound's council. Four Blood-Elders govern the city together.
-3. The Blood-Elders are chosen by the quarter's eldest family, and may not be chosen from the same family twice in a row.
+1. The people are divided into kin-houses, each descended from one of the first dead buried in the Mound.
+2. Each kin-house sends an Elder to the Mound's council. The Elders govern the city together.
+3. An Elder is chosen by the kin-house's eldest members, and may not be chosen from the same house twice in a row.
 
 ## Article 2: The Mound's Council
 
-1. The Council is the four Blood-Elders and a fifth member, the Keeper of the Mound, who holds the dead's records.
-2. The Council decides war, peace and treaty for the people. Its decisions need three of the four quarters' votes.
+1. The Council is the kin-house Elders and a fifth member, the Keeper of the Mound, who holds the dead's records.
+2. The Council decides war, peace and treaty for the people. Its decisions need the votes of three kin-houses.
 3. The Keeper may not vote, but may veto a decision that would disturb the dead.
 
 ## Article 3: The Law of the Blood
 
-1. Disputes between quarters are heard by all four Blood-Elders, sitting on the mound's top.
-2. A crime is judged by the quarter of the offender, and the sentence is carried out by the quarter of the victim.
-3. Blood-debt is recorded by the Keeper and must be paid in the same quarter or by a recognised settlement.
+1. Disputes between kin-houses are heard by all the Elders, sitting on the Mound's top.
+2. A crime is judged by the kin-house of the offender, and the sentence is carried out by the kin-house of the victim.
+3. Blood-debt is recorded by the Keeper and must be paid by the offender's kin-house or by a recognised settlement.
 
 ## Article 4: Bloodline
 
-1. A dragonborn's quarter is set by birth, and mixing between quarters is allowed.
-2. A child of a dragonborn and a person of another people takes the quarter of the dragonborn parent.
-3. The blood may not be given to another people for money or for a favour. This is a crime between peoples under the Compact (Article 3, paragraph 4).
+1. A Beastman's bloodline is recorded by the Keeper. Wild-blooded and civil-blooded children are both members of the people, and neither has a claim to rule over the other.
+2. A child of a Beastman and a person of another people takes the kin-house of the Beastman parent.
+3. Bloodline may not be sold or given to another people for money or for a favour. This is a crime between peoples under the Compact (Article 3, paragraph 4).
 
 ## Article 5: Rights
 
-1. Every dragonborn has a voice in their quarter's council.
+1. Every Beastman has a voice in their kin-house's council.
 2. Every person born on the Mound's land has the right to be buried in the Mound.
-3. No dragonborn may be executed without the consent of all four Blood-Elders.
+3. No Beastman may be executed without the consent of all the Elders.
 
 ## Article 6: Relations with the other peoples
 
@@ -49,10 +49,10 @@ We carry a dragon's blood in us, and a dragon does not ask permission. The Mound
 
 ## Article 7: Amendment
 
-1. The Council may amend this law by a vote of all four Blood-Elders and the Keeper.
+1. The Council may amend this law by a vote of all the Elders and the Keeper.
 2. Article 5, paragraph 3 may not be amended.
 
 ## Hooks for play
 
-- A quarter's Blood-Elder has died, and the other three quarters disagree on whether the succession is valid.
-- Blood from Dragonfall is being sold in the Mound's markets under another name.
+- A kin-house's Elder has died, and the other houses disagree on whether the succession is valid.
+- Relics from Dragonfall Island are being sold in the Mound's markets under another name.

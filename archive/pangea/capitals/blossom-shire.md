@@ -1,57 +1,56 @@
 # Blossom Shire
 
-*The constitution of Blossom Shire, capital of the Elves of the north-west forest of Pangea.*
+*The constitution of Blossom Shire, capital of the Halflings of north-west Pangea.*
 
-**People:** Elves (see the vault's Elves rune: the spiritual bloodline, close to the progenitors)
+**People:** Halflings (a mortal people of hearth and village; no progenitor bloodline)
 **Seat:** north-west of Pangea, on the owner's sheet (a town made the capital)
-**Law that holds the people together:** [[Worship]], directed at the progenitors and the forest's own spirits
+**Law that holds the people together:** [[Governance]], kept by the families and the Moot
 **Status:** Draft name on the owner's sheet
 
 ## Preamble
 
-We were the first to hear the spirits, and we have never been able to stop listening. The forest is not a place we own. It is a conversation we keep going, with the dead who became wind, water and fire, and with the living who will come after. This law is how we keep that conversation fair.
+We are a small people in a big world, and we have never wanted more than a full pantry, a warm hearth and a good neighbour. The Shire is every family's home and every family's business. This law is how we settle the business without anyone having to be a king.
 
-## Article 1: The Circle of Listeners
+## Article 1: The Thain and the Moot
 
-1. The people are governed by the Circle of Listeners: elders who have heard a progenitor's voice, chosen by the forest itself through a yearly rite at the Blossom Tree.
-2. A Listener may be unseated if the forest withdraws its voice, which is judged by the Circle in open session.
-3. The Circle may not be inherited.
+1. The Shire is governed by the Moot: every head of a household, in every hobbit-hole of the Shire, has a voice.
+2. The Moot elects a Thain each seven years at the Blossom Tree, by show of hands.
+3. The Thain leads the Moot's business and represents the Shire to the Compact. The Thain may not hold office for more than two consecutive terms.
 
 ## Article 2: The Blossom Tree
 
-1. The Tree is the seat of the Shire's law. Its blossoms fall once a year, and the Circle reads the falling petals for omens about the coming seasons.
-2. No tree within the Shire's bounds may be cut without a Listener's leave, and no leave may be given for an ancient tree.
+1. The Blossom Tree stands at the centre of the Shire. Its blossoms mark the start of each season, and the Moot meets beneath it at every turn of the year.
+2. Any tree in the Shire may be cut only with the household's consent, and never an old tree without a Moot vote.
 
-## Article 3: The Courts of the Grove
+## Article 3: The Moot's Court
 
-1. Disputes are heard in the open grove by a Listener and two witnesses chosen by the disputants.
-2. The penalty for a crime is set by the Circle according to the harm done to the forest and the people, not by a fixed scale.
-3. Exile is the heaviest penalty. An exile may return after the Circle has heard the forest speak for them.
+1. Disputes are settled by the Moot's Court: the Thain and two householders chosen by the disputants.
+2. The Court prefers restitution: the wrongdoer makes the injured family whole, with a share of the Shire's common store if needed.
+3. The heaviest penalty is exile from the Shire for a season. An exile may return after the Moot has heard the case again.
 
 ## Article 4: Bloodline
 
-1. A child of the Shire is an elf by blood, and the Shire keeps the record of each bloodline.
-2. The Shire forbids any person to claim a spirit's gift through another people's bloodline. This is also a rule of the Compact (Article 6).
-3. A person of another people may join the Shire by living in the forest for ten years and being heard by a Listener.
+1. Every child born in the Shire is a Halfling of the Shire, with the same rights as any other.
+2. A person of another people may settle in the Shire by taking a household and sharing its work for a year, and the Thain records the household's admission.
 
 ## Article 5: Rights
 
-1. Every elf may hear the forest and speak in the Circle's open sessions.
-2. Every elf is equal before the Circle, regardless of age.
-3. No elf may be kept in servitude.
+1. Every household has a voice in the Moot.
+2. Every family has the right to a plot of land, a share of the common store in a hard year, and a place at the Shire's feasts.
+3. No person may be made to work for another's gain against their will.
 
 ## Article 6: Relations with the other peoples
 
-1. Blossom Shire sends a delegate to the Continental Assembly and keeps the Compact's roads.
-2. The Shire permits travel through its forest on the condition that no living tree is harmed.
-3. The Shire does not recognise any claim to the forest by a people who has not heard its voice.
+1. Blossom Shire sends its Thain to the Continental Assembly and keeps the Compact's roads.
+2. The Shire keeps an open door for travellers: any traveller may ask for a meal and a bed, and the Shire may not refuse without cause.
+3. The Shire does not claim any authority beyond its own bounds.
 
 ## Article 7: Amendment
 
-1. The Circle may amend this law by consensus of all Listeners present at a yearly rite.
-2. Article 2, paragraph 2 may not be amended.
+1. The Moot may amend this law by a two-thirds vote at a midsummer Moot.
+2. Article 5, paragraph 3 may not be amended.
 
 ## Hooks for play
 
-- The forest has gone quiet in one corner, and the Circle suspects a progenitor's remains are being mined nearby.
-- A Listener has been unseated for hearing the wrong spirit, and the Circle is split on whether the forest was right.
+- A large family has taken more than its plot from the common store, and the Moot is split on whether to exile them.
+- A traveller has offered the Thain a fortune for the Blossom Tree's seed, and the Moot is torn.
