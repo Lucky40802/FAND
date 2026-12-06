@@ -332,7 +332,7 @@ function realmAtlasHTML(r){const A=ATL().realms[r.n];if(!A)return `<div class="p
 function dimCardHTML(d,open){const R=REALMS.find(x=>x.n===d.realm)||{},lv=d.realm==='Inner Realm'?'51–60':d.realm==='Outer Realm'?'61–70':'';
   const chips=(names,find)=>names.map(n=>{const x=find(n);return x?refChip(x):`<span class="chip">${esc(n)}</span>`}).join('');
   return `<details class="fold dim-card" data-dim="${esc(d.n)}"${open?' open':''} style="--rc:${R.color||'var(--acc)'}"><summary><b>${esc(d.n)}</b> <small class="dim-k">${esc(d.kind)}${d.law?' · Law of '+esc(d.law):''}${lv?' · levels '+lv:''}</small></summary>
-    ${open?dimBodyHTML(d):'<div class="dim-b" data-dimlazy="1"></div>'}`}
+    ${open?dimBodyHTML(d):'<div class="dim-b" data-dimlazy="1"></div>'}</details>`}
 // a dimension's body is built when its card is first opened: the Realms page has some fifty of them, folded
 document.addEventListener('toggle',e=>{const c=e.target;if(!c.classList||!c.classList.contains('dim-card')||!c.open)return;const b=c.querySelector('.dim-b[data-dimlazy]'),d=b&&dimByName(c.dataset.dim);if(d)b.outerHTML=dimBodyHTML(d)},true);
 function dimBodyHTML(d){const chips=(names,find)=>names.map(n=>{const x=find(n);return x?refChip(x):`<span class="chip">${esc(n)}</span>`}).join('');
@@ -341,7 +341,7 @@ function dimBodyHTML(d){const chips=(names,find)=>names.map(n=>{const x=find(n);
     ${d.mons&&d.mons.length?`<div class="dim-row"><span>Natives</span><div class="chips">${chips(d.mons,n=>MON_IDX.get(lc(n)))}</div></div>`:''}
     ${d.mats&&d.mats.length?`<div class="dim-row"><span>Materials</span><div class="chips">${chips(d.mats,findMat)}</div></div>`:''}
     ${d.gear&&d.gear.length?`<div class="dim-row"><span>Made here</span><div class="chips">${chips(d.gear,findBP)}</div></div>`:''}
-    <div class="dim-act"><button type="button" class="btn" onclick="dimEncounter(${esc(JSON.stringify(d.n))},this)">🎲 Random encounter</button><button type="button" class="btn" onclick="dimFight(${esc(JSON.stringify(d.n))})">⚔ Build a fight here</button><button type="button" class="btn" onclick="dimNpc(${esc(JSON.stringify(d.n))},this)">👤 Someone from here</button></div><div class="dim-out" aria-live="polite"></div></div></details>`}
+    <div class="dim-act"><button type="button" class="btn" onclick="dimEncounter(${esc(JSON.stringify(d.n))},this)">🎲 Random encounter</button><button type="button" class="btn" onclick="dimFight(${esc(JSON.stringify(d.n))})">⚔ Build a fight here</button><button type="button" class="btn" onclick="dimNpc(${esc(JSON.stringify(d.n))},this)">👤 Someone from here</button></div><div class="dim-out" aria-live="polite"></div></div>`}
 // at the table: what the party runs into in a dimension, a balanced fight there, and someone who lives there
 const DIM_SIT=['blocking the only way forward','fighting each other over a kill','guarding a cache of {mat}','ambushing travelers on the way in','hunting something larger, and in no mood to be interrupted','wounded and cornered, and twice as dangerous for it','following the party since they arrived','gathered around a breach where the Law-vein shows through'];
 function dimEncounter(n,btn){const d=dimByName(n);if(!d)return;const out=btn.closest('.dim-b').querySelector('.dim-out'),M=(d.mons||[]).map(x=>MON_IDX.get(lc(x))).filter(Boolean);if(!M.length)return;

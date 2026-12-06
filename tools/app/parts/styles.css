@@ -1476,4 +1476,3 @@ body{font-size:calc(15px * var(--ts))}
 .map-trails{pointer-events:none}
 .map-trails .map-past{stroke:#7a2a1e;stroke-width:2;stroke-dasharray:4 4;opacity:.45;pointer-events:stroke;cursor:pointer}
 .map-trails .map-past:hover{opacity:.9}
-.map-picking{touch-action:none}
