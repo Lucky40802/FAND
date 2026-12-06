@@ -61,6 +61,9 @@ function npcJianghu(){const J=JHD();if(!J)return;const have=new Set(NPCS.map(n=>
 
 // ── hooks: a tale of the Jianghu, with a beast or a master of the continent ──
 function jhHook(R){const J=JHD();if(!J)return null;const pk=a=>a.length?a[Math.floor(R()*a.length)]:null,h=pk(J.hooks),m=pk(MONSTERS.filter(x=>x.jh)),who=pk(J.npcs);if(!h)return null;
+  // a faction the party stands well with sends its own work (a quest only friends are given)
+  const fr=typeof standAll==='function'?standAll().filter(a=>a[0]==='jianghu'&&standGet(a[1])>=1):[];if(fr.length&&R()<.4){const f=pk(fr)[1],F=(J.factions||[]).find(x=>x[0]===f)||[];
+    return {g:null,text:`<b>Work for a friend of ${esc(f)}.</b> ${esc(f)} trusts the party now, and asks a favour it would give no stranger: ${esc(lc(h[1]).replace(/\.$/,''))}. ${F[2]?`Its people wait at ${esc(F[2])}.`:''} <span class="note">Only offered to a party ${esc(f)} counts as a friend (standing ${standGet(f)>0?'+':''}${standGet(f)}).</span>`}}
   return {g:null,text:`<b>${esc(h[0])}.</b> ${esc(h[1])}${who?` <span class="note">Someone who could be involved: <b>${esc(who[0])}</b>, ${esc(who[1])} (${esc(who[2])}).</span>`:''}${m?` <span class="note">A beast of the Jianghu to drop in: ${refChip(m,esc(m.n))}.</span>`:''}`}}
 
 // ── maps drawn from the owner's sheet (the Jianghu, Dragonfall Island): one system for both, with the markers of the owner's
@@ -90,7 +93,7 @@ function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const
   return `<section class="sec" id="${id}"><div class="sec-h"><h3>${esc(M.title)}</h3><p>${sub} · <a href="${M.img}" target="_blank" rel="noopener">open full size</a> · <button type="button" class="map-fsb" data-mapfs="${id}">Full screen, with zoom</button></p></div>
     <div class="rmap mapx" style="position:relative"><img src="${M.img}" alt="${esc(M.title)}" loading="lazy" onload="mapDeclutter(this.parentNode);mapFogPins()">${mapTradeSVG(M)}
       ${(M.regions||[]).map(([n,x,y])=>`<button type="button" class="jh-rl jh-rlb" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n.replace(/^The /,''))}</button>`).join('')}${(M.labels||[]).map(([n,x,y,k])=>k==='big'?`<span class="jh-rl jh-big" style="left:${x}%;top:${y}%">${esc(n)}</span>`:`<button type="button" class="jh-rl jh-rlb ${k==='mix'?'jh-mix':'jh-sea'}" data-rgfind="${esc(n)}" style="left:${x}%;top:${y}%" title="${esc(n)}: read about it">${esc(n)}</button>`).join('')}
-      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}<div class="map-ov" data-ov="${id}">${typeof mapOvHTML==='function'?mapOvHTML(id):''}</div></div>
+      ${M.places.map(([g,n,note,x,y])=>`<button class="rmap-pin mk" data-pin="${esc(n)}" title="${esc(n+(note?' · '+note:''))}" style="left:${x}%;top:${y}%${colorOf&&colorOf(n)?';--mkc:'+colorOf(n):''}">${mapMk(g)}<span>${esc(n)}</span></button>`).join('')}${M.close?M.places.map(([,n,,x,y])=>`<span class="jh-rl jh-pl" style="left:${x}%;top:${y}%">${esc(n)}</span>`).join(''):''}<div class="map-ov" data-ov="${id}">${typeof mapOvHTML==='function'?mapOvHTML(id):''}</div></div>
     ${typeof mapToolsHTML==='function'?mapToolsHTML(id):''}
     <div class="chips mk-key" style="margin-top:8px"><b>Key</b>${groups.map(g=>`<span class="chip" style="cursor:default">${mapMk(g)} ${esc(MAP_MK[g][0])}</span>`).join('')}${M.trade?'<span class="chip" style="cursor:default"><svg viewBox="0 0 28 10" width="28" height="10" aria-hidden="true"><path d="M1 6 Q14 0 27 6" fill="none" stroke="#5a3b1c" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/></svg> Trade route</span>':''}</div>
     ${M.close?'':mapCloseHTML(id,M)}${extra||''}
@@ -99,9 +102,9 @@ function mapSecHTML(id,M,sub,regions,extra,colorOf){if(!M||!SITE)return '';const
     </div>`}</section>`}
 // ── close-ups: a part of a map drawn larger (a crop of the same sheet, tools/data/maps/close-*.jpg), with the places
 // inside it moved to the crop's own percentages. Its own id, so the DM can keep hidden places and fog on it as well.
-const MAP_CLOSE={'map-human':[['map-close-pangea','img/maps/close-pangea.jpg',[30,32,56,74],'Close-up: the heart of Pangea']],
-  'map-jianghu':[['map-close-plains','img/maps/close-plains.jpg',[40,20,80,50],'Close-up: the Central Plains around Hwaseong']],
-  'map-dragonfall':[['map-close-heart','img/maps/close-heart.jpg',[30,25,70,70],'Close-up: the Fallen Heart']]};
+const MAP_CLOSE={'map-human':[['map-close-pangea','img/maps/close-pangea.jpg',[30,32,56,74],'Close-up: the heart of Pangea'],['map-close-pangea-south','img/maps/close-pangea-south.jpg',[6,58,42,94],'Close-up: the south of Pangea and its islands']],
+  'map-jianghu':[['map-close-plains','img/maps/close-plains.jpg',[40,20,80,50],'Close-up: the Central Plains around Hwaseong'],['map-close-mountains','img/maps/close-mountains.jpg',[12,66,56,96],'Close-up: the Ten Thousand Mountains']],
+  'map-dragonfall':[['map-close-heart','img/maps/close-heart.jpg',[30,25,70,70],'Close-up: the Fallen Heart'],['map-close-north','img/maps/close-north.jpg',[22,2,78,42],'Close-up: the Burning North']]};
 function mapCloseM(M,img,box,title){const [x0,y0,x1,y1]=box,inb=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1,mx=x=>+((x-x0)/(x1-x0)*100).toFixed(2),my=y=>+((y-y0)/(y1-y0)*100).toFixed(2);
   return {close:1,img,title,places:M.places.filter(p=>inb(p[3],p[4])).map(p=>[p[0],p[1],p[2],mx(p[3]),my(p[4])]),
     regions:(M.regions||[]).filter(r=>inb(r[1],r[2])).map(r=>[r[0],mx(r[1]),my(r[2])]),labels:(M.labels||[]).filter(l=>inb(l[1],l[2])).map(l=>[l[0],mx(l[1]),my(l[2]),l[3]])}}
@@ -156,6 +159,14 @@ const TRV_WX={Spring:[['A downpour turns the road to soup',.5],['Fog until noon;
 const TRV_WXL={jianghu:{Spring:'Plum blossom along the Central Plains; the sects hold their spring gatherings',Summer:'The monsoon rains over the southern rivers',Autumn:'The great river runs low; ferries are cheap',Winter:'Snow closes the high passes to all but masters of lightness skill'},
   dragonfall:{Spring:'Steam from the Fallen Heart hangs over the island like a cloud',Summer:'The fire quarter\'s vents smoke; the air tastes of sulphur',Autumn:'Dragons fly high on the autumn winds; their shadows cross the road',Winter:'The water quarter\'s coast freezes, and the clans trade across the ice'},
   sea:{Spring:'Good winds; the ship makes half a day',Summer:'Becalmed for a day',Autumn:'Heavy seas; everyone aboard is sick',Winter:'A storm at sea: the ship runs before it and loses a day'}};
+// the calendar: today's weather where the party is (the same every time for the same day and land), and each land's festivals
+const FESTS={pangea:[['Spring',30,'The Blossom Fair','Blossom Shire\'s spring market; every guild hires'],['Summer',45,'Midsummer Lights','lanterns on every river, and the long night of songs'],['Autumn',20,'The Iron Harvest','Ironblood opens its forges to all comers for three days'],['Winter',60,'The Long Night','fires in every square on the longest night of the year']],
+  jianghu:[['Spring',10,'The Plum Gathering','the orthodox sects meet on Plum Peak; disputes are settled by duel'],['Summer',70,'The Dragon Boat Race','on the great river at Lotus Crossing; the sects race for face'],['Autumn',50,'The Moon Festival','families reunite; no sect may draw a blade for three days'],['Winter',85,'The Closing of the Gates','the sects close their gates to outsiders until spring']],
+  dragonfall:[['Spring',40,'The Breathing of the Heart','the Fallen Heart steams; the clans gather to judge'],['Summer',15,'The Ember Flight','Clan Ashkarr\'s young dragons first fly over the Burning North'],['Autumn',75,'The Tide of Scales','shed scales wash up in the Drowned South, and mortals gather them'],['Winter',30,'The Ice Market','the frozen coast of the south becomes a market between clans and mortals']]};
+function calLand(){const P=mapNewest('mapAt'),pl=P&&P.at&&trvPlaces().find(p=>p[1]===P.at);return pl?trvLand(pl):'pangea'}
+function calWx(d){const se=calSeason(d),land=calLand(),r=((d*2654435761)>>>0)%1000/1000,L=TRV_WX[se[0]],w=L[Math.floor(r*L.length)][0],x=TRV_WXL[land]&&r>.75?TRV_WXL[land][se[0]]:'';return {land,season:se[0],text:x||w}}
+function calFests(d){const out=[];for(let k=0;k<2;k++){const yr=Math.floor((d-1)/360)+k;Object.entries(FESTS).forEach(([land,L])=>L.forEach(([se,day,n,why])=>{const at=yr*360+SEASONS.findIndex(x=>x[0]===se)*90+day;if(at>=d&&at<=d+45)out.push({day:at,t:`${n} (${TRV_LAND[land]}): ${why}`,quest:1})}))}return out}
+function calWxHTML(d){const W=calWx(d);return `<div class="note cal-wx" style="margin:8px 0 0"><b>Weather today</b> in ${esc(TRV_LAND[W.land])}: ${esc(W.text)}.</div>`}
 function trvRoll(){const R=trvCalc(),el=$('trv-log');if(!R||!el)return;const S=calSeason(),days=Math.max(1,Math.round((R.sea?R.ship*S[2]:R.foot.normal*S[1]))),pool=l=>MONSTERS.filter(m=>l==='jianghu'?m.jh&&!m.master:l==='dragonfall'?m.df&&+m.lvl<60:m.realm==='Human'&&!m.jh&&!m.df&&!m.myth);
   const rnd=Math.random,hits=[];for(let d=1;d<=Math.min(days,60);d++){if(1+Math.floor(rnd()*20)>=18){const land=d<=days/2?R.la:R.lb,atSea=R.sea&&d>days/3&&d<days*2/3;
     if(land==='jianghu'&&!atSea&&rnd()<.5){const ev=jhTravelEvent(rnd);if(ev){hits.push([d,null,ev]);continue}}
@@ -284,6 +295,19 @@ function standHTML(){const A=standAll();if(!A.length)return '';const dm=role()!=
     <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:8px"><div class="panel"><b>The Jianghu</b><ul class="stand-l">${A.filter(a=>a[0]==='jianghu').map(row).join('')}</ul></div><div class="panel"><b>Dragonfall's clans</b><ul class="stand-l">${A.filter(a=>a[0]==='dragonfall').map(row).join('')}</ul></div>${(()=>{const S=mapNewest('jhStand'),k=Object.keys(S&&S.s||{}).filter(n=>!A.some(a=>a[1]===n));return k.length?`<div class="panel"><b>Sects</b> <small class="note" style="margin:0">from Martial Cultivation</small><ul class="stand-l">${k.map(n=>row(['sect',n])).join('')}</ul></div>`:''})()}</div></details>`}
 function standDraw(){const el=$('stand');if(el){const o=el.open;el.outerHTML=standHTML();const n=$('stand');if(n)n.open=o}}
 const standReact=n=>{const v=standGet(n);return v>=2?` They know the party's name: they wave it through and share their fire.`:v===1?` They have heard good things of the party and let it pass with a nod.`:v<=-2?` They know the party's faces. Swords come out before any question is asked.`:v===-1?` They have heard of the party, and nothing good: the questions are sharp and the toll is double.`:''};
+// ── what the party knows: the season, where it is, the places revealed to it, its standing and its journeys, read-only
+function knowHTML(){if(!SITE||!PARTY.length)return '';const P=mapNewest('mapAt'),seen=mapSeenAll(),S=mapNewest('jhStand'),st=Object.entries(S&&S.s||{}).filter(([,v])=>+v),T=mapTrailsAll(),d=typeof calDay==='function'?calDay():1,se=calSeason(d);
+  return `<details class="fold know" id="know"${role()==='player'?' open':''}><summary><b>What the party knows</b> <small style="color:var(--muted)">the season, where you are, what you have found, who knows you</small></summary>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:8px">
+      <div class="panel"><b>Now</b><p style="margin:4px 0">Day ${d}, ${esc(se[0].toLowerCase())} (${esc(se[3])}).</p>${P?`<p style="margin:0">The party is ${P.at?'at <b>'+esc(P.at)+'</b>':'marked on the map'}.</p>`:''}</div>
+      <div class="panel"><b>Places found</b>${seen.length?`<ul class="stand-l">${seen.map(p=>`<li>${esc(p.n)}${p.note?` <small class="note" style="margin:0">${esc(p.note)}</small>`:''}</li>`).join('')}</ul>`:'<p class="note" style="margin:4px 0 0">None yet.</p>'}</div>
+      <div class="panel"><b>Who knows you</b>${st.length?`<ul class="stand-l">${st.map(([n,v])=>`<li class="stand-r"><span>${esc(n)}</span><span class="b${v>0?' green':' red'}">${esc(STAND_W[Math.max(-3,Math.min(3,+v))+3])}</span></li>`).join('')}</ul>`:'<p class="note" style="margin:4px 0 0">No one, yet.</p>'}</div>
+      <div class="panel"><b>Journeys</b>${T.length?`<ol class="stand-l">${T.map(x=>`<li>${esc(x.label||'')}</li>`).join('')}</ol>`:'<p class="note" style="margin:4px 0 0">None saved yet.</p>'}</div>
+    </div></details>`}
+// a town's prices follow the party's standing with the faction that holds it (the Shop's DM price change)
+const STAND_PRICE={3:-25,2:-10,1:-10,0:0,'-1':10,'-2':25,'-3':100};
+function standShopHTML(S){if(typeof standAll!=='function'||!JHD())return '';return `<label class="note" style="margin:0;display:flex;gap:6px;align-items:center" title="Prices follow the party's standing with whoever holds this town">Whose town <select class="sel" onchange="standShop(this.value)"><option value="">No one's</option>${standAll().map(([,n])=>`<option${S.fac===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`}
+function standShop(n){const S=shopState();S.fac=n||undefined;S.adj=n?STAND_PRICE[standGet(n)]:0;shopSave();renderShop();if(n)toast(`${n}: ${STAND_W[standGet(n)+3].toLowerCase()}, so prices ${S.adj<0?'drop '+(-S.adj)+'%':S.adj>0?(S.adj===100?'double':'rise '+S.adj+'%'):'stay as they are'}`)}
 // ── a martial tournament of the Jianghu: who hosts it, where, the prize, and a bracket of eight named fighters (the
 // world's masters and their disciples). The bracket goes to the Murim tracker (Martial Cultivation), where each bout
 // is fought in the combat tracker.
@@ -305,6 +329,8 @@ function jhTravelEvent(rnd){const J=JHD();if(!J)return '';const pk=a=>a.length?a
   const sect=typeof CU==='function'&&CU()&&pk(CU().sects||[]),sn=sect?(sect.n||sect[0]):'',fn=f?f[0]:'a sect';
   const E=[
     ()=>`A patrol of ${esc(standGet(fn)||!sn?fn:sn)} stops the party at a ford and asks whose disciples they are. A wrong answer means a duel; the right one, a meal and a rumour.${standGet(fn)||!sn?standReact(fn):''}`,
+    ()=>{const foe=standAll().filter(a=>a[0]==='jianghu'&&standGet(a[1])<=-2);return foe.length?`Hunters of <b>${esc(foe[0][1])}</b> have been on the party's trail for days. Tonight they make their move: four Second-rate fighters and a First-rate captain, who would rather take a prisoner than a corpse.`:''},
+    ()=>{const fr=standAll().filter(a=>a[0]==='jianghu'&&standGet(a[1])>=1);return fr.length?`A runner of <b>${esc(fr[0][1])}</b> finds the party on the road with a sealed request: the faction has work for friends it trusts. ${standGet(fr[0][1])>=2?'The pay is generous, and the work is secret.':'The pay is fair, and the work is dangerous.'}`:''},
     ()=>`Bandits of the Black Road have strung a chain across the road and ask a toll: 1 gp a head, or a fight with their captain (Second-rate).`,
     ()=>w?`A traveller sits by the road drinking alone: <b>${esc(w[0])}</b>, ${esc(w[1])}, of ${esc(w[2])}. Speak well and they share the road a day; speak badly and they remember.`:'',
     ()=>`A notice nailed to a tree: the ${esc(fn)} holds a martial tournament in ten days. Prize: a manual of the First-rate grade, and a name in the Jianghu.`,
@@ -342,12 +368,16 @@ function mapFullClose(){if(!MAPFS)return;const {ov,S}=MAPFS;window.removeEventLi
 // the DM has revealed (c.mapSeen) are copied onto every character. The DM's unrevealed places stay on the DM's device.
 const mapDM=()=>role()!=='player'&&dmUnlocked();
 const mapNewest=k=>PARTY.map(c=>c&&c[k]).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
+function mapTrailsAll(){const o=new Map();PARTY.forEach(c=>(c&&c.mapTrails||[]).forEach(x=>o.set(x.t,x)));return [...o.values()].sort((a,b)=>a.t-b.t)}
+document.addEventListener('click',e=>{const l=e.target.closest('[data-go-journal]');if(!l||MAPMODE.kind)return;e.preventDefault();if(typeof go==='function')go('journal')});
 function mapSeenAll(){const o=new Map();PARTY.forEach(c=>(c&&c.mapSeen||[]).forEach(p=>o.set(p.id,p)));return [...o.values()]}
 function mapToAll(k,v){PARTY.forEach(c=>{if(!c)return;if(typeof v==='function')v(c);else if(v==null)delete c[k];else c[k]=v});saveParty()}
 const MAPMODE={id:'',kind:''};
 function mapOvHTML(id){const P=mapNewest('mapAt'),T=mapNewest('mapTrail'),sec=store.get('mapsecrets',[]).filter(p=>p.map===id),seen=mapSeenAll().filter(p=>p.map===id);
   const show=mapDM()?sec.map(p=>Object.assign({},p,{shown:seen.some(x=>x.id===p.id)})).concat(seen.filter(x=>!sec.some(p=>p.id===x.id)).map(p=>Object.assign({shown:1},p))):seen.map(p=>Object.assign({shown:1},p));
-  return (T&&T.map===id?`<svg class="map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${+T.ax}" y1="${+T.ay}" x2="${+T.bx}" y2="${+T.by}" vector-effect="non-scaling-stroke"/></svg>`:'')
+  const past=mapTrailsAll().filter(x=>x.map===id&&!(T&&x.t===T.t));
+  return (past.length?`<svg class="map-trail map-trails" viewBox="0 0 100 100" preserveAspectRatio="none">${past.map(x=>`<line class="map-past" x1="${+x.ax}" y1="${+x.ay}" x2="${+x.bx}" y2="${+x.by}" vector-effect="non-scaling-stroke" data-go-journal="1"><title>${esc('Journey: '+(x.label||''))}</title></line>`).join('')}</svg>`:'')
+    +(T&&T.map===id?`<svg class="map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${+T.ax}" y1="${+T.ay}" x2="${+T.bx}" y2="${+T.by}" vector-effect="non-scaling-stroke"/></svg>`:'')
     +show.map(p=>`<button type="button" class="rmap-pin mk map-sec${p.shown?'':' map-hid'}" data-pin="${esc(p.n)}" title="${esc(p.n+(p.note?' · '+p.note:'')+(p.shown?'':' (hidden from the players)'))}" style="left:${+p.x}%;top:${+p.y}%">${mapMk('Dungeon')}<span>${esc(p.n)}</span></button>`).join('')
     +mapFogHTML(id)
     +(P&&P.map===id?`<span class="map-party" style="left:${+P.x}%;top:${+P.y}%" title="The party is here${P.at?': '+esc(P.at):''}"><span>The party</span></span>`:'')}
@@ -356,7 +386,7 @@ function mapOvHTML(id){const P=mapNewest('mapAt'),T=mapNewest('mapTrail'),sec=st
 const mapFogGet=id=>{const F=mapNewest('mapFog');return new Set(F&&F.m&&F.m[id]||[])};
 function mapFogSet(id,cells){const F=mapNewest('mapFog'),m=Object.assign({},F&&F.m||{});if(cells.length)m[id]=cells;else delete m[id];mapToAll('mapFog',{t:Date.now(),m});mapOvDraw()}
 const mapFogCell=(x,y)=>Math.min(9,Math.floor(y/10))*10+Math.min(9,Math.floor(x/10));
-function mapFogHTML(id){const F=mapFogGet(id);if(!F.size)return '';return `<div class="map-fog${mapDM()?' dm':''}" aria-hidden="true">${[...F].map(i=>`<i style="left:${i%10*10}%;top:${Math.floor(i/10)*10}%"></i>`).join('')}</div>`}
+function mapFogHTML(id,F){F=F||mapFogGet(id);if(!F.size)return '';return `<div class="map-fog${mapDM()?' dm':''}" aria-hidden="true">${[...F].map(i=>`<i style="left:${i%10*10}%;top:${Math.floor(i/10)*10}%"></i>`).join('')}</div>`}
 function mapFogPins(){if(mapDM())return;document.querySelectorAll('.mapx').forEach(m=>{const sec=m.closest('section'),F=sec&&mapFogGet(sec.id);if(!F)return;
   m.querySelectorAll('.rmap-pin,.jh-rl').forEach(p=>{const x=parseFloat(p.style.left),y=parseFloat(p.style.top);p.classList.toggle('map-fogged',!isNaN(x)&&F.has(mapFogCell(x,y)))})})}
 function mapOvDraw(){setTimeout(mapFogPins);document.querySelectorAll('.map-ov').forEach(o=>{o.innerHTML=mapOvHTML(o.dataset.ov)});document.querySelectorAll('.map-dm').forEach(o=>{o.outerHTML=mapToolsHTML(o.dataset.map)})}
@@ -366,25 +396,37 @@ function mapToolsHTML(id){const sec=store.get('mapsecrets',[]).filter(p=>p.map==
     <div class="map-dmb"><button class="btn${mode==='party'?' primary':''}" type="button" onclick="mapMode('${id}','party')" aria-pressed="${mode==='party'}">${mode==='party'?'Click the map where the party is…':'Mark where the party is'}</button>
       ${P&&P.map===id?`<button class="btn" type="button" onclick="mapToAll('mapAt',null);mapOvDraw()">Clear the party marker</button>`:''}
       <button class="btn${mode==='secret'?' primary':''}" type="button" onclick="mapMode('${id}','secret')" aria-pressed="${mode==='secret'}">${mode==='secret'?'Click the map to place it…':'Add a hidden place'}</button>
-      <button class="btn${mode==='fog'?' primary':''}" type="button" onclick="mapMode('${id}','fog')" aria-pressed="${mode==='fog'}">${mode==='fog'?'Click squares to clear or cover them… (click here when done)':'Fog of war: clear squares'}</button>
+      <button class="btn${mode==='fog'?' primary':''}" type="button" onclick="mapMode('${id}','fog')" aria-pressed="${mode==='fog'}">${mode==='fog'?'Drag across the map to clear or cover squares… (click here when done)':'Fog of war: clear squares'}</button>
       <button class="btn" type="button" onclick="mapFogSet('${id}',[...Array(100).keys()])">Cover the map in fog</button>${mapFogGet(id).size?`<button class="btn" type="button" onclick="mapFogSet('${id}',[])">Clear all the fog</button>`:''}
-      ${mapNewest('mapTrail')&&mapNewest('mapTrail').map===id?`<button class="btn" type="button" onclick="mapToAll('mapTrail',null);mapOvDraw()">Clear the journey line</button>`:''}</div>
+      ${mapNewest('mapTrail')&&mapNewest('mapTrail').map===id?`<button class="btn" type="button" onclick="mapToAll('mapTrail',null);mapOvDraw()">Clear the journey line</button>`:''}${mapTrailsAll().some(x=>x.map===id)?`<button class="btn" type="button" onclick="mapToAll('mapTrails',null);mapOvDraw()">Clear past journeys</button>`:''}</div>
     ${sec.length?`<ul class="map-secl">${sec.map(p=>`<li><span><b>${esc(p.n)}</b>${p.note?` <small class="note" style="margin:0">${esc(p.note)}</small>`:''} ${seen.has(p.id)?'<span class="b green">Revealed</span>':'<span class="b">Hidden</span>'}</span><span>${seen.has(p.id)?`<button class="btn" type="button" onclick="mapReveal('${p.id}',0)">Hide again</button>`:`<button class="btn primary" type="button" onclick="mapReveal('${p.id}',1)">Reveal to the players</button>`}<button class="btn" type="button" onclick="mapSecDel('${p.id}')" aria-label="Delete ${esc(p.n)}">Delete</button></span></li>`).join('')}</ul>`:'<div class="note" style="margin:6px 0 0">Hidden places show only to you, faded, until you reveal them; then every character in the party carries them.</div>'}</details>`}
 function mapMode(id,kind){if(MAPMODE.id===id&&MAPMODE.kind===kind){MAPMODE.id=MAPMODE.kind=''}else{MAPMODE.id=id;MAPMODE.kind=kind}document.querySelectorAll('.mapx').forEach(m=>m.classList.toggle('map-picking',!!MAPMODE.kind&&m.closest('section')&&m.closest('section').id===MAPMODE.id));mapOvDraw()}
 document.addEventListener('click',e=>{if(!MAPMODE.kind)return;const m=e.target.closest('.mapx');if(!m||m.closest('.mapfs'))return;const sec=m.closest('section');if(!sec||sec.id!==MAPMODE.id||MAPMODE.kind!=='fog'&&e.target.closest('.rmap-pin,.jh-rlb'))return;
   e.preventDefault();e.stopPropagation();const r=m.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10,id=sec.id,kind=MAPMODE.kind;
-  if(kind==='fog'){const F=mapFogGet(id),c=mapFogCell(x,y);if(F.has(c))F.delete(c);else F.add(c);mapFogSet(id,[...F]);return}mapMode(id,kind);
+  if(kind==='fog')return;mapMode(id,kind);
   if(kind==='party'){const near=[...m.querySelectorAll('.rmap-pin')].map(p=>{const b=p.getBoundingClientRect();return [Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY),p.dataset.pin]}).sort((a,b)=>a[0]-b[0])[0];
     mapToAll('mapAt',{map:id,x,y,at:near&&near[0]<40?near[1]:'',t:Date.now()});mapOvDraw();toast('The party is marked on the map'+(near&&near[0]<40?': '+near[1]:''));return}
   const n=(prompt('Name of the hidden place','')||'').trim();if(!n)return;const note=(prompt('A note (only you see it until you reveal it)','')||'').trim();
   const L=store.get('mapsecrets',[]);L.push({id:uid(),map:id,n:n.slice(0,80),note:note.slice(0,200),x,y});store.set('mapsecrets',L);mapOvDraw()},true);
+// the fog brush: press on a square and drag across the map; the first square says whether the stroke clears or covers
+const FOGB={};
+document.addEventListener('pointerdown',e=>{if(MAPMODE.kind!=='fog')return;const m=e.target.closest('.mapx');if(!m||m.closest('.mapfs'))return;const sec=m.closest('section');if(!sec||sec.id!==MAPMODE.id)return;
+  e.preventDefault();const F=mapFogGet(sec.id),at=ev=>{const r=m.getBoundingClientRect();return mapFogCell(Math.max(0,(ev.clientX-r.left)/r.width*100),Math.max(0,(ev.clientY-r.top)/r.height*100))},c=at(e);
+  Object.assign(FOGB,{m,id:sec.id,F,clear:F.has(c),at});FOGB.F[FOGB.clear?'delete':'add'](c);mapFogPaint();try{m.setPointerCapture(e.pointerId)}catch(x){}},true);
+document.addEventListener('pointermove',e=>{if(!FOGB.m)return;const c=FOGB.at(e);if(FOGB.F.has(c)===!FOGB.clear)return;FOGB.F[FOGB.clear?'delete':'add'](c);mapFogPaint()});
+document.addEventListener('pointerup',()=>{if(!FOGB.m)return;const {id,F}=FOGB;FOGB.m=null;mapFogSet(id,[...F])});
+function mapFogPaint(){const o=FOGB.m.querySelector('.map-ov');if(!o)return;const old=o.querySelector('.map-fog');if(old)old.remove();o.insertAdjacentHTML('beforeend',mapFogHTML(FOGB.id,FOGB.F)||'')}
+// a journey clears the fog along its line (and around where it ends)
+function mapFogTrail(id,ax,ay,bx,by){const F=mapFogGet(id);if(!F.size)return;for(let i=0;i<=60;i++){const x=ax+(bx-ax)*i/60,y=ay+(by-ay)*i/60;F.delete(mapFogCell(x,y))}
+  for(const dx of [-10,0,10])for(const dy of [-10,0,10]){const x=bx+dx,y=by+dy;if(x>=0&&x<100&&y>=0&&y<100)F.delete(mapFogCell(x,y))}mapFogSet(id,[...F])}
 function mapReveal(pid,on){const p=store.get('mapsecrets',[]).find(x=>x.id===pid);if(!p)return;mapToAll('mapSeen',c=>{const L=(c.mapSeen||[]).filter(x=>x.id!==pid);if(on)L.push({id:p.id,map:p.map,n:p.n,note:p.note,x:p.x,y:p.y});c.mapSeen=L});mapOvDraw();toast(on?p.n+' is revealed to the party':p.n+' is hidden again')}
 function mapSecDel(pid){const L=store.get('mapsecrets',[]),p=L.find(x=>x.id===pid);if(!p||!confirm('Delete '+p.n+'?'))return;store.set('mapsecrets',L.filter(x=>x!==p));mapToAll('mapSeen',c=>{if(c.mapSeen)c.mapSeen=c.mapSeen.filter(x=>x.id!==pid)});mapOvDraw()}
 // save a rolled journey: to the journal, and (as the DM) drawn on the world map and the party moved to where it ends
 function trvSave(){const R=trvCalc(),L=TRV.last;if(!R||!L)return;const day=new Date().toISOString().slice(0,10),J=store.get('journal',[]);
   J.push({t:`Journey: ${R.a[1]} to ${R.b[1]}`,d:day,body:`${fmt(R.miles)} miles, ${L.days} day${L.days>1?'s':''}${R.sea?' by sea':' on the road'}, in ${(L.season||'').toLowerCase()||'fair weather'}.\n`+(L.hits.length?L.hits.join('\n'):'No encounters.')+(L.wx&&L.wx.length?'\nWeather:\n'+L.wx.join('\n'):'')});store.set('journal',J);
   const clk=role()!=='player'&&typeof clockAdd==='function';if(clk)clockAdd(L.days*1440);
-  if(mapDM()){mapToAll('mapTrail',{map:'map-human',ax:R.a[3],ay:R.a[4],bx:R.b[3],by:R.b[4],t:Date.now()});mapToAll('mapAt',{map:'map-human',x:R.b[3],y:R.b[4],at:R.b[1],t:Date.now()});mapOvDraw()}
+  if(mapDM()){const leg={map:'map-human',ax:R.a[3],ay:R.a[4],bx:R.b[3],by:R.b[4],t:Date.now(),label:`${R.a[1]} to ${R.b[1]}, ${L.days} day${L.days>1?'s':''}${L.season?', '+L.season.toLowerCase():''}`};
+    mapToAll('mapTrails',c=>{c.mapTrails=(c.mapTrails||[]).concat(leg).slice(-12)});mapFogTrail('map-human',leg.ax,leg.ay,leg.bx,leg.by);mapToAll('mapTrail',leg);mapToAll('mapAt',{map:'map-human',x:R.b[3],y:R.b[4],at:R.b[1],t:Date.now()});mapOvDraw()}
   toast('The journey is in the journal'+(mapDM()?', and on the map':'')+(clk?`; the calendar moves on ${L.days} day${L.days>1?'s':''}`:''))}
 
 // ── Dragonfall: adventures and the island's people, under its map; a tale of Dragonfall among the hooks

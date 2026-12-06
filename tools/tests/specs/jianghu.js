@@ -200,7 +200,38 @@ module.exports = [
     await p.evaluate(() => { store.set('mapsecrets', [{ id: 's1', map: 'map-human', n: 'Secret Barrow', note: 'lich', x: 50, y: 50 }]); HC = null; setRole('player'); renderRealms(); }); await p.waitForTimeout(300);
     const pv = await p.evaluate(() => { document.querySelectorAll('details').forEach(d => d.open = true); return document.body.innerText + (/Raise standing/.test(document.body.innerHTML) ? ' RAISE' : ''); });
     t.ok(!/Secret Barrow/.test(pv) && !/Secret:/.test(pv) && !/For the DM/.test(pv) && !/DM map tools/.test(pv) && !/ RAISE$/.test(pv), 'a player sees no hidden place, secret, twist or DM tool');
-    t.ok(await p.evaluate(() => document.querySelectorAll('#map-human .map-fog i').length === 99 && !document.querySelector('#map-human .map-fog.dm') && document.querySelectorAll('#map-human .map-fogged').length > 5), 'players see the fog as solid, and the places under it are hidden');
+    t.ok(await p.evaluate(() => (n => n > 60 && n < 99)(document.querySelectorAll('#map-human .map-fog i').length) && !document.querySelector('#map-human .map-fog.dm') && document.querySelectorAll('#map-human .map-fogged').length > 5), 'players see the fog as solid (less the squares the journey crossed), and the places under it are hidden');
+  } },
+  { name: 'world 2: names on six close-ups, the fog brush, past journeys, the calendar\'s weather and festivals, standing at the shop and on the road, what the party knows', run: async t => {
+    let p = await t.open('realms'); await p.waitForTimeout(300);
+    await p.evaluate(() => { HC = []; PARTY.length = 0; PARTY.push({ id: 'k1', name: 'Ara', gear: [], inv: [] }, { id: 'k2', name: 'Bo', gear: [], inv: [] }); saveParty(); store.set('clock', { day: 20, min: 480, lights: [] }); store.set('journal', []); setRole('dm'); renderRealms(); });
+    await p.waitForTimeout(300);
+    const cl = await p.evaluate(() => [...document.querySelectorAll('.map-close section')].map(s => [s.id, s.querySelectorAll('.rmap-pin').length, s.querySelectorAll('.jh-pl').length]));
+    t.ok(cl.length === 6 && cl.every(([, a, b]) => a >= 2 && a === b), 'six close-ups, each place named: ' + JSON.stringify(cl));
+    await p.evaluate(() => { const s = document.getElementById('map-close-mountains'); s.closest('details').open = true; s.scrollIntoView({ behavior: 'instant' }); }); await p.waitForTimeout(600);
+    t.ok(await p.evaluate(() => { const box = document.querySelector('#map-close-mountains .mapx'), ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      const L = [...box.querySelectorAll('.jh-pl')].map(e => e.getBoundingClientRect()), P = [...box.querySelectorAll('.rmap-pin')].map(e => e.getBoundingClientRect()); return L.every(a => !P.some(b => ov(a, b))); }), 'a close-up\'s names sit clear of its markers');
+    await p.evaluate(() => { document.getElementById('map-human').scrollIntoView({ behavior: 'instant' }); mapFogSet('map-human', [...Array(100).keys()]); mapMode('map-human', 'fog'); }); await p.waitForTimeout(150);
+    const box = await p.evaluate(() => { const r = document.querySelector('#map-human .mapx').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await p.mouse.move(box[0] + box[2] * .05, box[1] + box[3] * .05); await p.mouse.down(); await p.mouse.move(box[0] + box[2] * .35, box[1] + box[3] * .05, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(150);
+    t.eq(await p.evaluate(() => PARTY[0].mapFog.m['map-human'].length), 96, 'one stroke of the fog brush clears a row of four squares');
+    await p.evaluate(() => mapMode('map-human', 'fog'));
+    await p.selectOption('#trv-a', 'Blossom Shire'); await p.selectOption('#trv-b', 'Ironblood'); await p.click('#trv button:has-text("Roll the journey")'); await p.click('#trv button:has-text("Save the journey")'); await p.waitForTimeout(150);
+    await p.selectOption('#trv-a', 'Ironblood'); await p.selectOption('#trv-b', 'Riverend'); await p.click('#trv button:has-text("Roll the journey")'); await p.click('#trv button:has-text("Save the journey")'); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => PARTY.every(c => c.mapTrails.length === 2) && document.querySelectorAll('#map-human .map-past').length === 1 && PARTY[0].mapFog.m['map-human'].length < 90), 'journeys stay on the map as a faint trail, and clear the fog they cross');
+    t.ok(await p.evaluate(() => /Blossom Shire to Ironblood/.test(document.querySelector('#map-human .map-past title').textContent)), 'a past leg says where it went');
+    t.ok(await p.evaluate(() => { const f = calFests(20); return f.some(e => /Blossom Fair/.test(e.t) && e.day === 30) && /Pangea|Jianghu|Dragonfall/.test(calWxHTML(20)) && calWx(20).text === calWx(20).text; }), 'the calendar has each land\'s festivals and the day\'s weather');
+    p = await t.open('tools', p); await p.evaluate(() => { HC = []; setRole('dm'); calOpen(); }); await p.waitForTimeout(200);
+    t.ok(await p.evaluate(() => /Weather today/.test($('cal').innerText) && /Blossom Fair/.test($('cal').innerText)), 'the calendar shows the weather and the coming festival');
+    p = await t.open('shop', p); await p.evaluate(() => { HC = []; setRole('dm'); SHOPST = null; store.set('shop', { size: 2 }); mapToAll('jhStand', { t: Date.now(), s: { 'House Baek': 2, 'House Hwarin': -2 } }); renderShop(); }); await p.waitForTimeout(200);
+    await p.selectOption('select[onchange^="standShop"]', 'House Baek'); await p.waitForTimeout(100);
+    t.eq(await p.evaluate(() => [SHOPST.fac, SHOPST.adj]), ['House Baek', -10], 'a friendly faction\'s town sells cheaper');
+    await p.selectOption('select[onchange^="standShop"]', 'House Hwarin'); await p.waitForTimeout(100);
+    t.eq(await p.evaluate(() => SHOPST.adj), 25, 'a hostile one dearer');
+    t.ok(await p.evaluate(() => { let hit = 0, hunt = 0; for (let i = 0; i < 60; i++) { const R = rng32(i); const h = jhHook(R); if (h && /friend of House Baek/.test(h.text)) hit++; const e = jhTravelEvent(rng32(i + 99)); if (/Hunters of <b>House Hwarin/.test(e)) hunt++; } return hit > 0 && hunt > 0; }), 'friends send work, and enemies send hunters');
+    p = await t.open('realms', p); await p.evaluate(() => { setRole('player'); renderRealms(); }); await p.waitForTimeout(300);
+    const k = await p.evaluate(() => { const d = document.getElementById('know'); return d && d.open && d.innerText; });
+    t.ok(k && /Day \d+/.test(k) && /Riverend/.test(k) && /House Baek/.test(k) && /Honoured/.test(k) && /Blossom Shire to Ironblood/.test(k), 'a player sees what the party knows: the day, where it is, who knows it, its journeys');
   } },
   { name: 'phone: the travel planner, map tools, crystal market, Forge core and harvest list fit the screen', phone: true, run: async t => {
     const fits = p => p.evaluate(() => { const W = innerWidth, bad = [...document.querySelectorAll('.trv,.map-dm,.jh-mkt,.jh-fc,.jh-hv,.mapx')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > W + 1); }).map(e => e.className); return { over: document.scrollingElement.scrollWidth - W, bad }; });

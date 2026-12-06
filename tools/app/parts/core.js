@@ -332,7 +332,11 @@ function realmAtlasHTML(r){const A=ATL().realms[r.n];if(!A)return `<div class="p
 function dimCardHTML(d,open){const R=REALMS.find(x=>x.n===d.realm)||{},lv=d.realm==='Inner Realm'?'51–60':d.realm==='Outer Realm'?'61–70':'';
   const chips=(names,find)=>names.map(n=>{const x=find(n);return x?refChip(x):`<span class="chip">${esc(n)}</span>`}).join('');
   return `<details class="fold dim-card" data-dim="${esc(d.n)}"${open?' open':''} style="--rc:${R.color||'var(--acc)'}"><summary><b>${esc(d.n)}</b> <small class="dim-k">${esc(d.kind)}${d.law?' · Law of '+esc(d.law):''}${lv?' · levels '+lv:''}</small></summary>
-    <div class="dim-b"><p>${esc(d.ds)}</p>${d.life?`<p><b>Who lives here.</b> ${esc(d.life)}</p>`:''}${d.dangers?`<p><b>Dangers.</b> ${esc(d.dangers)}</p>`:''}${d.travel?`<p><b>Getting in.</b> ${esc(d.travel)}</p>`:''}
+    ${open?dimBodyHTML(d):'<div class="dim-b" data-dimlazy="1"></div>'}`}
+// a dimension's body is built when its card is first opened: the Realms page has some fifty of them, folded
+document.addEventListener('toggle',e=>{const c=e.target;if(!c.classList||!c.classList.contains('dim-card')||!c.open)return;const b=c.querySelector('.dim-b[data-dimlazy]'),d=b&&dimByName(c.dataset.dim);if(d)b.outerHTML=dimBodyHTML(d)},true);
+function dimBodyHTML(d){const chips=(names,find)=>names.map(n=>{const x=find(n);return x?refChip(x):`<span class="chip">${esc(n)}</span>`}).join('');
+  return `<div class="dim-b"><p>${esc(d.ds)}</p>${d.life?`<p><b>Who lives here.</b> ${esc(d.life)}</p>`:''}${d.dangers?`<p><b>Dangers.</b> ${esc(d.dangers)}</p>`:''}${d.travel?`<p><b>Getting in.</b> ${esc(d.travel)}</p>`:''}
     ${d.hooks&&d.hooks.length?`<p><b>Adventure hooks.</b></p><ul class="atl-l">${d.hooks.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`:''}
     ${d.mons&&d.mons.length?`<div class="dim-row"><span>Natives</span><div class="chips">${chips(d.mons,n=>MON_IDX.get(lc(n)))}</div></div>`:''}
     ${d.mats&&d.mats.length?`<div class="dim-row"><span>Materials</span><div class="chips">${chips(d.mats,findMat)}</div></div>`:''}

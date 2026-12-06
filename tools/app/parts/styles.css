@@ -1472,3 +1472,8 @@ body{font-size:calc(15px * var(--ts))}
 .map-fogged{visibility:hidden}
 .map-close{margin:10px 0}
 .trv-wxl{margin:4px 0;padding-left:18px}
+.jh-rl.jh-pl{text-transform:none;letter-spacing:0;font-weight:600;font-size:clamp(.6rem,1.6vw,.74rem);background:rgba(246,236,210,.9);border:1px solid rgba(59,38,18,.25)}
+.map-trails{pointer-events:none}
+.map-trails .map-past{stroke:#7a2a1e;stroke-width:2;stroke-dasharray:4 4;opacity:.45;pointer-events:stroke;cursor:pointer}
+.map-trails .map-past:hover{opacity:.9}
+.map-picking{touch-action:none}
