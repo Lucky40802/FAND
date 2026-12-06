@@ -280,8 +280,15 @@ log.push('harvest parts: +' + genAdded + ' materials (now ' + D.MATS.length + ')
       D.MATS.push(ex); have[name.toLowerCase()] = 1; added++;
     });
   });
+  // talisman paper and cinnabar inks (2026-12-05): supplies the Talisman school uses up when it inscribes
+  (C.talSupplies || []).forEach(function (t) {
+    if (have[t[0].toLowerCase()]) return; var g = t[1];
+    D.MATS.push({ n: t[0], realm: 'Human', gr: 'Human ' + g, prop: '', tc: 'U', tier: R.tier(c), g: g, rank: R.rank(c, g), il: R.level(c, g), rar: rarity(c, g), price: price(c, g, 'U'), ty: R.TYPES.U,
+      ds: t[3] + ' Made on the Murim continent for the Talisman school.', where: 'The Murim continent: talisman shops of Hwaseong and the river towns, and the Vermilion Ink Hall', by: 'Bought, or made by a talisman master', site: 1, dim: 'The Jianghu', land: 'The Jianghu', tal: { lv: t[2] } });
+    have[t[0].toLowerCase()] = 1; added++;
+  });
   D.MATS.sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; });
-  log.push('spirit herbs of the Murim continent: +' + added);
+  log.push('spirit herbs and talisman supplies of the Murim continent: +' + added);
 })();
 
 // ---- alloys, the base ores they need, and more herbs (data/alloys.js): an alloy keeps its recipe for the Smelter

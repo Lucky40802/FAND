@@ -20,10 +20,10 @@ ok(cb.after[0]===2&&cb.after[1]===1&&cb.after[2]===350,'its lightning strikes on
 const lt=await p.evaluate(()=>{const seq=[0.1,0.1,0.5,0.1,0.5];let i=0;const R=()=>seq[i++%seq.length];const L=murimLoot('Human',30,2,R);
   const far=(()=>{const keep=PARTY.slice();PARTY.length=0;const x=murimLoot('Hell',30,2,()=>0.01);PARTY.push(...keep);return x})();
   const T=rollTreasure('Human',30,2,()=>0.05),shopA=murimShop('Human','alch',3,rng32(7)),shopB=murimShop('Human','arcane',4,rng32(9)),shopC=murimShop('Hell','arcane',4,rng32(9));
-  return {L,vault:L.filter(n=>!!findMat(n)),far,tm:T.murim,shopA:shopA.map(x=>x.n+' '+x.price),shopB:shopB.map(x=>x.n),shopC:shopC.length}});
+  const SUP=new Set((CU().talSupplies||[]).map(t=>t[0])),tal=x=>SUP.has(x.n)||/^Talisman: /.test(x.n);return {L,vault:L.filter(n=>!!findMat(n)),far,tm:T.murim,shopA:shopA.filter(x=>!tal(x)).map(x=>x.n+' '+x.price),shopB:shopB.filter(x=>!tal(x)).map(x=>x.n),shopC:shopC.length,talA:shopA.filter(tal).map(x=>x.n),talB:shopB.filter(tal).map(x=>x.n)}});
 ok(lt.L.some(n=>/^[^:]+ \((100|1,000)-year\)$/.test(n)&&lt.vault.includes(n))&&lt.L.some(n=>/^Manual: /.test(n)),'a hoard at level 30 holds a 100-year herb (a hoard may hold one an age older) and a manual: '+lt.L.join(', '));
 ok(!lt.far.length&&Array.isArray(lt.tm),'outside the Human Realm, only a cultivating party finds them; the treasure roll carries them ('+lt.tm.join(', ')+')');
-ok(lt.shopA.length===3&&lt.shopA.every(x=>/-year\)/.test(x))&&lt.shopB.length===2&&lt.shopB.every(x=>/^Manual: /.test(x))&&lt.shopC===0,'an alchemist sells spirit herbs; the Human Realm\'s curio shops sell manuals: '+lt.shopA.concat(lt.shopB).join(' | '));
+ok(lt.shopA.length===3&&lt.shopA.every(x=>/-year\)/.test(x))&&lt.shopB.length===2&&lt.shopB.every(x=>/^Manual: /.test(x))&&lt.shopC===0&&lt.talA.includes('Talisman Paper')&&lt.talB.some(n=>/^Talisman: /.test(n)),'an alchemist sells spirit herbs and talisman paper; the Human Realm\'s curio shops sell manuals and ready talismans: '+lt.shopA.concat(lt.shopB,lt.talA,lt.talB).join(' | '));
 // enemies and beasts
 const en=await p.evaluate(()=>{let i=0;const seq=[0.2,0.6,0.3,0.1,0.9,0.5,0.4,0.1,0.7,0.2];const R=()=>seq[i++%seq.length];const f=murimFeat(45,R);
   MURIM={};murimBeast();const B=MURIM.beast,m=MON_IDX.get(lc(B.mon||''));store.set('combat',{round:1,turn:0,list:[]});murimBeastFight();const C=store.get('combat');return {f:f&&f[1],B,jh:!!(m&&m.jh),fight:C.list.map(x=>x.name)}});

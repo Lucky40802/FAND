@@ -30,9 +30,9 @@ ok(K.kind==='Steel Defender'&&K.q===1&&Math.abs(K.f-K.want)<1e-9,'a Battle Smith
 ok(K.ac===K.refac+3&&K.metal===1,'a metal frame adds +1 AC (AC '+K.ac+'), and the frame and armament are used up');
 await p.selectOption('#art-forge select[aria-label="Add an upgrade"]',await p.evaluate(()=>T_MAT.metal));
 const U=await p.evaluate(()=>{const N=artNow(PARTY[0]);return {ups:N.ups.length,hp:N.hp,lines:new RegExp(T_MAT.metal.replace(/[^\w ]/g,'.')+'( ×\\d)? \\(Hell, grade').test(document.getElementById('art-forge').textContent)}});ok(U.ups===1&&U.hp===Math.round(K.hp/1*1.1)||Math.abs(U.hp-K.hp*1.1)<=1,'an upgrade adds 10% hit points ('+K.hp+' → '+U.hp+'), '+K.slots+' slots at level 25');ok(U.lines,'parts and upgrades list their properties and traits');
-// sheet: charges, construct, ally lines
+// sheet: charges, construct, ally lines (every page of the sheet: only the open one is drawn until it prints)
 await p.goto('file://'+path.resolve(process.argv[2],'sheet.html'));await p.waitForSelector('#sh-who');await p.waitForTimeout(800);
-const sh=await p.evaluate(()=>{SHEET_ID='a1';renderSheet();const T=document.getElementById('content').textContent;SHEET_ID='f1';renderSheet();const B=document.getElementById('content').textContent;return {T,B}});
+const sh=await p.evaluate(()=>{SHEET_ID='a1';renderSheet();sheetFillAll();const T=document.getElementById('content').textContent;SHEET_ID='f1';renderSheet();sheetFillAll();const B=document.getElementById('content').textContent;return {T,B}});
 ok(/Radiant Weapon charges: ●●●●/.test(sh.T)&&/Steel Defender/.test(sh.T)&&/no ammo needed/.test(sh.T),'Tink\'s sheet: charges, the construct, Repeating Shot needs no ammunition');
 ok(/Enhanced Weapon \(by Tink\): \+2 Accuracy \(included\), damage \+12d4/.test(sh.B),'Bo\'s sheet shows the infusion Tink put in his greatsword');
 const rest=await p.evaluate(()=>{const c=PARTY[0];artCharge('a1','Radiant Weapon|Longsword',4,1);const used=c.infCh['Radiant Weapon|Longsword'];c.construct.dead=true;charRest(c,'long');return {used,after:c.infCh,open:!c.infLocked,dead:c.construct.dead}});

@@ -1476,3 +1476,11 @@ body{font-size:calc(15px * var(--ts))}
 .map-trails{pointer-events:none}
 .map-trails .map-past{stroke:#7a2a1e;stroke-width:2;stroke-dasharray:4 4;opacity:.45;pointer-events:stroke;cursor:pointer}
 .map-trails .map-past:hover{opacity:.9}
+/* Murim, part six (2026-12-05): the sect standing list, the cultivation journal's timeline, the starter adventure */
+.ms-stand .stand-l{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 14px}
+.ms-stand .stand-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ms-stand .stand-r>span:first-child{flex:1 1 auto;min-width:0}
+.ms-stand .stand-b{display:inline-flex;gap:2px}.ms-stand .stand-b .btn{padding:0 8px;min-width:0}
+.cu-tl{list-style:none;margin:6px 0 0;padding:0 0 0 4px;border-left:2px solid var(--line)}
+.cu-tl li{display:flex;gap:8px;align-items:baseline;padding:3px 0 3px 8px;position:relative}.cu-tl li>span:nth-child(2){flex:1;min-width:0}
+.cu-tl small{color:var(--muted);white-space:nowrap}.cu-tl-i{width:1.4em;text-align:center;flex:none}
+.ms-adv{margin-top:6px}.ms-adv ol{margin:6px 0 0}.ms-adv li{margin:0 0 6px}
