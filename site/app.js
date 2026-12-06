@@ -2902,7 +2902,7 @@ const REALM_MAPS={Human:{img:'img/maps/human-new.jpg',old:'img/maps/human.jpg',t
     ['Town','Thoughtless','beside the Dungeon of Thought',60.6,30.6],
     ['Town','Greece','',65.9,37.0],
     ['Town','Rome','',58.2,44.3],
-    ['Town','River Grove','on the river',76.3,21.9],
+    ['Town','River Grove','on the river',69.5,27.5],
     ['Town','Iron Forge','near Ironblood',50.3,12.1],
     ['Port city','Grandia','',65.7,45.1],
     ['Port city','The Arena','on the border',84.8,45.4],
@@ -2920,7 +2920,7 @@ const REALM_MAPS={Human:{img:'img/maps/human-new.jpg',old:'img/maps/human.jpg',t
     ['Capital','Frostgate','the Jianghu: the northern pass: House Seol and its Beast Ledgers',7.0,6.0],
     ['Capital','The Red Gate','the Jianghu: the Ten Thousand Mountains: the Scripture Vault of the Crimson Heaven Cult',20.0,66.0],
     ['Port city','Saltstair','Dragonfall Island: its port, where mortals trade with the clans',61.7,10.6],
-    ['Town','Windrest','Dragonfall Island: a cliff town',50.3,12.1]]}};
+    ['Town','Windrest','Dragonfall Island: a cliff town',57.0,15.5]]}};
 // a realm's map (the Human Realm: the owner's world sheet), in the same system as the Jianghu's and Dragonfall's (jianghu.js)
 function realmMapPhotoHTML(rn){const M=REALM_MAPS[rn];if(!M||!SITE||typeof mapSecHTML!=='function')return '';
   return mapSecHTML('map-'+pid(rn),M,`Drawn by the campaign owner${M.old?` · <a href="${M.old}" target="_blank" rel="noopener">the first map</a>`:''}`,'',rn==='Human'&&typeof trvHTML==='function'?trvHTML():'')}
