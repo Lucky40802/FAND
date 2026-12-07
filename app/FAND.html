@@ -1498,10 +1498,10 @@ body{font-size:calc(15px * var(--ts))}
 .law-w .law-bad{color:var(--red)}
 .bounty-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bounty-f .sel{flex:1 1 120px;min-width:0}
 .trade-t{margin-top:6px;font-size:.88rem}.trade-t tr.on td{background:var(--goldbg)}.trade-t .good,.trade-r .good{color:var(--green)}.trade-t .bad,.trade-r .bad{color:var(--red)}
-.rum-l{margin:8px 0 0;padding-left:20px;line-height:1.6}.rum-l .b{margin-right:4px}
+.rum-l{margin:8px 0 0;padding-left:20px;line-height:1.6}
 .cb-wxl{margin:4px 0 6px;padding-left:18px}
 .mk-key .mk-f{cursor:pointer}.mk-key .mk-f[aria-pressed=false]{opacity:.45;text-decoration:line-through}
-.rmap-pin.mk-hide{display:none}.mapx.mk-q .rmap-pin:not(.mk-hit){opacity:.25}.rmap-pin.mk-hit{z-index:6;filter:drop-shadow(0 0 4px var(--gold))}
+.mk-hide{display:none!important}.mk-q [data-pin]:not(.mk-hit){opacity:.25}.mk-hit{z-index:6;filter:drop-shadow(0 0 4px var(--gold))}
 .map-q{flex:1 1 160px;max-width:240px;margin-left:auto}
 @media print{body.map-print{visibility:hidden}body.map-print .map-print-on{visibility:visible;position:absolute;left:0;top:0;width:190mm}body.map-print .map-print-on .map-fsb,body.map-print .map-print-on .map-dm,body.map-print .map-print-on .map-q,body.map-print .map-print-on .trv,body.map-print .map-print-on .rumour,body.map-print .map-print-on .bounty,body.map-print .map-print-on .map-close{display:none!important}body.map-print .map-print-on details:not([open])>:not(summary){display:none}body.map-pl .map-print-on .map-hid,body.map-pl .map-print-on .map-fog,body.map-pl .map-print-on .mk-hide{display:none!important}}
 </style>
@@ -9294,7 +9294,7 @@ function rumourDraw(){const el=$('rumour');if(el)el.outerHTML=rumourHTML()}
 function rumourHTML(){if(!SITE||!mapDM())return '';const P=trvPlaces().filter(p=>/^(Capital|Town|Village|Port)/.test(p[0])||lawOf(p[1]));const pool=P.length?P:trvPlaces();const pl=pool.find(p=>p[1]===RUM.at),B=pl&&bountyFor(pl),lab={true:['True','green'],half:['Half-true','gold'],false:['False','red']};
   return `<div class="panel rumour" id="rumour"><b>The rumour board</b> <small class="note" style="margin:0">three things the party hears in a town; only you see which are true</small>
     <div class="trv-f"><label>Town<select class="sel" id="rum-at" onchange="RUM.at=this.value">${'<option value="">Choose a place</option>'+pool.map(p=>`<option${p[1]===RUM.at?' selected':''}>${esc(p[1])}</option>`).join('')}</select></label><button class="btn" type="button" onclick="rumourRoll($('rum-at').value)">🎲 Hear the rumours</button></div>
-    ${RUM.L.length?`<ol class="rum-l">${RUM.L.map(([k,t])=>`<li><span class="b ${lab[k][1]}">${lab[k][0]}</span> ${esc(t)}</li>`).join('')}</ol>${B?`<p class="note law-w" style="margin:4px 0 0"><span class="law-bad"><b>On the wall:</b> a wanted notice from ${esc(B.on)}, ${B.gp} gp, with a fair likeness of the party.</span></p>`:''}`:''}</div>`}
+    ${RUM.L.length?`<ol class="rum-l">${RUM.L.map(([k,t])=>`<li><span class="b ${lab[k][1]}" style="margin-right:4px">${lab[k][0]}</span> ${esc(t)}</li>`).join('')}</ol>${B?`<p class="note law-w" style="margin:4px 0 0"><span class="law-bad"><b>On the wall:</b> a wanted notice from ${esc(B.on)}, ${B.gp} gp, with a fair likeness of the party.</span></p>`:''}`:''}</div>`}
 
 // ── weather in combat: today's weather on the calendar, carried into the combat tracker with what it does in a fight.
 // The DM can turn it off (store 'cbwx').
