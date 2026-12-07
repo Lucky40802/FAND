@@ -233,8 +233,39 @@ module.exports = [
     const k = await p.evaluate(() => { const d = document.getElementById('know'); return d && d.open && d.innerText; });
     t.ok(k && /Day \d+/.test(k) && /Riverend/.test(k) && /House Baek/.test(k) && /Honoured/.test(k) && /Blossom Shire to Ironblood/.test(k), 'a player sees what the party knows: the day, where it is, who knows it, its journeys');
   } },
+  { name: 'world 3: laws on the map and in the travel planner, bounties and hunters, trade runs, the rumour board, weather in combat, the filtering key, print', run: async t => {
+    let p = await t.open('realms');
+    await p.evaluate(() => { HC = []; PARTY.length = 0; PARTY.push({ id: 'b1', name: 'Ara', gear: [], inv: [['Ironblood ore', 3]] }, { id: 'b2', name: 'Bo', gear: [], inv: [] }); saveParty(); store.set('clock', { day: 280, min: 480, lights: [] }); store.set('journal', []); store.set('lootpool', {}); setRole('dm'); TRV.a = 'Blossom Shire'; TRV.b = 'Ironblood'; renderRealms(); });
+    await p.waitForTimeout(300);
+    t.ok(/Law: Governance, sworn as the Oath of the Vein/.test(await p.getAttribute('#map-human > .mapx .rmap-pin[data-pin="Ironblood"]', 'title')), 'a capital\'s pin shows its law');
+    t.ok(await p.evaluate(() => /The Laws of Pangea/.test($("laws").textContent) && /Continental Assembly/.test($("laws").textContent)), 'the laws panel, with the Compact');
+    t.ok(/Ara carries Ironblood ore, and Ironblood forbids carrying the Vein/.test(await p.innerText('#trv')), 'the planner warns about outlawed cargo');
+    await p.evaluate(() => { bountyAdd('Ironblood', 300, 'smuggled ore'); TRV.a = 'Blossom Shire'; TRV.b = 'Ironblood'; trvDraw(); });
+    t.ok(/Wanted: Ironblood has 300 gp/.test(await p.innerText('#trv')) && /Ironblood/.test(await p.innerText('#bounty')), 'a bounty shows in the planner and its panel');
+    t.ok(await p.evaluate(() => { let h = 0; for (let i = 0; i < 12; i++) { trvRoll(); if (/Bounty hunters sent by/.test($('trv-log').innerText)) h++; } return h > 0; }), 'hunters come on the road to a land that wants the party');
+    await p.evaluate(() => { TRD8.g = 'Grain'; TRD8.q = 20; trvDraw(); trvRoll(); });
+    const tr = await p.innerText('#trv-log'); t.ok(/The cargo: 20 loads of Grain/.test(tr) && /(profit|loss) of/.test(tr), 'a trade run rolls its profit');
+    t.ok(await p.evaluate(() => { const G = GOODS.find(g => g[0] === 'Grain'), P = trvPlaces(); return tradePrice(G, P.find(x => x[1] === 'Blossom Shire'), 100) < tradePrice(G, P.find(x => x[1] === 'Ironblood'), 100); }), 'grain is cheap in the Shire and dear in Ironblood');
+    await p.evaluate(() => { TRV.last.net = 50; TRV.last.looted = 0; tradeLoot(); }); t.eq(await p.evaluate(() => lootPool().gp), 50, 'profit goes to the loot pool');
+    await p.evaluate(() => { trvSave(); }); t.ok(await p.evaluate(() => /Trade: 20 loads of Grain/.test(store.get('journal', []).slice(-1)[0].body)), 'the trade goes in the journal');
+    await p.evaluate(() => bountyEnd(bountyAll()[0].id, 1)); t.eq(await p.evaluate(() => bountyAll().length), 0, 'a bounty is paid off');
+    await p.evaluate(() => { standAdd('House Hwarin', -3); }); t.ok(await p.evaluate(() => bountyAll().some(b => b.on === 'House Hwarin')), 'blood enemies post a bounty themselves');
+    await p.evaluate(() => { bountyAdd('Ironblood', 100, ''); rumourRoll('Ironblood'); });
+    const rm = await p.innerText('#rumour'); t.ok(/True/.test(rm) && /Half-true/.test(rm) && /False/.test(rm) && /wanted notice from Ironblood/.test(rm), 'three rumours, labelled, with the wanted notice');
+    await p.click('#map-human [data-mkf="Dungeon"]');
+    t.ok(await p.evaluate(() => [...document.querySelectorAll('#map-human > .mapx .rmap-pin[data-g="Dungeon"]')].every(x => getComputedStyle(x).display === 'none')), 'the key hides dungeons');
+    await p.fill('#map-human [data-mapq]', 'riverend');
+    t.ok(await p.evaluate(() => document.querySelector('#map-human > .mapx .rmap-pin[data-pin="Riverend"]').classList.contains('mk-hit') && document.querySelector('#map-human > .mapx').classList.contains('mk-q')), 'the search lights up a place');
+    t.eq(await p.$$eval('#map-human > .sec-h [data-mapprint]', x => x.length), 2, 'print buttons, and a players\' copy for the DM');
+    await p.evaluate(() => { window.print = () => { window.__pr = [document.body.classList.contains('map-print'), document.body.classList.contains('map-pl'), $('map-human').classList.contains('map-print-on')]; }; });
+    await p.click('#map-human > .sec-h [data-mapprint][data-pl]'); t.eq(await p.evaluate(() => window.__pr), [true, true, true], 'printing marks the page and the map');
+    p = await t.open('combat', p); await p.evaluate(() => { HC = []; store.set('clock', { day: 280, min: 480, lights: [] }); store.set('cbwx', true); renderCombat(); }); await p.waitForTimeout(150);
+    t.ok(await p.evaluate(() => /Weather/.test(document.querySelector('.cb-wx').innerText) && /Winter/.test(document.querySelector('.cb-wx').innerText)), 'the calendar\'s weather is in the combat tracker');
+    t.ok(await p.evaluate(() => { const o = CB_WX.find(x => x[0].test('A blizzard: the party digs in')); return o && /Difficult terrain/.test(o[1]); }), 'a blizzard has its effect');
+    await p.click('.cb-wx button'); t.ok(await p.evaluate(() => document.querySelector('.cb-wx.off') && store.get('cbwx') === false), 'the DM turns it off');
+  } },
   { name: 'phone: the travel planner, map tools, crystal market, Forge core and harvest list fit the screen', phone: true, run: async t => {
-    const fits = p => p.evaluate(() => { const W = innerWidth, bad = [...document.querySelectorAll('.trv,.map-dm,.jh-mkt,.jh-fc,.jh-hv,.mapx')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > W + 1); }).map(e => e.className); return { over: document.scrollingElement.scrollWidth - W, bad }; });
+    const fits = p => p.evaluate(() => { const W = innerWidth, bad = [...document.querySelectorAll('.trv,.map-dm,.jh-mkt,.jh-fc,.jh-hv,.mapx,.laws,.bounty,.rumour,.trade,.mk-key')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > W + 1); }).map(e => e.className); return { over: document.scrollingElement.scrollWidth - W, bad }; });
     let p = await t.open('realms'); await p.evaluate(() => { HC = []; setRole('dm'); PARTY.length = 0; PARTY.push({ id: 'h1', name: 'Ara', cls: 'Ranger', level: 5, abil: { wis: 14 }, coins: { gp: 900 }, gear: [], inv: [['Mana core: Murky Core (Clear)', 1]] }); saveParty(); TRV.a = 'Blossom Shire'; TRV.b = 'Hwaseong'; renderRealms(); }); await p.waitForTimeout(300);
     let r = await fits(p); t.ok(r.over <= 1 && !r.bad.length, 'Realms: ' + JSON.stringify(r));
     p = await t.open('shop', p); await p.evaluate(() => { HC = []; SHOPST = null; store.set('shop', { size: 4 }); renderShop(); }); await p.waitForTimeout(200);

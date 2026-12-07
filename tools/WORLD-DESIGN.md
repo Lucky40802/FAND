@@ -86,3 +86,12 @@ Added on 2026-12-05:
 - Festivals (`FESTS` in jianghu.js) fall on fixed days of each season, for each land.
 - A Shop can name the faction whose town it is (`shop.fac`); its price change then follows the party's standing there.
 
+- The Laws of Pangea (`LAWS` in jianghu.js, from `archive/pangea/`): each capital's people, the law that holds it, its
+  court, its heaviest penalty, what it forbids (patterns matched against the party's `inv` and `gear`) and a DM hook.
+  The travel planner uses the capital nearest the destination.
+- Bounties are shared on the characters as `c.bounty = {t, L:[{id, on, gp, why, day}]}`. Standing falling to −3 posts
+  one (250 gp). Hunters come on the road to a land whose capital, or one of whose factions, posted it.
+- Trade goods (`GOODS`): base price, where they are cheap (×0.7) and where dear (×1.5); winter raises food and furs,
+  autumn lowers grain and wine, a festival in the land within three days adds a fifth. Tolls are 5% on Pangea's
+  roads, port fees 3% by sea, and each fight on the road loses a tenth of the cargo.
+- The rumour board and the combat weather are the DM's alone; the weather can be turned off (`store 'cbwx'`).

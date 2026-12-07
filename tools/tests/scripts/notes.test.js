@@ -2,12 +2,12 @@ const { chromium } = require('../pw.js');
 const http=require('http'),fs=require('fs'),path=require('path');const ROOT=process.argv[2];
 const srv=http.createServer((q,r)=>{let f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':'text/html'});r.end(d)})});
 let fails=0;const ok=(c,m)=>{console.log((c?'  ok   ':'  FAIL ')+m);if(!c)fails++};
-(async()=>{await new Promise(r=>srv.listen(8902,r));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:850}});p.on('pageerror',e=>{fails++;console.log('PAGEERROR',e.message)});await p.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());
+(async()=>{await new Promise(r=>srv.listen(8902,r));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:850}});p.setDefaultTimeout(60000);p.on('pageerror',e=>{fails++;console.log('PAGEERROR',e.message)});await p.route('https://vppvpmwjqcgixtfxpukh.supabase.co/**',r=>r.abort());
  await p.goto('http://127.0.0.1:8902/bestiary.html',{timeout:60000});await p.waitForSelector('.card',{timeout:60000});
  await p.click('.card >> nth=0');await p.waitForSelector('.mnote');const n0=await p.evaluate(()=>CUR.n);
  await p.click('.mnote summary');await p.fill('#noteTxt','weak to radiant, met in the swamp');
  // the note saves a moment after typing stops: wait for it (a fixed wait failed when the machine was busy)
- await p.waitForFunction(n=>noteOf(MON_IDX.get(n.toLowerCase())||CUR).includes('radiant'),n0,{timeout:10000}).catch(()=>{});
+ await p.waitForFunction(n=>noteOf(MON_IDX.get(n.toLowerCase())||CUR).includes('radiant'),n0,{timeout:30000}).catch(()=>{});
  ok(await p.evaluate(n=>noteOf(MON_IDX.get(n.toLowerCase())||CUR).includes('radiant'),n0),'note saved as you type');
  await p.click('#cmpBtn');await p.evaluate(()=>closeModal());await p.click('.card >> nth=1');await p.waitForSelector('#cmpBtn');await p.click('#cmpBtn');await p.evaluate(()=>closeModal());
  await p.click('.card >> nth=2');await p.waitForSelector('#cmpBtn');await p.click('#cmpBtn');await p.evaluate(()=>closeModal());
