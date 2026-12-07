@@ -556,7 +556,7 @@ function renderCombat(){
     </div>
     ${cbSummonHTML()}
     ${typeof cbDuelHTML==='function'?cbDuelHTML():''}${typeof cbClashHTML==='function'?cbClashHTML():''}
-    ${cbStripHTML()}
+    ${typeof cbWxHTML==='function'?cbWxHTML():''}${cbStripHTML()}
     <div class="tablewrap" style="margin-top:14px"><table class="t cbt"><thead><tr><th class="num">Init</th><th>Combatant</th><th class="num">AC</th><th class="num" title="Rolled against an attacker's Accuracy: higher roll wins">Dodge</th><th>HP</th><th>Damage / heal / temp</th><th>Conditions</th><th></th></tr></thead><tbody>
     ${CB.list.length?CB.list.map((x,i)=>{const m=x.mon&&MON_IDX.get(lc(x.mon)),pct=x.max?Math.max(0,Math.min(100,x.hp/x.max*100)):0,down=x.hp<=0;
       return `<tr style="${i===CB.turn?'background:var(--goldbg);':''}${down?'opacity:.55':''}">
