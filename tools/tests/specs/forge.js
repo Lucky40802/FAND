@@ -28,4 +28,21 @@ module.exports = [
     t.eq(await p.evaluate(n0 => DESIGNS.length - n0, n0), 1, 'one new design');
     t.eq(await p.evaluate(() => PARTY.find(x => x.id === 'pc1').gear.length), 1, 'Ara holds it');
   } },
+  { name: 'commission board: open to players, delivered from a character\'s pack or gear', run: async t => {
+    const p = await t.open('forge');
+    const r = await p.evaluate(() => { setRole('player'); HC = null; PARTY.length = 0; FCOMM = []; saveComm();
+      const B = fcBoard(), o = Object.assign({}, B[0], { q: 'Standard', tier: 1 });
+      PARTY.push({ id: 'cm1', name: 'Ara', gear: [], inv: [[o.base, 2]], coins: { gp: 0 } }, { id: 'cm2', name: 'Bo', gear: [], inv: [] }); saveParty();
+      FCOMM.push(Object.assign({}, o, { took: Date.now() })); saveComm(); renderForge();
+      const board = [...document.querySelectorAll('#content section.sec h3')].some(h => /Commission board/.test(h.textContent));
+      const btn = [...document.querySelectorAll('button')].find(b => /Deliver from Ara/.test(b.textContent));
+      return { board, btn: !!btn, id: o.id, base: o.base, take: [...document.querySelectorAll('button')].some(b => b.textContent === 'Take') };
+    });
+    t.ok(r.board && r.take, 'a player sees the board and can take an order');
+    t.ok(r.btn, 'a carried item can be delivered from the pack');
+    await p.click('button:has-text("Deliver from Ara")'); await p.waitForTimeout(200);
+    const a = await p.evaluate(id => { const c = PARTY.find(x => x.id === 'cm1'); return { q: (c.inv[0] || [])[1], gp: c.coins.gp, done: !!FCOMM.find(x => x.id === id).done }; }, r.id);
+    t.ok(a.q === 1 && a.gp > 0 && a.done, 'one leaves the pack, the reward is paid, the order is delivered: ' + JSON.stringify(a));
+    t.ok(await p.evaluate(b => fcCarried({ base: b, q: 'Masterwork', tier: 3 }).length, r.base) === 0, 'a plain item does not satisfy a finer or deeper order');
+  } },
 ];
