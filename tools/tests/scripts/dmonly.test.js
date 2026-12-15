@@ -19,7 +19,7 @@ ok(v.pv&&v.dmBtn,'player: the Forge opens in Player view, with an I\'m the DM bu
 ok(v.design&&v.parts&&v.mats,'player: can choose a design and fill parts from the pack');
 ok(v.ready&&v.words,'player: sees the work in words and "Ready for the forge: show your DM"');
 ok(!v.roll&&!v.hire&&!v.dc&&!v.nums,'player: no roll button, no hire list, no DC, no numbers switch');
-ok(!v.smelt&&!v.masters&&!v.board&&v.combos&&await p.evaluate(()=>![...document.querySelectorAll('.fg-jump a')].some(a=>/Master smiths|Smelter|Commission/.test(a.textContent))),'player: no smelter, master smiths or commission board (material combos stay)');
+ok(!v.smelt&&!v.masters&&v.board&&v.combos&&await p.evaluate(()=>![...document.querySelectorAll('.fg-jump a')].some(a=>/Master smiths|Smelter/.test(a.textContent))),'player: no smelter or master smiths; the commission board and material combos are open to all');
 ok(await p.evaluate(()=>{FF.who='c1';fmOpen();return !$('fmo')||$('fmo').hidden}),'player: the anvil scene cannot be opened');
 await p.screenshot({path:S+'/forge-player.png'});
 const pm=await p.evaluate(()=>navGroups().flatMap(g=>g[1]));ok(pm.includes('forge')&&!pm.includes('shop'),'player menu: Forge back (planning), Shop still out');
