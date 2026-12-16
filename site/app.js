@@ -12109,7 +12109,7 @@ function campPanelHTML(){if(!CL.on)return '';
 function campMoreHTML(k,dm,ms){const me=CL.user.id,open=CAMP_MORE.has(k.id);return `<details class="camp-more"${open?' open':''} ontoggle="campMoreT('${k.id}',this.open)"><summary>Manage${dm?'':' · leave'}</summary>
         <div class="camp-code"><small>Invite code</small><code>${esc(k.invite)}</code></div>
         <div class="chips">${ms.map(m=>`<span class="chip" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${clAvHTML(m.user_id,m.name,22)}${m.role==='dm'?'👑 ':''}${esc(m.name||'Unnamed')}${m.user_id===me?' <small>(you)</small>':''}${dm&&m.user_id!==me?` <a href="#" title="Remove from the campaign" aria-label="Remove ${esc(m.name||'player')}" onclick="campKick('${k.id}','${m.user_id}');return false">✕</a>`:''}</span>`).join('')}</div>
-        <div class="camp-btns"><button class="btn" onclick="wikiOpen('${k.id}')">📖 Wiki</button>${dm?`<button class="btn" onclick="campNewCode('${k.id}')" title="A new code; the old one stops working">New code</button><button class="btn" onclick="campRename('${k.id}')">Rename</button><button class="btn" onclick="campDelete('${k.id}')">Delete</button>`:`<button class="btn" onclick="campLeave('${k.id}')">Leave</button>`}</div></details>`}
+        <div class="camp-btns"><button class="btn" onclick="wikiOpen('${k.id}')">📖 Wiki</button>${dm?`<button class="btn" onclick="campNewCode('${k.id}')" title="A new code; the old one stops working">New code</button><button class="btn" onclick="campRename('${k.id}')">Rename</button><button class="btn" onclick="campDelete('${k.id}')">Delete</button><button class="btn" onclick="campStepDown('${k.id}')" title="Give up the DM role; the campaign stays and you become a player">Step down as DM</button>`:`<button class="btn" onclick="campLeave('${k.id}')">Leave</button>`}</div></details>`}
 // The Party page shows campaigns as tabs: All characters, one tab per campaign, and Not shared. The open tab holds that
 // campaign's members, invite, and settings, and the characters below are only its own.
 function campTabsHTML(){if(!CL.on)return '';if(!CL.user||!CL.camps.length)return campPanelHTML();
@@ -12154,6 +12154,11 @@ function campDelete(id){const k=CL.camps.find(x=>x.id===id);if(!k||!confirm(`Del
   clDo(async()=>{const {error}=await CL.sb.from('campaigns').delete().eq('id',id);if(error)throw error},'Campaign deleted')}
 function campLeave(id){const k=CL.camps.find(x=>x.id===id);if(!k||!confirm(`Leave ${k.name}? Your characters stop being shared with it, and you keep them.`))return;
   clDo(async()=>{const {error}=await CL.sb.from('campaign_members').delete().match({campaign_id:id,user_id:CL.user.id});if(error)throw error},'You left '+k.name)}
+// The DM gives up the DM role of a campaign. The campaign and its members stay; only the DM slot is cleared, and the
+// update applies only while this user is still its DM.
+function campStepDown(id){const k=CL.camps.find(x=>x.id===id);if(!k||k.dm!==CL.user.id)return;
+  if(!confirm(`Step down as DM of ${k.name}? The campaign and its players stay, but you stop running it. There is no button to take the role back, so this can only be undone in the database.`))return;
+  clDo(async()=>{const {error}=await CL.sb.from('campaigns').update({dm:null}).eq('id',id).eq('dm',CL.user.id);if(error)throw error},'You stepped down as DM of '+k.name)}
 function campKick(id,u){if(!confirm(`Remove ${campName(id,u)} from the campaign? Their characters stop being shared; they keep them.`))return;
   clDo(async()=>{const {error}=await CL.sb.from('campaign_members').delete().match({campaign_id:id,user_id:u});if(error)throw error},'Removed')}
 // an invite link (party.html#/party?join=CODE): join once signed in
