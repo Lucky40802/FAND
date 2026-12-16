@@ -5774,6 +5774,14 @@ document.addEventListener('click',e=>{const P=$('hdrpop');if(P&&!P.hidden&&!e.ta
 document.addEventListener('click',e=>{const p=e.target.closest('.sec-h.pg-h>p');if(p&&!e.target.closest('a,button,code')&&matchMedia('(max-width:600px)').matches)p.classList.toggle('open')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const P=$('hdrpop');if(P&&!P.hidden){P.hidden=true;$('hdrMore').focus()}document.querySelectorAll('details.more-menu[open]').forEach(d=>{d.open=false;const s=d.querySelector('summary');if(s)s.focus()})});
 // the character sheet's play card: what you look at during a fight, big enough to tap
+// The six ability scores as a radar (the same shape as the stat spread): the coloured shape is this character, the grey one is an average 10 in every ability.
+function abilRadar(A){A=A||{};const S=ABIL.map(([k])=>+A[k]||10),AVG=S.map(()=>10),max=Math.max(20,...S),W=280,cx=140,cy=140,R=80,N=S.length,ang=i=>-Math.PI/2+i*2*Math.PI/N,P=(i,v)=>{const r=R*v/max,a=ang(i);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]},poly=vals=>vals.map((v,i)=>P(i,v).map(x=>x.toFixed(1)).join(',')).join(' ');
+  let g='';[5,10,15,20].filter(v=>v<=max).forEach(v=>{g+=`<polygon points="${poly(S.map(()=>v))}" fill="none" stroke="currentColor" stroke-opacity=".25"/>`});
+  S.forEach((_,i)=>{const [x,y]=P(i,max);g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".2"/>`});
+  g+=`<polygon points="${poly(AVG)}" fill="#9a9a9a" fill-opacity=".45" stroke="#9a9a9a"/>`;
+  g+=`<polygon points="${poly(S)}" fill="var(--acc,#6d4bd6)" fill-opacity=".55" stroke="var(--acc,#6d4bd6)" stroke-width="2" stroke-linejoin="round"/>`;
+  ABIL.forEach(([k,n],i)=>{const [x,y]=P(i,max*1.18),co=Math.cos(ang(i)),anc=Math.abs(co)<.2?'middle':co>0?'start':'end';g+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" font-size="12" fill="currentColor">${n.slice(0,3).toUpperCase()} ${S[i]}</text>`});
+  return `<figure class="abil-radar" style="margin:6px auto 0;max-width:280px"><svg viewBox="0 0 ${W} ${W}" width="100%" role="img" aria-label="Ability scores: ${ABIL.map(([k,n],i)=>n+' '+S[i]).join(', ')}">${g}</svg><figcaption style="text-align:center;font-size:12px;opacity:.75">Grey: average (10) · Coloured: this character</figcaption></figure>`}
 function shPlayCard(c,s,pb,M,speedPen){if(SHEET_BLANK||!c||!c.id)return '';const max=+c.hpMax||0,hp=c.hp===''||c.hp==null?max:+c.hp||0,tmp=+c.tempHp||0,pct=max?Math.max(0,Math.min(100,hp/max*100)):0;
   const col=!max?'var(--muted)':pct>50?'var(--green)':pct>25?'var(--gold)':'var(--red)',init=(+c.initB||0)+s.gb.init,cs=Array.isArray(c.cond)?c.cond:[];
   const tile=(lab,val,roll,what,cls)=>roll?`<button type="button" class="pk-tile${cls?' '+cls:''}" data-roll="${roll}" data-what="${esc(what)}" title="Roll ${esc(what)}"><b>${val}</b><span>${lab}</span><i aria-hidden="true">🎲</i></button>`:`<div class="pk-tile${cls?' '+cls:''}"><b>${val}</b><span>${lab}</span></div>`;
@@ -12693,7 +12701,7 @@ function campPanelHTML(){if(!CL.on)return '';
 function campMoreHTML(k,dm,ms){const me=CL.user.id,open=CAMP_MORE.has(k.id);return `<details class="camp-more"${open?' open':''} ontoggle="campMoreT('${k.id}',this.open)"><summary>Manage${dm?'':' · leave'}</summary>
         <div class="camp-code"><small>Invite code</small><code>${esc(k.invite)}</code></div>
         <div class="chips">${ms.map(m=>`<span class="chip" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${clAvHTML(m.user_id,m.name,22)}${m.role==='dm'?'👑 ':''}${esc(m.name||'Unnamed')}${m.user_id===me?' <small>(you)</small>':''}${dm&&m.user_id!==me?` <a href="#" title="Remove from the campaign" aria-label="Remove ${esc(m.name||'player')}" onclick="campKick('${k.id}','${m.user_id}');return false">✕</a>`:''}</span>`).join('')}</div>
-        <div class="camp-btns"><button class="btn" onclick="wikiOpen('${k.id}')">📖 Wiki</button>${dm?`<button class="btn" onclick="campNewCode('${k.id}')" title="A new code; the old one stops working">New code</button><button class="btn" onclick="campRename('${k.id}')">Rename</button><button class="btn" onclick="campDelete('${k.id}')">Delete</button>`:`<button class="btn" onclick="campLeave('${k.id}')">Leave</button>`}</div></details>`}
+        <div class="camp-btns"><button class="btn" onclick="wikiOpen('${k.id}')">📖 Wiki</button>${dm?`<button class="btn" onclick="campNewCode('${k.id}')" title="A new code; the old one stops working">New code</button><button class="btn" onclick="campRename('${k.id}')">Rename</button><button class="btn" onclick="campDelete('${k.id}')">Delete</button><button class="btn" onclick="campStepDown('${k.id}')" title="Give up the DM role; the campaign stays and you become a player">Step down as DM</button>`:`<button class="btn" onclick="campLeave('${k.id}')">Leave</button>`}</div></details>`}
 // The Party page shows campaigns as tabs: All characters, one tab per campaign, and Not shared. The open tab holds that
 // campaign's members, invite, and settings, and the characters below are only its own.
 function campTabsHTML(){if(!CL.on)return '';if(!CL.user||!CL.camps.length)return campPanelHTML();
@@ -12738,6 +12746,11 @@ function campDelete(id){const k=CL.camps.find(x=>x.id===id);if(!k||!confirm(`Del
   clDo(async()=>{const {error}=await CL.sb.from('campaigns').delete().eq('id',id);if(error)throw error},'Campaign deleted')}
 function campLeave(id){const k=CL.camps.find(x=>x.id===id);if(!k||!confirm(`Leave ${k.name}? Your characters stop being shared with it, and you keep them.`))return;
   clDo(async()=>{const {error}=await CL.sb.from('campaign_members').delete().match({campaign_id:id,user_id:CL.user.id});if(error)throw error},'You left '+k.name)}
+// The DM gives up the DM role of a campaign. The campaign and its members stay; only the DM slot is cleared, and the
+// update applies only while this user is still its DM.
+function campStepDown(id){const k=CL.camps.find(x=>x.id===id);if(!k||k.dm!==CL.user.id)return;
+  if(!confirm(`Step down as DM of ${k.name}? The campaign and its players stay, but you stop running it. There is no button to take the role back, so this can only be undone in the database.`))return;
+  clDo(async()=>{const {error}=await CL.sb.from('campaigns').update({dm:null}).eq('id',id).eq('dm',CL.user.id);if(error)throw error},'You stepped down as DM of '+k.name)}
 function campKick(id,u){if(!confirm(`Remove ${campName(id,u)} from the campaign? Their characters stop being shared; they keep them.`))return;
   clDo(async()=>{const {error}=await CL.sb.from('campaign_members').delete().match({campaign_id:id,user_id:u});if(error)throw error},'Removed')}
 // an invite link (party.html#/party?join=CODE): join once signed in
