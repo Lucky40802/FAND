@@ -45,4 +45,22 @@ module.exports = [
     t.ok(a.q === 1 && a.gp > 0 && a.done, 'one leaves the pack, the reward is paid, the order is delivered: ' + JSON.stringify(a));
     t.ok(await p.evaluate(b => fcCarried({ base: b, q: 'Masterwork', tier: 3 }).length, r.base) === 0, 'a plain item does not satisfy a finer or deeper order');
   } },
+  { name: 'commission board: fifteen orders, restocked on demand, carried over as the calendar moves', run: async t => {
+    const p = await t.open('forge');
+    const r = await p.evaluate(() => { HC = null; setRole('player'); PARTY.length = 0; saveParty(); FCOMM = []; saveComm(); store.set('fcboard', null); store.set('clock', { day: 10, min: 480, lights: [] });
+      const a = fcBoard().map(o => o.id), first = a.length;
+      fcTake(a[0]); fcRestock(); const b = fcBoard();
+      const restocked = b.length === 16 && b.some(o => o.id === a[0]) && !b.some(o => o.id === a[1]);
+      const keep = b.find(o => o.id !== a[0]); keep.until = 40; const gone = b.find(o => o.id !== a[0] && o !== keep); gone.until = 12;
+      store.set('fcboard', { day: 10, list: b }); store.set('clock', { day: 24, min: 480, lights: [] });
+      const c = fcBoard();
+      return { first, restocked, carried: c.some(o => o.id === keep.id), expired: !c.some(o => o.id === gone.id), taken: c.some(o => o.id === a[0]), max: c.filter(o => !fcTaken(o)).length <= 15, day: store.get('fcboard').day };
+    });
+    t.eq(r.first, 15, 'fifteen orders on a new board');
+    t.ok(r.restocked, 'restock puts up fifteen new orders and keeps the taken one');
+    t.ok(r.carried && r.expired && r.taken && r.max, 'two weeks on: an open order carries over, an old one runs out, a taken one stays: ' + JSON.stringify(r));
+    t.eq(r.day, 24, 'the board moves on by whole weeks');
+    await p.evaluate(() => renderForge()); await p.click('button:has-text("Restock the board")'); await p.waitForTimeout(200);
+    t.ok(await p.evaluate(() => /Open until/i.test($('content').innerText) && /day \d+/.test($('content').innerText)), 'each order shows how long it stays up');
+  } },
 ];

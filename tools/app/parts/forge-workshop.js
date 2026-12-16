@@ -1089,16 +1089,29 @@ const smithCan=(S,b,F)=>!!S&&S.g>=F.g&&S.tier>=bpTier(b);
 function smithCheck(S,b){const gap=S.lv-b.lv;return {bonus:Math.floor(S.lv/2)+(gap>0?Math.min(5,Math.floor(gap/5)):gap*2),mode:gap>=0?'adv':''}}
 // the commission board: a week's orders from people who want something made
 const FC_CLIENTS=['Captain Mirelle Vance','Old Tobin the miller','Sister Aldra','Lord Pell of the river towns','Hessa the hunter','Guildmaster Quorr','the twins Lio and Lia','Brother Kael','Madam Ivette','Ranger Dask','a masked buyer','Warden Holt'];
-function fcBoard(){const wk=Math.floor(Date.now()/(7*864e5)),R=(i=>()=>{i=(i*16807)%2147483647;return i/2147483647})(wk*97+13),W=GEN.filter(([,b])=>b.dmg||b.armor||b.shield).map(([k])=>k);
-  return Array.from({length:5},(_,i)=>{const base=W[Math.floor(R()*W.length)],q=['Standard','Standard','Fine','Fine','Masterwork'][Math.floor(R()*5)],rz=REALMS[Math.min(REALMS.length-1,Math.floor(R()*R()*6))];
-    return {id:wk+'-'+i,client:FC_CLIENTS[Math.floor(R()*FC_CLIENTS.length)],base,q,realm:rz.n,tier:rz.tier||1,gp:({Standard:40,Fine:90,Masterwork:220})[q]*(rz.tier||1)}})}
+// The board holds 15 orders (store 'fcboard' = {day, list}), kept on the campaign calendar. An order stays up for
+// two to four weeks of calendar time and carries over until it runs out or someone takes it; each week that passes
+// brings five new orders, up to 15 on the board. Restock clears the untaken orders and puts up a fresh 15.
+const FC_MAX=15,FC_WEEK=5;
+const fcDay=()=>typeof calDay==='function'?calDay():1;
+function fcGen(n,day){const W=GEN.filter(([,b])=>b.dmg||b.armor||b.shield).map(([k])=>k),R=Math.random;if(!W.length)return [];
+  return Array.from({length:n},()=>{const base=W[Math.floor(R()*W.length)],q=['Standard','Standard','Fine','Fine','Masterwork'][Math.floor(R()*5)],rz=REALMS[Math.min(REALMS.length-1,Math.floor(R()*R()*6))];
+    return {id:uid(),client:FC_CLIENTS[Math.floor(R()*FC_CLIENTS.length)],base,q,realm:rz.n,tier:rz.tier||1,gp:({Standard:40,Fine:90,Masterwork:220})[q]*(rz.tier||1),day,until:day+14+Math.floor(R()*15)}})}
+const fcTaken=o=>FCOMM.some(x=>x.id===o.id);
+function fcBoard(){const now=fcDay();let S=store.get('fcboard',null);
+  if(!S||!Array.isArray(S.list)){S={day:now,list:fcGen(FC_MAX,now)};store.set('fcboard',S);return S.list}
+  if(now>=S.day+7){const weeks=Math.floor((now-S.day)/7);S.day+=weeks*7;
+    S.list=S.list.filter(o=>fcTaken(o)?!(FCOMM.find(x=>x.id===o.id)||{}).done:o.until>=now);
+    const open=S.list.filter(o=>!fcTaken(o)).length;S.list=S.list.concat(fcGen(Math.max(0,Math.min(FC_WEEK*weeks,FC_MAX-open)),now));store.set('fcboard',S)}
+  return S.list}
+function fcRestock(){const now=fcDay(),keep=fcBoard().filter(o=>fcTaken(o)&&!(FCOMM.find(x=>x.id===o.id)||{}).done);store.set('fcboard',{day:now,list:keep.concat(fcGen(FC_MAX,now))});toast('The board is restocked: '+FC_MAX+' new orders');renderForge()}
 let FCOMM=store.get('commissions',[]);
 const saveComm=()=>store.set('commissions',FCOMM);
 const fqRank=n=>FQ.findIndex(q=>q[0]===n);
 function fcTake(id){const o=fcBoard().find(x=>x.id===id);if(!o||FCOMM.some(x=>x.id===id))return;FCOMM.push(Object.assign({},o,{took:Date.now()}));saveComm();toast('Taken: '+o.base+' for '+o.client);renderForge()}
 function fcDrop(id){FCOMM=FCOMM.filter(x=>x.id!==id);saveComm();renderForge()}
-function fcBoardHTML(){const B=fcBoard();return `<section class="sec"><div class="sec-h"><h3>📜 Commission board</h3><p>This week's orders. Anyone can take one. Forge it to the quality asked with materials from its realm or deeper (or bring one already in someone's gear or pack), and deliver it here for the reward, paid to whoever carried it. A delivered commission counts as a profession milestone (tell your DM). New orders every week.</p></div>
-  <div class="tablewrap"><table class="t"><thead><tr><th>Client</th><th>Wants</th><th>Quality</th><th>Materials from</th><th class="num">Reward</th><th></th></tr></thead><tbody>${B.map(o=>{const t=FCOMM.find(x=>x.id===o.id);return `<tr><td>${esc(o.client)}</td><td><b>${esc(o.base)}</b></td><td>${esc(o.q)}+</td><td>${esc(o.realm)} or deeper</td><td class="num">${o.gp} gp</td><td>${t?(t.done?`<span class="b green">Delivered${t.by?' by '+esc(t.by):''}</span>`:fcDeliverBtns(t)+`<button class="btn" onclick="fcDrop('${o.id}')">Drop</button>`):`<button class="btn" onclick="fcTake('${o.id}')">Take</button>`}</td></tr>`}).join('')}</tbody></table></div>
+function fcBoardHTML(){const B=fcBoard();return `<section class="sec"><div class="sec-h"><h3>📜 Commission board</h3><p>The orders on the board, by the campaign calendar (day ${fcDay()}). Each stays up until its last day, and carries over from week to week until then; every week brings ${FC_WEEK} new ones, up to ${FC_MAX}. Anyone can take one. Forge it to the quality asked with materials from its realm or deeper (or bring one already in someone's gear or pack), and deliver it here for the reward, paid to whoever carried it. A delivered commission counts as a profession milestone (tell your DM). <button class="btn" type="button" onclick="fcRestock()" title="Take down the untaken orders and put up ${FC_MAX} new ones">🔄 Restock the board</button></p></div>
+  <div class="tablewrap"><table class="t"><thead><tr><th>Client</th><th>Wants</th><th>Quality</th><th>Materials from</th><th class="num">Reward</th><th>Open until</th><th></th></tr></thead><tbody>${B.map(o=>{const t=FCOMM.find(x=>x.id===o.id);return `<tr><td>${esc(o.client)}</td><td><b>${esc(o.base)}</b></td><td>${esc(o.q)}+</td><td>${esc(o.realm)} or deeper</td><td class="num">${o.gp} gp</td><td>${t?`<small class="note" style="margin:0">taken</small>`:`day ${o.until||'?'}${o.until&&o.until-fcDay()<=3?' <span class="b red">soon</span>':''}`}</td><td>${t?(t.done?`<span class="b green">Delivered${t.by?' by '+esc(t.by):''}</span>`:fcDeliverBtns(t)+`<button class="btn" onclick="fcDrop('${o.id}')">Drop</button>`):`<button class="btn" onclick="fcTake('${o.id}')">Take</button>`}</td></tr>`}).join('')}</tbody></table></div>
   ${FCOMM.filter(x=>!x.done&&!B.some(o=>o.id===x.id)).length?`<p class="note">Still open from earlier weeks: ${FCOMM.filter(x=>!x.done&&!B.some(o=>o.id===x.id)).map(x=>`${esc(x.base)} for ${esc(x.client)} (${x.gp} gp) ${fcDeliverBtns(x)}<a href="#" onclick="fcDrop('${x.id}');return false">drop</a>`).join(' · ')}</p>`:''}</section>`}
 // what the party carries (gear or pack) that a commission would take: a forged piece of the right kind, quality and
 // realm, or a plain one of the kind when the order asks for no more than Standard from the first realm
