@@ -63,4 +63,20 @@ module.exports = [
     await p.evaluate(() => renderForge()); await p.click('button:has-text("Restock the board")'); await p.waitForTimeout(200);
     t.ok(await p.evaluate(() => /Open until/i.test($('content').innerText) && /day \d+/.test($('content').innerText)), 'each order shows how long it stays up');
   } },
+  { name: 'commission board: shared through the characters, so every screen sees the same orders', run: async t => {
+    const p = await t.open('forge');
+    const r = await p.evaluate(() => { HC = null; setRole('player'); PARTY.length = 0; PARTY.push({ id: 'sh1', name: 'Ara', gear: [], inv: [] }, { id: 'sh2', name: 'Bo', gear: [], inv: [] }); saveParty();
+      FCOMM = []; store.set('commissions', []); store.set('fcboard', null); store.set('clock', { day: 30, min: 480, lights: [] });
+      const L = fcBoard(), id = L[2].id; fcTake(id);
+      const onChars = PARTY.every(c => c.fcShared && c.fcShared.list.length === 15 && c.fcShared.comm.some(x => x.id === id));
+      // another screen restocks: a newer copy on the characters, then this browser's own copy is stale
+      const other = { t: Date.now() + 5000, day: 30, list: fcGen(15, 30).concat([L[2]]), comm: [Object.assign({}, L[2], { took: 1 })] };
+      PARTY.forEach(c => { c.fcShared = other; }); store.set('fcboard', { day: 30, list: [] });
+      const seen = fcBoard();
+      return { onChars, pulled: seen.length === 16 && seen.some(o => o.id === other.list[0].id), taken: fcTaken(L[2]), local: store.get('commissions', []).length };
+    });
+    t.ok(r.onChars, 'the board and the taken order are on every character');
+    t.ok(r.pulled && r.taken && r.local === 1, 'a newer board from another screen replaces this one: ' + JSON.stringify(r));
+    await p.evaluate(() => { fcDrop(FCOMM[0].id); }); t.ok(await p.evaluate(() => PARTY.every(c => c.fcShared.comm.length === 0)), 'dropping an order reaches everyone');
+  } },
 ];

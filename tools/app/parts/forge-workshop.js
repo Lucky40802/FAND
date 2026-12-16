@@ -1098,19 +1098,26 @@ function fcGen(n,day){const W=GEN.filter(([,b])=>b.dmg||b.armor||b.shield).map((
   return Array.from({length:n},()=>{const base=W[Math.floor(R()*W.length)],q=['Standard','Standard','Fine','Fine','Masterwork'][Math.floor(R()*5)],rz=REALMS[Math.min(REALMS.length-1,Math.floor(R()*R()*6))];
     return {id:uid(),client:FC_CLIENTS[Math.floor(R()*FC_CLIENTS.length)],base,q,realm:rz.n,tier:rz.tier||1,gp:({Standard:40,Fine:90,Masterwork:220})[q]*(rz.tier||1),day,until:day+14+Math.floor(R()*15)}})}
 const fcTaken=o=>FCOMM.some(x=>x.id===o.id);
-function fcBoard(){const now=fcDay();let S=store.get('fcboard',null);
-  if(!S||!Array.isArray(S.list)){S={day:now,list:fcGen(FC_MAX,now)};store.set('fcboard',S);return S.list}
+// Shared on the characters as c.fcShared = {t, day, list, comm}: the newest copy wins, so a restock or a taken order
+// on one screen reaches everyone's board. Without a party it stays in this browser (store 'fcboard' and 'commissions').
+let FC_T=0;
+function fcPull(){const S=PARTY.length&&typeof mapNewest==='function'?mapNewest('fcShared'):null;if(!S||(S.t||0)<=FC_T)return;FC_T=S.t;
+  FCOMM=(S.comm||[]).map(x=>Object.assign({},x));store.set('commissions',FCOMM);if(Array.isArray(S.list))store.set('fcboard',{day:S.day,list:S.list.map(x=>Object.assign({},x))})}
+function fcPush(){store.set('commissions',FCOMM);if(!PARTY.length||typeof mapToAll!=='function')return;const B=store.get('fcboard',null);FC_T=Date.now();mapToAll('fcShared',{t:FC_T,day:B&&B.day||fcDay(),list:B&&B.list||[],comm:FCOMM})}
+const fcSet=S=>{store.set('fcboard',S);fcPush()};
+function fcBoard(){fcPull();const now=fcDay();let S=store.get('fcboard',null);
+  if(!S||!Array.isArray(S.list)){S={day:now,list:fcGen(FC_MAX,now)};fcSet(S);return S.list}
   if(now>=S.day+7){const weeks=Math.floor((now-S.day)/7);S.day+=weeks*7;
     S.list=S.list.filter(o=>fcTaken(o)?!(FCOMM.find(x=>x.id===o.id)||{}).done:o.until>=now);
-    const open=S.list.filter(o=>!fcTaken(o)).length;S.list=S.list.concat(fcGen(Math.max(0,Math.min(FC_WEEK*weeks,FC_MAX-open)),now));store.set('fcboard',S)}
+    const open=S.list.filter(o=>!fcTaken(o)).length;S.list=S.list.concat(fcGen(Math.max(0,Math.min(FC_WEEK*weeks,FC_MAX-open)),now));fcSet(S)}
   return S.list}
-function fcRestock(){const now=fcDay(),keep=fcBoard().filter(o=>fcTaken(o)&&!(FCOMM.find(x=>x.id===o.id)||{}).done);store.set('fcboard',{day:now,list:keep.concat(fcGen(FC_MAX,now))});toast('The board is restocked: '+FC_MAX+' new orders');renderForge()}
+function fcRestock(){const now=fcDay(),keep=fcBoard().filter(o=>fcTaken(o)&&!(FCOMM.find(x=>x.id===o.id)||{}).done);fcSet({day:now,list:keep.concat(fcGen(FC_MAX,now))});toast('The board is restocked: '+FC_MAX+' new orders');renderForge()}
 let FCOMM=store.get('commissions',[]);
-const saveComm=()=>store.set('commissions',FCOMM);
+const saveComm=()=>fcPush();
 const fqRank=n=>FQ.findIndex(q=>q[0]===n);
 function fcTake(id){const o=fcBoard().find(x=>x.id===id);if(!o||FCOMM.some(x=>x.id===id))return;FCOMM.push(Object.assign({},o,{took:Date.now()}));saveComm();toast('Taken: '+o.base+' for '+o.client);renderForge()}
-function fcDrop(id){FCOMM=FCOMM.filter(x=>x.id!==id);saveComm();renderForge()}
-function fcBoardHTML(){const B=fcBoard();return `<section class="sec"><div class="sec-h"><h3>📜 Commission board</h3><p>The orders on the board, by the campaign calendar (day ${fcDay()}). Each stays up until its last day, and carries over from week to week until then; every week brings ${FC_WEEK} new ones, up to ${FC_MAX}. Anyone can take one. Forge it to the quality asked with materials from its realm or deeper (or bring one already in someone's gear or pack), and deliver it here for the reward, paid to whoever carried it. A delivered commission counts as a profession milestone (tell your DM). <button class="btn" type="button" onclick="fcRestock()" title="Take down the untaken orders and put up ${FC_MAX} new ones">🔄 Restock the board</button></p></div>
+function fcDrop(id){fcPull();FCOMM=FCOMM.filter(x=>x.id!==id);saveComm();renderForge()}
+function fcBoardHTML(){const B=fcBoard();return `<section class="sec"><div class="sec-h"><h3>📜 Commission board</h3><p>The orders on the board, by the campaign calendar (day ${fcDay()}). Each stays up until its last day, and carries over from week to week until then; every week brings ${FC_WEEK} new ones, up to ${FC_MAX}. Anyone can take one. Forge it to the quality asked with materials from its realm or deeper (or bring one already in someone's gear or pack), and deliver it here for the reward, paid to whoever carried it. A delivered commission counts as a profession milestone (tell your DM). <button class="btn" type="button" onclick="fcRestock()" title="Take down the untaken orders and put up ${FC_MAX} new ones">Restock the board</button></p></div>
   <div class="tablewrap"><table class="t"><thead><tr><th>Client</th><th>Wants</th><th>Quality</th><th>Materials from</th><th class="num">Reward</th><th>Open until</th><th></th></tr></thead><tbody>${B.map(o=>{const t=FCOMM.find(x=>x.id===o.id);return `<tr><td>${esc(o.client)}</td><td><b>${esc(o.base)}</b></td><td>${esc(o.q)}+</td><td>${esc(o.realm)} or deeper</td><td class="num">${o.gp} gp</td><td>${t?`<small class="note" style="margin:0">taken</small>`:`day ${o.until||'?'}${o.until&&o.until-fcDay()<=3?' <span class="b red">soon</span>':''}`}</td><td>${t?(t.done?`<span class="b green">Delivered${t.by?' by '+esc(t.by):''}</span>`:fcDeliverBtns(t)+`<button class="btn" onclick="fcDrop('${o.id}')">Drop</button>`):`<button class="btn" onclick="fcTake('${o.id}')">Take</button>`}</td></tr>`}).join('')}</tbody></table></div>
   ${FCOMM.filter(x=>!x.done&&!B.some(o=>o.id===x.id)).length?`<p class="note">Still open from earlier weeks: ${FCOMM.filter(x=>!x.done&&!B.some(o=>o.id===x.id)).map(x=>`${esc(x.base)} for ${esc(x.client)} (${x.gp} gp) ${fcDeliverBtns(x)}<a href="#" onclick="fcDrop('${x.id}');return false">drop</a>`).join(' · ')}</p>`:''}</section>`}
 // what the party carries (gear or pack) that a commission would take: a forged piece of the right kind, quality and
@@ -1120,7 +1127,7 @@ function fcCarried(o){const out=[];PARTY.forEach(c=>{const names=[...(c.gear||[]
   else if(lc(baseName(n))===lc(o.base)&&o.q==='Standard'&&o.tier<=1)out.push([c,n])})});return out}
 const fcDeliverBtns=o=>fcCarried(o).map(([c,n])=>`<button class="btn primary" onclick="forgeDeliver(${esc(JSON.stringify(n))},'${o.id}','${c.id}')" title="Hand over ${esc(baseName(n))} from ${esc(c.name||'their')} ${esc((c.gear||[]).includes(n)?'gear':'pack')}">Deliver from ${esc(c.name||'the party')}</button> `).join('');
 // the open commissions a forged item would satisfy
-const fcMatch=(base,q,tier)=>FCOMM.filter(x=>!x.done&&x.base===base&&fqRank(q)>=fqRank(x.q)&&tier>=x.tier);
+const fcMatch=(base,q,tier)=>(fcPull(),FCOMM).filter(x=>!x.done&&x.base===base&&fqRank(q)>=fqRank(x.q)&&tier>=x.tier);
 // the design as a Blueprint for the crafting check (its rarity, materials, profession, and item level)
 function forgeBP(r){return {dcMod:r.dcMod||0,n:r.name,r:r.rar||'Common',mats:[...new Set(r.parts.filter(p=>p.m&&p.fit.lv!=='wrong').map(p=>p.m.n))],pr:r.prof,sp:r.realmSpec||'',lv:Math.max(1,r.il||1)}}
 // ── where materials come from: the party's own inventories, and the artifacts they carry ──
@@ -1415,7 +1422,7 @@ function forgeMake(r,c,q,qk,line,sm,M,dm){if(!dm)forgeNeeds(r,M).forEach(x=>invT
   d.sort=designSortRules(d);DESIGNS.push(d);store.set('designs',DESIGNS);designPlace();if(c){c.gear=(c.gear||[]).concat(d.n);saveParty()}
   FF.made=d.n;FF.res=null;forgeSound('done');toast(d.n+' forged: '+q);wsUpload(d);forgeOut()}
 // deliver a forged item for a commission: it leaves the forger's gear and the reward is paid
-function forgeDeliver(name,id,cid){const o=FCOMM.find(x=>x.id===id),has=x=>(x.gear||[]).includes(name)||(x.inv||[]).some(y=>y[0]===name&&(+y[1]||0)>0),c=PARTY.find(x=>x.id===cid&&has(x))||PARTY.find(has);if(!o||!c||o.done)return;
+function forgeDeliver(name,id,cid){fcPull();const o=FCOMM.find(x=>x.id===id),has=x=>(x.gear||[]).includes(name)||(x.inv||[]).some(y=>y[0]===name&&(+y[1]||0)>0),c=PARTY.find(x=>x.id===cid&&has(x))||PARTY.find(has);if(!o||!c||o.done)return;
   if((c.gear||[]).includes(name))c.gear.splice(c.gear.indexOf(name),1);else{const y=c.inv.find(y=>y[0]===name&&(+y[1]||0)>0);y[1]=(+y[1])-1;if(y[1]<=0)c.inv.splice(c.inv.indexOf(y),1)}o.done=Date.now();o.by=c.name||'';saveComm();c.coins=c.coins||{};c.coins.gp=(+c.coins.gp||0)+o.gp;saveParty();toast(`Delivered to ${o.client}: +${o.gp} gp`);renderForge()}
 // copies of the same name are told apart by a number: the first “Twin Blade” forged is #00000001, the second #00000002,
 // and a weapon with another name starts again at #00000001 (the record also tells copies apart with invisible zero-width characters at the end of the name)
