@@ -95,3 +95,5 @@ Added on 2026-12-05:
   autumn lowers grain and wine, a festival in the land within three days adds a fifth. Tolls are 5% on Pangea's
   roads, port fees 3% by sea, and each fight on the road loses a tenth of the cargo.
 - The rumour board and the combat weather are the DM's alone; the weather can be turned off (`store 'cbwx'`).
+- The Forge's commission board is shared on the characters as `c.fcShared = {t, day, list, comm}` (the board's orders
+  and the taken ones); the newest copy wins. It keeps to the campaign calendar: 15 orders, five more each week.
